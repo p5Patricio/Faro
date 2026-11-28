@@ -325,7 +325,7 @@ function buildInsight(
     if (surplus.surplus_cents > 0) {
       return {
         sentence: `Este mes te quedaron ${formatCents(surplus.surplus_cents, BASE_CURRENCY)} sin gastar y tu fondo de emergencia ya está cubierto, así que este dinero puede trabajar.`,
-        followUp: 'Con este excedente, revisa las señales de tus activos en la pestaña Mercados antes de moverlo.',
+        followUp: 'Con este excedente, revisa las señales de tus activos en la sección Mercados antes de moverlo.',
         basis: LIQUID_BASIS,
       };
     }

@@ -12,14 +12,19 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@gsap/react": "^2.1.2",
+    "@tabler/icons-react": "^3.53.0",
     "axios": "^1.16.1",
     "clsx": "^2.1.1",
     "echarts": "^6.1.0",
     "echarts-for-react": "^3.0.6",
+    "gsap": "^3.15.1",
     "lightweight-charts": "^5.2.0",
     "lucide-react": "^1.16.0",
+    "motion": "^14.14.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "react-router": "^7.18.7",
     "tailwind-merge": "^3.6.0",
     "tailwindcss-animate": "^1.0.7",
     "tslib": "^2.8.1"
