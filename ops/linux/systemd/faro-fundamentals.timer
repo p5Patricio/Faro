@@ -1,0 +1,9 @@
+[Unit]
+Description=Schedule for faro-fundamentals
+
+[Timer]
+OnCalendar=Mon *-*-* 05:40:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

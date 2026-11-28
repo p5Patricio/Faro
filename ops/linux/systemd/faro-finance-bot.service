@@ -1,0 +1,10 @@
+[Unit]
+Description=Faro Telegram finance bot sync
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python -m ops.finance_bot
+StandardOutput=append:@REPO@/logs/faro-finance-bot.log
+StandardError=append:@REPO@/logs/faro-finance-bot.log

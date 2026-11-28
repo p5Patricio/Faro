@@ -1,0 +1,14 @@
+[Unit]
+Description=Faro API (uvicorn, no reload) on 127.0.0.1:47318
+After=network-online.target postgresql.service
+
+[Service]
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 47318
+Restart=on-failure
+RestartSec=5
+StandardOutput=append:@REPO@/logs/app_api.log
+StandardError=append:@REPO@/logs/app_api.log
+
+[Install]
+WantedBy=default.target
