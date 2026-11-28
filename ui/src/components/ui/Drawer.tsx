@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { X } from 'lucide-react';
+import { IconX } from '@tabler/icons-react';
+import { IconButton } from './IconButton.tsx';
 import { cn } from '../../lib/cn.ts';
 
 interface DrawerProps {
@@ -57,14 +58,14 @@ export function Drawer({ open, onClose, title, children, returnFocusRef, classNa
           ) : (
             title
           )}
-          <button
-            type="button"
+          <IconButton
             onClick={onClose}
-            className="rounded p-1 text-slate-500 transition hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
             aria-label="Cerrar"
-          >
-            <X aria-hidden="true" className="h-4 w-4" />
-          </button>
+            tooltip="Cerrar panel"
+            side="left"
+            className="h-auto w-auto rounded border-0 bg-transparent p-1 text-slate-500 hover:border-0 hover:bg-transparent hover:text-slate-200 focus-visible:ring-cobalt/50"
+            icon={<IconX aria-hidden="true" size={16} stroke={1.75} />}
+          />
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
       </div>

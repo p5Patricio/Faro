@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { AlertTriangle, Pencil, Receipt, Trash2 } from 'lucide-react';
+import { IconAlertTriangle, IconPencil, IconReceipt, IconTrash } from '@tabler/icons-react';
+import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
@@ -88,20 +89,20 @@ export function TransactionsPanel({
   };
 
   return (
-    <Panel title="Movimientos del mes" icon={<Receipt aria-hidden="true" className="h-4 w-4 text-cobalt" />}>
+    <Panel title="Movimientos del mes" icon={<IconReceipt aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
       <style>{TX_TABLE_STYLE}</style>
 
       {error ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudieron cargar los movimientos"
         />
       ) : loading && transactions.length === 0 ? (
         <SkeletonTable rows={5} />
       ) : transactions.length === 0 ? (
         <EmptyState
-          icon={<Receipt aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconReceipt aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin movimientos este mes"
           hint="Usa “+ Nueva transacción” para empezar a registrar tus finanzas."
         />
@@ -161,23 +162,23 @@ export function TransactionsPanel({
                     </td>
                     <td className="px-3.5 py-3 text-right">
                       <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          type="button"
+                        <IconButton
                           onClick={() => setEditing(row)}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted transition hover:bg-white/5 hover:text-ink-secondary"
+                          className="h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-white/5 hover:text-ink-secondary"
                           aria-label={`Editar movimiento ${row.merchant ?? row.id}`}
-                        >
-                          <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
+                          tooltip="Editar movimiento"
+                          side="top"
+                          icon={<IconPencil aria-hidden="true" size={14} stroke={1.75} />}
+                        />
+                        <IconButton
                           onClick={() => softDelete(row)}
                           disabled={deletingId === row.id}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-ink-muted transition hover:bg-status-critical/10 hover:text-status-critical disabled:cursor-not-allowed disabled:opacity-50"
+                          className="h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-status-critical/10 hover:text-status-critical"
                           aria-label={`Eliminar movimiento ${row.merchant ?? row.id}`}
-                        >
-                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                        </button>
+                          tooltip="Eliminar movimiento"
+                          side="top"
+                          icon={<IconTrash aria-hidden="true" size={14} stroke={1.75} />}
+                        />
                       </div>
                     </td>
                   </tr>

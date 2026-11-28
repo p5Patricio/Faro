@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { AlertTriangle, Info, Minus, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import {
+  IconAlertTriangle,
+  IconInfoCircle,
+  IconMinus,
+  IconTrendingDown,
+  IconTrendingUp,
+  IconWallet,
+} from '@tabler/icons-react';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonLines, SkeletonMetrics } from '../../../components/ui/Skeleton.tsx';
 import { cn } from '../../../lib/cn.ts';
@@ -24,7 +31,7 @@ export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanel
     return (
       <EmptyState
         variant="error"
-        icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+        icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
         title="No se pudo cargar el resumen"
       />
     );
@@ -44,7 +51,7 @@ export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanel
     if (unconvertedOnly > 0) {
       return (
         <EmptyState
-          icon={<Wallet aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconWallet aria-hidden="true" size={24} stroke={1.75} />}
           title="Este mes no tiene movimientos que se puedan sumar"
           hint={unconvertedOnlyHint(unconvertedOnly)}
         />
@@ -52,7 +59,7 @@ export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanel
     }
     return (
       <EmptyState
-        icon={<Wallet aria-hidden="true" className="h-6 w-6" />}
+        icon={<IconWallet aria-hidden="true" size={24} stroke={1.75} />}
         title="Todavía no hay transacciones este mes"
         hint="Registra tus movimientos con el botón “+ Nueva transacción” para ver tu resumen aquí."
       />
@@ -70,7 +77,7 @@ export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanel
           role="status"
           className="flex items-start gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-ink-secondary"
         >
-          <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
+          <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0 text-status-warning" />
           <span>{unconvertedWarning(unconverted)}</span>
         </p>
       ) : null}
@@ -105,7 +112,7 @@ export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanel
 
       {uncategorizedCents > 0 ? (
         <p className="flex items-start gap-2 text-xs text-ink-muted">
-          <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
           <span>
             {formatCents(uncategorizedCents, BASE_CURRENCY)} de tus gastos no tienen categoría: cuentan como gasto,
             pero no entran en ninguna barra del reparto 50/30/20.
@@ -145,20 +152,20 @@ function notSpentTone(netCents: number, incomeCents: number): { hint: string; ic
   if (netCents > 0) {
     return {
       hint: 'Ingresos menos gastos',
-      icon: <TrendingUp aria-hidden="true" className="h-4 w-4 text-status-good" />,
+      icon: <IconTrendingUp aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />,
       className: 'text-status-good',
     };
   }
   if (netCents < 0) {
     return {
       hint: incomeCents === 0 ? 'No hay ingresos registrados este mes' : 'Gastaste más de lo que ingresó',
-      icon: <TrendingDown aria-hidden="true" className="h-4 w-4 text-status-critical" />,
+      icon: <IconTrendingDown aria-hidden="true" size={16} stroke={1.75} className="text-status-critical" />,
       className: 'text-status-critical',
     };
   }
   return {
     hint: incomeCents === 0 ? 'Sin ingresos ni gastos este mes' : 'Gastaste todo lo que ingresó',
-    icon: <Minus aria-hidden="true" className="h-4 w-4 text-ink-muted" />,
+    icon: <IconMinus aria-hidden="true" size={16} stroke={1.75} className="text-ink-muted" />,
     className: '',
   };
 }
