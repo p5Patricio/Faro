@@ -5,6 +5,6 @@ After=network-online.target postgresql.service
 [Service]
 Type=oneshot
 WorkingDirectory=@REPO@
-ExecStart=@REPO@/.venv/bin/python -m ops.backup_db
+ExecStart=@REPO@/.venv/bin/python -m ops.backup_db --pg-dump /usr/bin/pg_dump
 StandardOutput=append:@REPO@/logs/faro-backup.log
 StandardError=append:@REPO@/logs/faro-backup.log
