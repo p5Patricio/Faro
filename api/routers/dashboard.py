@@ -420,7 +420,7 @@ def get_telegram_status(
     }
 
 
-@router.patch("/telegram/rules/{rule_id}")
+@router.put("/telegram/rules/{rule_id}")
 def update_telegram_notification_rule(
     rule_id: str,
     payload: NotificationRuleTogglePayload,

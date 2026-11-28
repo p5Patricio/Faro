@@ -189,7 +189,7 @@ def test_telegram_status_never_contains_token_and_503_when_db_down(
     assert client.get("/api/telegram/status").status_code == 503
 
 
-def test_patch_telegram_rule_toggles_and_validates_id_and_body(
+def test_put_telegram_rule_toggles_and_validates_id_and_body(
     client: TestClient,
 ) -> None:
     initial_rules = client.get("/api/telegram/status").json()["notification_rules"]
@@ -197,12 +197,12 @@ def test_patch_telegram_rule_toggles_and_validates_id_and_body(
     target = initial_rules[0]
     toggled_enabled = not target["enabled"]
 
-    patch_response = client.patch(
+    put_response = client.put(
         f"/api/telegram/rules/{target['id']}",
         json={"enabled": toggled_enabled},
     )
-    assert patch_response.status_code == 200
-    updated = patch_response.json()
+    assert put_response.status_code == 200
+    updated = put_response.json()
     assert updated == {
         "id": target["id"],
         "kind": target["kind"],
@@ -215,19 +215,29 @@ def test_patch_telegram_rule_toggles_and_validates_id_and_body(
     }
     assert refetched[target["id"]]["enabled"] is toggled_enabled
 
-    missing_uuid = client.patch(
+    missing_uuid = client.put(
         "/api/telegram/rules/00000000-0000-0000-0000-000000000000",
         json={"enabled": True},
     )
     assert missing_uuid.status_code == 404
     assert "No se encontró" in missing_uuid.json()["detail"]
 
-    invalid_id = client.patch(
+    invalid_id = client.put(
         "/api/telegram/rules/not-a-valid-uuid",
         json={"enabled": False},
     )
     assert invalid_id.status_code == 404
     assert "No se encontró" in invalid_id.json()["detail"]
 
-    assert client.patch(f"/api/telegram/rules/{target['id']}", json={}).status_code == 422
-    assert client.patch(f"/api/telegram/rules/{target['id']}", json={"enabled": "si"}).status_code == 422
+    assert client.put(f"/api/telegram/rules/{target['id']}", json={}).status_code == 422
+    assert client.put(f"/api/telegram/rules/{target['id']}", json={"enabled": "si"}).status_code == 422
+
+
+def test_browser_preflight_allows_the_rule_toggle_method(client: TestClient) -> None:
+    response = client.options(
+        "/api/telegram/rules/00000000-0000-0000-0000-000000000000",
+        headers={"Origin": "http://127.0.0.1:47319", "Access-Control-Request-Method": "PUT"},
+    )
+
+    assert response.status_code == 200
+    assert "PUT" in response.headers["access-control-allow-methods"]
