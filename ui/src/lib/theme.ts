@@ -74,3 +74,63 @@ export function useTheme() {
 
   return { theme, setTheme, toggleTheme };
 }
+
+function readCurrentThemeAttr(): Theme {
+  if (typeof document !== 'undefined') {
+    const attr = document.documentElement.dataset.theme;
+    if (attr === 'light' || attr === 'dark') return attr;
+  }
+  return resolveInitialTheme();
+}
+
+/** Subscribes to `data-theme` on `<html>` (handles both `useTheme()` and direct DOM mutations). */
+export function useDocumentTheme(): Theme {
+  const [theme, setTheme] = useState<Theme>(readCurrentThemeAttr);
+
+  useEffect(() => {
+    const sync = () => setTheme(readCurrentThemeAttr());
+    sync();
+    listeners.add(setTheme);
+    if (typeof MutationObserver === 'undefined') {
+      return () => {
+        listeners.delete(setTheme);
+      };
+    }
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => {
+      listeners.delete(setTheme);
+      observer.disconnect();
+    };
+  }, []);
+
+  return theme;
+}
+
+export function readCssColor(token: string, fallback: string): string {
+  if (typeof document === 'undefined' || typeof getComputedStyle !== 'function') {
+    return fallback;
+  }
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  return value || fallback;
+}
+
+export function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.trim().replace(/^#/, '');
+  if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+    const r = parseInt(clean[0] + clean[0], 16);
+    const g = parseInt(clean[1] + clean[1], 16);
+    const b = parseInt(clean[2] + clean[2], 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+    const r = parseInt(clean.slice(0, 2), 16);
+    const g = parseInt(clean.slice(2, 4), 16);
+    const b = parseInt(clean.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  return hex;
+}

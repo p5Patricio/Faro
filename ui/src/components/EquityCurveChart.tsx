@@ -8,6 +8,7 @@ import {
   type SeriesMarker,
   type UTCTimestamp,
 } from 'lightweight-charts';
+import { hexToRgba, readCssColor, useDocumentTheme } from '../lib/theme.ts';
 
 export interface EquityCurvePoint {
   timestamp?: string;
@@ -24,6 +25,28 @@ interface EquityCurveChartProps {
 export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) {
   const chartContainerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
+  const theme = useDocumentTheme();
+
+  const palette = useMemo(() => {
+    const isLight = theme === 'light';
+    const backgroundColor = readCssColor('--color-surface', isLight ? '#ffffff' : '#111b34');
+    const textColor = readCssColor('--color-ink-secondary', isLight ? '#3b4966' : '#aab3cf');
+    const lineColor = readCssColor('--color-cobalt', isLight ? '#2453cc' : '#4472e6');
+    const hairline = readCssColor('--color-hairline', isLight ? '#c7d2e5' : '#2b3d68');
+    const goodColor = readCssColor('--color-status-good', isLight ? '#157a44' : '#35b06a');
+    const criticalColor = readCssColor('--color-status-critical', isLight ? '#c22d34' : '#e0575a');
+    return {
+      backgroundColor,
+      textColor,
+      lineColor,
+      topColor: hexToRgba(lineColor, 0.26),
+      bottomColor: hexToRgba(lineColor, 0.02),
+      gridColor: hexToRgba(hairline, isLight ? 0.45 : 0.28),
+      borderColor: hexToRgba(hairline, 0.6),
+      goodColor,
+      criticalColor,
+    };
+  }, [theme]);
 
   const chartData = useMemo(
     () =>
@@ -52,7 +75,7 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
           items.push({
             time,
             position: action === 'SELL' ? 'aboveBar' : 'belowBar',
-            color: action === 'SELL' ? '#fda4af' : '#6ee7b7',
+            color: action === 'SELL' ? palette.criticalColor : palette.goodColor,
             shape: action === 'SELL' ? 'arrowDown' : 'arrowUp',
             text: action,
             size: 1.1,
@@ -60,7 +83,7 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
           return items;
         }, [])
         .sort((a, b) => a.time - b.time),
-    [data],
+    [data, palette.criticalColor, palette.goodColor],
   );
 
   useEffect(() => {
@@ -68,18 +91,18 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
 
     const chart = createChart(chartContainerRef.current, {
       layout: {
-        background: { type: ColorType.Solid, color: '#111b34' },
-        textColor: '#cbd5e1',
+        background: { type: ColorType.Solid, color: palette.backgroundColor },
+        textColor: palette.textColor,
       },
       grid: {
-        vertLines: { color: 'rgba(255,255,255,0.05)' },
-        horzLines: { color: 'rgba(255,255,255,0.05)' },
+        vertLines: { color: palette.gridColor },
+        horzLines: { color: palette.gridColor },
       },
       rightPriceScale: {
-        borderColor: 'rgba(255,255,255,0.08)',
+        borderColor: palette.borderColor,
       },
       timeScale: {
-        borderColor: 'rgba(255,255,255,0.08)',
+        borderColor: palette.borderColor,
         timeVisible: true,
       },
       width: chartContainerRef.current.clientWidth,
@@ -87,9 +110,9 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
     });
 
     const series = chart.addSeries(AreaSeries, {
-      lineColor: '#4472e6',
-      topColor: 'rgba(68, 114, 230, 0.26)',
-      bottomColor: 'rgba(68, 114, 230, 0.02)',
+      lineColor: palette.lineColor,
+      topColor: palette.topColor,
+      bottomColor: palette.bottomColor,
       priceFormat: {
         type: 'price',
         precision: 2,
@@ -114,12 +137,12 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
       chart.remove();
       chartRef.current = null;
     };
-  }, [chartData, height, markers]);
+  }, [chartData, height, markers, palette]);
 
   if (chartData.length === 0) {
     return (
       <div
-        className="flex items-center justify-center rounded-lg border border-dashed border-hairline/70 text-sm text-slate-500"
+        className="flex items-center justify-center rounded-lg border border-dashed border-hairline/70 text-sm text-ink-muted"
         style={{ height }}
       >
         Sin curva de equity

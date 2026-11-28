@@ -110,7 +110,7 @@ function ConstanciasResult({ data }: { data: RetentionsYear }) {
   return (
     <div className="space-y-5">
       {data.warnings.length > 0 ? (
-        <ul className="space-y-1 rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
+        <ul className="space-y-1 rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-ink">
           {data.warnings.map((warning) => <li key={warning}>{warning}</li>)}
         </ul>
       ) : null}
