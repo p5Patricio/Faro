@@ -166,7 +166,7 @@ function BillRow({
             aria-label={`Marcar ${bill.name} como pagado`}
             tooltip="Marcar como pagado"
             side="top"
-            className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-white/5 hover:text-status-good"
+            className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-status-good"
             icon={<IconCircleCheck aria-hidden="true" size={16} stroke={1.75} />}
           />
           <IconButton
@@ -175,7 +175,7 @@ function BillRow({
             aria-label={`Omitir el pago de ${bill.name}`}
             tooltip="Omitir este pago"
             side="top"
-            className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-white/5 hover:text-ink"
+            className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-ink"
             icon={<IconPlayerTrackNext aria-hidden="true" size={16} stroke={1.75} />}
           />
         </>

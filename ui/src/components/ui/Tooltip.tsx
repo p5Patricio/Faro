@@ -33,7 +33,7 @@ export function Tooltip({ content, children, className }: TooltipProps) {
         <span
           role="tooltip"
           id={id}
-          className="absolute bottom-full left-1/2 z-50 mb-1.5 w-max max-w-[16rem] -translate-x-1/2 rounded-md border border-hairline/70 bg-surface px-2.5 py-1.5 text-xs font-normal normal-case tracking-normal text-slate-200 shadow-xl"
+          className="absolute bottom-full left-1/2 z-50 mb-1.5 w-max max-w-[16rem] -translate-x-1/2 rounded-md border border-hairline/70 bg-surface px-2.5 py-1.5 text-xs font-normal normal-case tracking-normal text-ink shadow-xl"
         >
           {content}
         </span>
@@ -62,7 +62,7 @@ export function InfoLabel({
         aria-label={typeof label === 'string' ? `Qué es ${label}` : 'Más información'}
         tooltip={hint}
         side="top"
-        className="h-5 w-5 rounded border-0 bg-transparent text-slate-500 hover:border-0 hover:bg-transparent hover:text-slate-300 focus-visible:ring-cobalt/50"
+        className="h-5 w-5 rounded border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-transparent hover:text-ink focus-visible:ring-cobalt/50"
         icon={<IconHelpCircle aria-hidden="true" size={14} stroke={1.75} />}
       />
     </span>

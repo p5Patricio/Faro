@@ -247,7 +247,7 @@ export function TransactionForm({ categories, accounts, initial, onSaved, onCanc
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex h-12 items-center justify-center rounded-lg border border-hairline px-4 text-sm text-ink-secondary transition hover:bg-white/5"
+            className="inline-flex h-12 items-center justify-center rounded-lg border border-hairline px-4 text-sm text-ink-secondary transition hover:bg-surface-2"
           >
             Cancelar
           </button>

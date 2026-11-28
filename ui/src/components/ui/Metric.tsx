@@ -23,8 +23,8 @@ export function Metric({ label, value, size = 'inline', icon, valueClassName, cl
   if (size === 'inline') {
     return (
       <div className={className}>
-        <p className="text-sm text-slate-400">{label}</p>
-        <p className={cn('text-lg font-medium tabular-nums text-slate-100', valueClassName)}>{value}</p>
+        <p className="text-sm text-ink-secondary">{label}</p>
+        <p className={cn('text-lg font-medium tabular-nums text-ink', valueClassName)}>{value}</p>
       </div>
     );
   }
@@ -32,9 +32,9 @@ export function Metric({ label, value, size = 'inline', icon, valueClassName, cl
   const valueSize = size === 'box' ? 'text-lg' : 'mt-1 text-sm';
   return (
     <div className={cn('rounded-lg border border-hairline/70 bg-inset p-3', className)}>
-      {icon ? <div className="mb-2 text-slate-400">{icon}</div> : null}
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className={cn('font-medium tabular-nums text-slate-100', valueSize, valueClassName)}>{value}</p>
+      {icon ? <div className="mb-2 text-ink-secondary">{icon}</div> : null}
+      <p className="text-xs text-ink-muted">{label}</p>
+      <p className={cn('font-medium tabular-nums text-ink', valueSize, valueClassName)}>{value}</p>
     </div>
   );
 }

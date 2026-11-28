@@ -29,6 +29,7 @@ import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { useHeatmap } from './hooks/useHeatmapApi.ts';
 import echarts from './lib/echartsCore.ts';
 import type { HeatmapMarket, HeatmapTile } from './types.ts';
+import { readCssColor, useDocumentTheme, type Theme } from '../../lib/theme.ts';
 
 const MARKET_OPTIONS: SegmentOption<HeatmapMarket>[] = [
   { value: 'us', label: 'EE. UU.' },
@@ -42,17 +43,37 @@ const MARKET_TITLES: Record<HeatmapMarket, string> = {
   ca: 'Canadá',
 };
 
-// Diverging red -> neutral gray -> green scale keyed to `change_pct` --
-// the Finviz convention (green = up, red = down). The poles reuse this
-// app's own already-validated status tokens (ui/src/index.css
-// --color-status-critical / --color-status-good); the midpoint is a
-// neutral slate close to --color-ink-muted -- gray rather than white,
-// since white would read as a bright highlight (not "neutral") against
-// this dashboard's dark canvas. The domain is a fixed +/-6% band (values
-// beyond clamp to the pole color) so one outlier ticker on a volatile day
-// doesn't wash out every other tile's color.
+// Diverging red -> neutral slate -> green scale keyed to `change_pct` --
+// the Finviz convention (green = up, red = down). Colors are read at runtime
+// from CSS tokens so both dark and light palettes stay in sync. The domain is a
+// fixed +/-6% band (values beyond clamp to the pole color) so one outlier
+// ticker on a volatile day doesn't wash out every other tile's color.
 const COLOR_DOMAIN_PCT = 6;
-const DIVERGING_COLORS = ['#e0575a', '#5b6472', '#35b06a'];
+
+interface HeatmapPalette {
+  diverging: [string, string, string];
+  tooltipBg: string;
+  tooltipInk: string;
+  tooltipBorder: string;
+  axisText: string;
+  tileBorder: string;
+}
+
+function readHeatmapPalette(theme: Theme): HeatmapPalette {
+  const isLight = theme === 'light';
+  return {
+    diverging: [
+      readCssColor('--color-status-critical', isLight ? '#c22d34' : '#e0575a'),
+      readCssColor('--color-ink-muted', isLight ? '#556482' : '#5b6472'),
+      readCssColor('--color-status-good', isLight ? '#157a44' : '#35b06a'),
+    ],
+    tooltipBg: readCssColor('--color-surface-2', isLight ? '#edf1f9' : '#16213f'),
+    tooltipInk: readCssColor('--color-ink', isLight ? '#0f172a' : '#eef1fb'),
+    tooltipBorder: readCssColor('--color-hairline', isLight ? '#c7d2e5' : '#2b3d68'),
+    axisText: readCssColor('--color-ink-secondary', isLight ? '#3b4966' : '#aab3cf'),
+    tileBorder: readCssColor('--color-canvas', isLight ? '#f4f6fb' : '#0a0f1e'),
+  };
+}
 
 interface TreemapNode {
   name: string;
@@ -98,13 +119,14 @@ function formatMarketCap(value: number): string {
   return `$${value.toFixed(0)}`;
 }
 
-function buildTreemapOption(tiles: HeatmapTile[]) {
+function buildTreemapOption(tiles: HeatmapTile[], palette: HeatmapPalette) {
   return {
     backgroundColor: 'transparent',
     tooltip: {
-      borderWidth: 0,
-      backgroundColor: '#16213f',
-      textStyle: { color: '#eef1fb' },
+      borderWidth: 1,
+      borderColor: palette.tooltipBorder,
+      backgroundColor: palette.tooltipBg,
+      textStyle: { color: palette.tooltipInk },
       formatter: (info: { data: TreemapNode }) => {
         const node = info.data;
         return [
@@ -130,8 +152,8 @@ function buildTreemapOption(tiles: HeatmapTile[]) {
       itemWidth: 14,
       itemHeight: 120,
       text: [`+${COLOR_DOMAIN_PCT}%`, `-${COLOR_DOMAIN_PCT}%`],
-      textStyle: { color: '#aab3cf', fontSize: 11 },
-      inRange: { color: DIVERGING_COLORS },
+      textStyle: { color: palette.axisText, fontSize: 11 },
+      inRange: { color: palette.diverging },
     },
     series: [
       {
@@ -139,7 +161,7 @@ function buildTreemapOption(tiles: HeatmapTile[]) {
         roam: false,
         nodeClick: false,
         breadcrumb: { show: false },
-        itemStyle: { borderColor: '#0a0f1e', borderWidth: 2, gapWidth: 2 },
+        itemStyle: { borderColor: palette.tileBorder, borderWidth: 2, gapWidth: 2 },
         upperLabel: { show: false },
         label: {
           show: true,
@@ -168,8 +190,9 @@ function buildTreemapOption(tiles: HeatmapTile[]) {
  */
 export function HeatmapDashboard() {
   const [market, setMarket] = useState<HeatmapMarket>('us');
+  const theme = useDocumentTheme();
   const { data: tiles, loading, error, refetch } = useHeatmap(market);
-  const option = useMemo(() => buildTreemapOption(tiles), [tiles]);
+  const option = useMemo(() => buildTreemapOption(tiles, readHeatmapPalette(theme)), [tiles, theme]);
   const firstLoad = loading && tiles.length === 0;
   const allEstimated = tiles.length > 0 && tiles.every((tile) => tile.market_cap_estimated);
 
@@ -177,7 +200,7 @@ export function HeatmapDashboard() {
     <Panel
       title={`Mapa de mercado (${MARKET_TITLES[market]})`}
       icon={<IconLayoutGrid aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
-      actions={tiles.length > 0 ? <span className="text-xs text-slate-500">{tiles.length} tickers</span> : null}
+      actions={tiles.length > 0 ? <span className="text-xs text-ink-muted">{tiles.length} tickers</span> : null}
     >
       <div className="space-y-3">
         <SegmentedControl
@@ -207,7 +230,7 @@ export function HeatmapDashboard() {
         ) : (
           <>
             {allEstimated ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-ink-secondary">
                 Capitalización estimada: aún no hay datos reales para este mercado.
               </p>
             ) : null}
