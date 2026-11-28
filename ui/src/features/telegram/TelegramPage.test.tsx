@@ -139,9 +139,9 @@ describe('TelegramPage', () => {
     expect(within(callout).getByText(/\.env/)).toBeInTheDocument();
   });
 
-  it('toggles a notification rule via PATCH and persists the updated switch state', async () => {
+  it('toggles a notification rule via PUT and persists the updated switch state', async () => {
     mockGetEndpoints();
-    vi.mocked(axios.patch).mockResolvedValueOnce({
+    vi.mocked(axios.put).mockResolvedValueOnce({
       data: {
         id: '11111111-1111-1111-1111-111111111111',
         kind: 'signal_transition',
@@ -160,7 +160,7 @@ describe('TelegramPage', () => {
     fireEvent.click(ruleSwitch);
 
     await waitFor(() => {
-      expect(axios.patch).toHaveBeenCalledWith(
+      expect(axios.put).toHaveBeenCalledWith(
         expect.stringMatching(/\/telegram\/rules\/11111111-1111-1111-1111-111111111111$/),
         { enabled: false },
       );
@@ -173,13 +173,13 @@ describe('TelegramPage', () => {
     });
   });
 
-  it('rolls back the switch and shows an inline error when PATCH fails', async () => {
+  it('rolls back the switch and shows an inline error when PUT fails', async () => {
     mockGetEndpoints();
-    let rejectPatch!: (error: Error) => void;
-    vi.mocked(axios.patch).mockImplementationOnce(
+    let rejectPut!: (error: Error) => void;
+    vi.mocked(axios.put).mockImplementationOnce(
       () =>
         new Promise((_resolve, reject) => {
-          rejectPatch = reject;
+          rejectPut = reject;
         }),
     );
 
@@ -192,14 +192,14 @@ describe('TelegramPage', () => {
 
     fireEvent.click(ruleSwitch);
 
-    // Optimistic update flips immediately before PATCH settles.
+    // Optimistic update flips immediately before PUT settles.
     await waitFor(() => {
       expect(
         screen.getByRole('switch', { name: 'Desactivar regla Fallo de tarea programada' }),
       ).toHaveAttribute('aria-checked', 'true');
     });
 
-    rejectPatch(new Error('Network Error'));
+    rejectPut(new Error('Network Error'));
 
     const rulesSection = screen.getByRole('region', { name: 'Reglas de notificación' });
     await waitFor(() => {
