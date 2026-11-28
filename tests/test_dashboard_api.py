@@ -1,0 +1,189 @@
+from __future__ import annotations
+
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import psycopg
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import app, get_repository
+from api.routers.dashboard import MEXICO_TZ, get_now
+from collector.local_repository import LocalPostgresRepository
+
+
+@pytest.fixture()
+def client(repository: LocalPostgresRepository) -> Iterator[TestClient]:
+    app.dependency_overrides[get_repository] = lambda: repository
+    try:
+        yield TestClient(app)
+    finally:
+        app.dependency_overrides.clear()
+
+
+def _insert_asset(conn: psycopg.Connection, ticker: str, name: str, asset_class: str) -> str:
+    row = conn.execute(
+        "INSERT INTO assets (ticker, name, asset_class) VALUES (%s, %s, %s) RETURNING id",
+        (ticker, name, asset_class),
+    ).fetchone()
+    return str(row[0])
+
+
+def test_signals_ranking_order_and_crypto_separation(
+    client: TestClient, db_connection: psycopg.Connection
+) -> None:
+    db_connection.execute("DELETE FROM predictions")
+    aapl = _insert_asset(db_connection, "AAPL", "Apple", "stock")
+    msft = _insert_asset(db_connection, "MSFT", "Microsoft", "stock")
+    nvda = _insert_asset(db_connection, "NVDA", "Nvidia", "stock")
+    intc = _insert_asset(db_connection, "INTC", "Intel", "stock")
+    xom = _insert_asset(db_connection, "XOM", "Exxon", "stock")
+    btc = _insert_asset(db_connection, "BTC-USD", "Bitcoin", "crypto")
+
+    t_old = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
+    t_new = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
+    for asset_id, ts, action, conf, exp_ret in [
+        (aapl, t_old, "SELL", "0.95", None),  # superseded by newer AAPL BUY
+        (aapl, t_new, "BUY", "0.91", "0.04"),
+        (msft, t_new, "BUY", "0.72", None),
+        (nvda, t_new, "HOLD", "0.52", None),
+        (intc, t_new, "SELL", "0.88", "-0.05"),
+        (xom, t_new, "SELL", "0.64", None),
+        (btc, t_new, "BUY", "0.99", None),
+    ]:
+        db_connection.execute(
+            "INSERT INTO predictions (asset_id, timestamp, action, confidence, expected_return) "
+            "VALUES (%s, %s, %s, %s, %s)",
+            (asset_id, ts, action, conf, exp_ret),
+        )
+
+    body = client.get("/api/dashboard/signals", params={"limit": 2}).json()
+    assert body["data_sufficient"] is True
+    assert [item["ticker"] for item in body["promising"]] == ["AAPL", "MSFT"]
+    assert [item["ticker"] for item in body["discard"]] == ["INTC", "XOM"]
+    assert [item["ticker"] for item in body["crypto"]] == ["BTC-USD"]
+    assert body["promising"][0]["signal"] == "BUY"
+    assert body["promising"][0]["expected_return"] == 0.04
+    assert datetime.fromisoformat(body["promising"][0]["predicted_at"]).tzinfo is not None
+
+
+def test_crypto_change_percentages_and_decimal_strings(
+    client: TestClient, db_connection: psycopg.Connection
+) -> None:
+    db_connection.execute("DELETE FROM assets WHERE lower(coalesce(asset_class, '')) = 'crypto'")
+    btc = _insert_asset(db_connection, "BTC-USD", "Bitcoin", "crypto")
+    eth = _insert_asset(db_connection, "ETH-USD", "Ethereum", "crypto")
+    aapl = _insert_asset(db_connection, "AAPL", "Apple", "stock")
+
+    base = datetime(2026, 11, 20, 0, 0, tzinfo=UTC)
+    btc_closes = ["100.00", "101.00", "102.00", "103.00", "104.00", "104.50", "105.00", "110.25"]
+    for idx, close in enumerate(btc_closes):
+        db_connection.execute(
+            "INSERT INTO prices (asset_id, timestamp, close) VALUES (%s, %s, %s)",
+            (btc, base + timedelta(days=idx), close),
+        )
+    db_connection.execute("INSERT INTO prices (asset_id, timestamp, close) VALUES (%s, %s, %s)", (eth, base, "3200.50"))
+    db_connection.execute("INSERT INTO prices (asset_id, timestamp, close) VALUES (%s, %s, %s)", (aapl, base, "225.00"))
+
+    body = client.get("/api/dashboard/crypto").json()
+    assert body["data_sufficient"] is True
+    by_ticker = {item["ticker"]: item for item in body["items"]}
+    assert set(by_ticker) == {"BTC-USD", "ETH-USD"}
+    assert by_ticker["BTC-USD"]["last_close"] == "110.25"
+    assert by_ticker["BTC-USD"]["change_1d_pct"] == "5.00"
+    assert by_ticker["BTC-USD"]["change_7d_pct"] == "10.25"
+    assert by_ticker["BTC-USD"]["sparkline"] == btc_closes
+    assert all(isinstance(v, str) for v in by_ticker["BTC-USD"]["sparkline"])
+    assert (by_ticker["ETH-USD"]["change_1d_pct"], by_ticker["ETH-USD"]["change_7d_pct"]) == (None, None)
+
+
+def test_news_empty_returns_data_sufficient_false_and_populated_summary(
+    client: TestClient, db_connection: psycopg.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_connection.execute("DELETE FROM news_headlines")
+    monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
+
+    empty_body = client.get("/api/news").json()
+    assert empty_body["data_sufficient"] is False
+    assert "FINNHUB_API_KEY" in empty_body["reason"]
+    assert empty_body["items"] == []
+
+    aapl = _insert_asset(db_connection, "AAPL", "Apple", "stock")
+    now = datetime.now(tz=UTC)
+    db_connection.execute(
+        "INSERT INTO news_headlines "
+        "(asset_id, source, headline, published_at, url, sentiment_score, sentiment_label) VALUES "
+        "(%s, 'finnhub', 'Apple beats expectations', %s, 'https://example.test/1', 0.8, 'positive'), "
+        "(%s, 'finnhub', 'Supply chain delay', %s, 'https://example.test/2', -0.4, 'negative'), "
+        "(%s, 'finnhub', 'Old headline', %s, 'https://example.test/3', 0.1, 'neutral')",
+        (aapl, now - timedelta(hours=2), aapl, now - timedelta(days=2), aapl, now - timedelta(days=12)),
+    )
+    monkeypatch.setenv("FINNHUB_API_KEY", "sentinel-finnhub-secret-123")
+
+    populated = client.get("/api/news", params={"limit": 2, "ticker": "aapl"})
+    assert populated.status_code == 200
+    assert "sentinel-finnhub-secret-123" not in populated.text
+    body = populated.json()
+    assert body["data_sufficient"] is True
+    assert [i["headline"] for i in body["items"]] == ["Apple beats expectations", "Supply chain delay"]
+    assert body["sentiment_summary"] == {
+        "window_days": 7, "positive": 1, "neutral": 0, "negative": 1, "unscored": 0, "total": 2,
+    }
+
+
+def test_system_jobs_next_run_at_for_fixed_now(
+    client: TestClient, db_connection: psycopg.Connection
+) -> None:
+    fixed_now = datetime(2026, 11, 28, 7, 0, tzinfo=ZoneInfo("America/Mexico_City"))
+    app.dependency_overrides[get_now] = lambda: fixed_now
+
+    bot_finished = datetime(2026, 11, 28, 6, 45, tzinfo=MEXICO_TZ)
+    db_connection.execute(
+        "INSERT INTO finance_sync_batches (source, status, started_at, finished_at) "
+        "VALUES ('telegram', 'ok', %s, %s)",
+        (bot_finished - timedelta(seconds=10), bot_finished),
+    )
+
+    jobs = {job["key"]: job for job in client.get("/api/system/jobs").json()["jobs"]}
+    assert jobs["daily_cycle"]["next_run_at"] == "2026-11-29T06:20:00-06:00"
+    assert jobs["weekly_retrain"]["next_run_at"] == "2026-11-29T06:40:00-06:00"
+    assert jobs["fundamental_ingestion"]["next_run_at"] == "2026-11-30T05:40:00-06:00"
+    assert jobs["telegram_bot_sync"]["next_run_at"] == "2026-11-28T07:15:00-06:00"
+    assert jobs["daily_backup"]["next_run_at"] == "2026-11-28T21:00:00-06:00"
+    assert jobs["daily_backup"]["last_run_at"] is None
+    assert datetime.fromisoformat(jobs["telegram_bot_sync"]["last_run_at"]) == bot_finished
+
+
+def test_telegram_status_never_contains_token_and_503_when_db_down(
+    client: TestClient, db_connection: psycopg.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    secret = "999999:SENTINEL-DO-NOT-LEAK-TOKEN"
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", secret)
+    db_connection.execute("DELETE FROM finance_sync_batches")
+    db_connection.execute("DELETE FROM notifications")
+
+    now = datetime.now(tz=UTC)
+    db_connection.execute(
+        "INSERT INTO finance_sync_batches (source, received_count, applied_count, status, started_at, finished_at) "
+        "VALUES ('telegram', 5, 4, 'ok', %s, %s), ('telegram', 9, 9, 'ok', %s, %s)",
+        (now - timedelta(hours=1), now - timedelta(minutes=59), now - timedelta(days=10), now - timedelta(days=10)),
+    )
+    db_connection.execute(
+        "INSERT INTO notifications (rule_type, channel, dedupe_key, title, body, status, fired_at) "
+        "VALUES ('signal_transition', 'telegram', 'test-dedupe-1', 'AAPL cambió a BUY', 'Detalle', 'sent', %s)",
+        (now - timedelta(minutes=30),),
+    )
+
+    response = client.get("/api/telegram/status")
+    assert response.status_code == 200
+    assert secret not in response.text
+    body = response.json()
+    assert (body["configured"], body["data_sufficient"]) == (True, True)
+    assert (body["syncs_last_7d"], body["messages_imported_last_7d"]) == (1, 4)
+    assert datetime.fromisoformat(body["last_sync_at"]).tzinfo is not None
+    assert {"id", "kind", "name", "enabled"} <= set(body["notification_rules"][0])
+    assert body["recent_notifications"][0]["title"] == "AAPL cambió a BUY"
+
+    app.dependency_overrides[get_repository] = lambda: None
+    assert client.get("/api/telegram/status").status_code == 503
