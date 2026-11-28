@@ -21,7 +21,7 @@ function unwrapDefault<T>(mod: unknown): T {
 const ReactEChartsCore = unwrapDefault<typeof import('echarts-for-react/lib/core').default>(
   ReactEChartsCoreModule,
 );
-import { LayoutGrid } from 'lucide-react';
+import { IconLayoutGrid } from '@tabler/icons-react';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl.tsx';
@@ -176,7 +176,7 @@ export function HeatmapDashboard() {
   return (
     <Panel
       title={`Mapa de mercado (${MARKET_TITLES[market]})`}
-      icon={<LayoutGrid aria-hidden="true" className="h-4 w-4 text-cobalt" />}
+      icon={<IconLayoutGrid aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
       actions={tiles.length > 0 ? <span className="text-xs text-slate-500">{tiles.length} tickers</span> : null}
     >
       <div className="space-y-3">
@@ -195,13 +195,13 @@ export function HeatmapDashboard() {
         ) : error && tiles.length === 0 ? (
           <EmptyState
             variant="error"
-            icon={<LayoutGrid aria-hidden="true" className="h-6 w-6" />}
+            icon={<IconLayoutGrid aria-hidden="true" size={24} stroke={1.75} />}
             title={error}
             onRetry={() => void refetch()}
           />
         ) : tiles.length === 0 ? (
           <EmptyState
-            icon={<LayoutGrid aria-hidden="true" className="h-6 w-6" />}
+            icon={<IconLayoutGrid aria-hidden="true" size={24} stroke={1.75} />}
             title="Sin datos de mercado para mostrar."
           />
         ) : (

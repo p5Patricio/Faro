@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
-import { HelpCircle } from 'lucide-react';
+import { IconHelpCircle } from '@tabler/icons-react';
+import { IconButton } from './IconButton.tsx';
 import { cn } from '../../lib/cn.ts';
 
 interface TooltipProps {
@@ -57,15 +58,13 @@ export function InfoLabel({
   return (
     <span className={cn('inline-flex items-center gap-1', className)}>
       {label}
-      <Tooltip content={hint}>
-        <button
-          type="button"
-          className="rounded text-slate-500 transition hover:text-slate-300 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
-          aria-label={typeof label === 'string' ? `Qué es ${label}` : 'Más información'}
-        >
-          <HelpCircle aria-hidden="true" className="h-3.5 w-3.5" />
-        </button>
-      </Tooltip>
+      <IconButton
+        aria-label={typeof label === 'string' ? `Qué es ${label}` : 'Más información'}
+        tooltip={hint}
+        side="top"
+        className="h-5 w-5 rounded border-0 bg-transparent text-slate-500 hover:border-0 hover:bg-transparent hover:text-slate-300 focus-visible:ring-cobalt/50"
+        icon={<IconHelpCircle aria-hidden="true" size={14} stroke={1.75} />}
+      />
     </span>
   );
 }

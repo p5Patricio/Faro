@@ -1,4 +1,11 @@
-import { AlertTriangle, Compass, Info, PiggyBank, Repeat, Rocket } from 'lucide-react';
+import {
+  IconAlertTriangle,
+  IconCompass,
+  IconInfoCircle,
+  IconPigMoney,
+  IconRepeat,
+  IconRocket,
+} from '@tabler/icons-react';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { cn } from '../../../lib/cn.ts';
@@ -47,9 +54,9 @@ export function InvestableSurplusPanel({
       {investableSurplus.data_sufficient ? (
         <InsightCard investableSurplus={investableSurplus} emergencyFund={emergencyFund} />
       ) : (
-        <Panel title="Excedente invertible" icon={<PiggyBank aria-hidden="true" className="h-4 w-4 text-cobalt" />}>
+        <Panel title="Excedente invertible" icon={<IconPigMoney aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
           <EmptyState
-            icon={<PiggyBank aria-hidden="true" className="h-6 w-6" />}
+            icon={<IconPigMoney aria-hidden="true" size={24} stroke={1.75} />}
             title="Todavía no hay suficiente información"
             hint={missingForEstimateHint(netWorth, history)}
           />
@@ -61,7 +68,7 @@ export function InvestableSurplusPanel({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-2xl border border-hairline bg-surface p-5">
           <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold tracking-wide text-ink-secondary">
-            <Repeat aria-hidden="true" className="h-4 w-4 text-cobalt" />
+            <IconRepeat aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
             Suscripciones · anualizado
           </h2>
           {unconvertedBills > 0 ? (
@@ -69,13 +76,13 @@ export function InvestableSurplusPanel({
               role="status"
               className="mb-3 flex items-start gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-ink-secondary"
             >
-              <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-status-warning" />
+              <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0 text-status-warning" />
               <span>{unconvertedBillsWarning(unconvertedBills)}</span>
             </p>
           ) : null}
           {!subscriptions.data_sufficient || subscriptions.bills.length === 0 ? (
             <EmptyState
-              icon={<Repeat aria-hidden="true" className="h-6 w-6" />}
+              icon={<IconRepeat aria-hidden="true" size={24} stroke={1.75} />}
               title="Sin suscripciones activas registradas"
               hint="Aparecen automáticamente cuando registras pagos recurrentes activos."
             />
@@ -104,18 +111,18 @@ export function InvestableSurplusPanel({
 
         <div className="rounded-2xl border border-hairline bg-surface p-5">
           <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold tracking-wide text-ink-secondary">
-            <Rocket aria-hidden="true" className="h-4 w-4 text-cobalt" />
+            <IconRocket aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
             Número de libertad financiera
           </h2>
           {!fireNumber.data_sufficient ? (
             <EmptyState
-              icon={<Rocket aria-hidden="true" className="h-6 w-6" />}
+              icon={<IconRocket aria-hidden="true" size={24} stroke={1.75} />}
               title="Todavía no hay suficiente información"
               hint={missingForEstimateHint(netWorth, history)}
             />
           ) : fireNumber.target_cents <= 0 ? (
             <EmptyState
-              icon={<Rocket aria-hidden="true" className="h-6 w-6" />}
+              icon={<IconRocket aria-hidden="true" size={24} stroke={1.75} />}
               title="Sin gasto promedio que proyectar"
               hint="Los meses considerados no tienen gastos fuera del ahorro, así que no hay un gasto anual sobre el cual calcular."
             />
@@ -135,12 +142,12 @@ export function InvestableSurplusPanel({
 
       <div className="rounded-2xl border border-hairline bg-surface p-5">
         <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold tracking-wide text-ink-secondary">
-          <Compass aria-hidden="true" className="h-4 w-4 text-cobalt" />
+          <IconCompass aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
           Flujo de caja a 30 días
         </h2>
         {!cashFlowForecast.data_sufficient ? (
           <EmptyState
-            icon={<Compass aria-hidden="true" className="h-6 w-6" />}
+            icon={<IconCompass aria-hidden="true" size={24} stroke={1.75} />}
             title="Todavía no hay nada que proyectar"
             hint={`No hay pagos por vencer en los próximos ${cashFlowForecast.horizon_days} días ni ingresos de meses anteriores con los que proyectar.`}
           />
@@ -178,14 +185,14 @@ export function InvestableSurplusPanel({
             </div>
             {!cashFlowForecast.income_data_sufficient ? (
               <p className="mt-3 flex items-start gap-1.5 text-xs text-ink-muted">
-                <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
                 Todavía no hay un mes anterior con ingresos registrados, así que no se proyecta un ingreso ni un
                 neto. Los pagos comprometidos sí se muestran.
               </p>
             ) : null}
             {cashFlowForecast.overdue_bills_count > 0 ? (
               <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-status-critical">
-                <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                <IconAlertTriangle aria-hidden="true" size={14} stroke={1.75} className="shrink-0" />
                 Incluye {formatCents(cashFlowForecast.overdue_bills_cents, BASE_CURRENCY)} de{' '}
                 {cashFlowForecast.overdue_bills_count} pago
                 {cashFlowForecast.overdue_bills_count === 1 ? ' vencido' : 's vencidos'}
@@ -231,7 +238,7 @@ function HistoryNote({ history }: { history: FinanceHistory }) {
   const excluded = history.unconverted_transactions;
   return (
     <p className="flex items-start gap-2 text-xs text-ink-muted">
-      <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+      <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
       <span>
         {history.months_used >= 1
           ? `Estimado con ${monthsLabel(history.months_used)}: de los ${history.months_considered} meses anteriores, solo cuentan los que tienen al menos ${history.min_transactions_per_month} movimientos.`
