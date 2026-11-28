@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Info, Receipt } from 'lucide-react';
+import { IconInfoCircle, IconReceipt } from '@tabler/icons-react';
 import { Badge } from '../../../components/ui/Badge.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
@@ -45,7 +45,7 @@ export function CfdiPanel() {
   }, [load]);
 
   return (
-    <Panel title="Facturas (CFDI)" icon={<Receipt aria-hidden="true" className="h-4 w-4" />}>
+    <Panel title="Facturas (CFDI)" icon={<IconReceipt aria-hidden="true" size={16} stroke={1.75} />}>
       <XmlImportForm label="Facturas CFDI 4.0 (XML descargados del SAT)" upload={putCfdi} onDone={() => void load()} />
       <div className="mt-4 border-t border-hairline/50 pt-4">
         <label htmlFor={yearSelectId} className="block text-xs font-medium text-ink-muted">Año</label>
@@ -76,7 +76,7 @@ function CfdiResult({ data }: { data: CfdiYear }) {
   return (
     <div className="space-y-5">
       {cashCount > 0 ? (
-        <p role="note" className="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
+        <p role="note" className="rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-ink">
           {cashCount === 1 ? '1 factura de gastos personales indica' : `${cashCount} facturas de gastos personales indican`} pago en
           efectivo. Los gastos médicos pagados en efectivo pueden no ser deducibles; confírmalo con tu contador.
         </p>
@@ -151,7 +151,7 @@ function CfdiResult({ data }: { data: CfdiYear }) {
       )}
 
       <p className="flex items-start gap-2 text-xs text-ink-muted">
-        <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
         {data.disclaimer}
       </p>
     </div>

@@ -48,7 +48,7 @@ export function Panel({
           <div className="flex min-w-0 items-center gap-2">
             {icon}
             {typeof title === 'string' ? (
-              <h2 className="truncate text-sm font-medium text-slate-100">{title}</h2>
+              <h2 className="truncate text-sm font-medium text-ink">{title}</h2>
             ) : (
               title
             )}

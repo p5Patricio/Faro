@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { IconCheck, IconCopy } from '@tabler/icons-react';
+import WarmTooltip from '../reactbits/WarmTooltip.tsx';
 import { cn } from '../../lib/cn.ts';
 
 interface EmptyStateProps {
@@ -36,23 +37,23 @@ export function EmptyState({
     <div
       className={cn(
         'flex flex-col items-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center',
-        variant === 'error' ? 'border-red-300/30 bg-red-300/[0.04]' : 'border-hairline/60',
+        variant === 'error' ? 'border-status-critical/35 bg-status-critical/[0.06]' : 'border-hairline/60',
         className,
       )}
     >
       {icon ? (
-        <div className={cn('mb-1', variant === 'error' ? 'text-red-300' : 'text-slate-500')}>{icon}</div>
+        <div className={cn('mb-1', variant === 'error' ? 'text-status-critical' : 'text-ink-muted')}>{icon}</div>
       ) : null}
-      <p className={cn('text-sm font-medium', variant === 'error' ? 'text-red-200' : 'text-slate-300')}>
+      <p className={cn('text-sm font-medium', variant === 'error' ? 'text-status-critical' : 'text-ink-secondary')}>
         {title}
       </p>
-      {hint ? <p className="max-w-sm text-xs text-slate-500">{hint}</p> : null}
+      {hint ? <p className="max-w-sm text-xs text-ink-muted">{hint}</p> : null}
       {command ? <CommandChip command={command} /> : null}
       {onRetry ? (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-1 rounded-md border border-hairline/70 px-3 py-1 text-xs text-slate-200 transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+          className="mt-1 rounded-md border border-hairline/70 px-3 py-1 text-xs text-ink transition hover:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
         >
           Reintentar
         </button>
@@ -76,19 +77,26 @@ function CommandChip({ command }: { command: string }) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className="mt-1 inline-flex max-w-full items-center gap-2 rounded-md border border-hairline/70 bg-inset px-2.5 py-1.5 text-left font-mono text-xs text-slate-300 transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
-      title="Copiar comando"
+    <WarmTooltip
+      content={copied ? '¡Copiado!' : 'Copiar comando al portapapeles'}
+      side="top"
+      surfaceColor="var(--color-ink)"
+      inkColor="var(--color-canvas)"
+      className="mt-1 max-w-full"
     >
-      <span className="truncate">{command}</span>
-      {copied ? (
-        <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
-      ) : (
-        <Copy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-      )}
-      <span className="sr-only">{copied ? 'Copiado' : 'Copiar comando'}</span>
-    </button>
+      <button
+        type="button"
+        onClick={copy}
+        className="inline-flex max-w-full items-center gap-2 rounded-md border border-hairline/70 bg-inset px-2.5 py-1.5 text-left font-mono text-xs text-ink-secondary transition hover:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+      >
+        <span className="truncate">{command}</span>
+        {copied ? (
+          <IconCheck aria-hidden="true" size={14} stroke={1.75} className="shrink-0 text-status-good" />
+        ) : (
+          <IconCopy aria-hidden="true" size={14} stroke={1.75} className="shrink-0 text-ink-muted" />
+        )}
+        <span className="sr-only">{copied ? 'Copiado' : 'Copiar comando'}</span>
+      </button>
+    </WarmTooltip>
   );
 }

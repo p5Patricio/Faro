@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, Target } from 'lucide-react';
+import { IconAlertTriangle, IconTarget } from '@tabler/icons-react';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonLines } from '../../../components/ui/Skeleton.tsx';
@@ -24,11 +24,11 @@ interface GoalsPanelProps {
  */
 export function GoalsPanel({ goals, emergencyFund, loading, error, onChanged }: GoalsPanelProps) {
   return (
-    <Panel title="Metas y fondo de emergencia" icon={<Target aria-hidden="true" className="h-4 w-4 text-cobalt" />}>
+    <Panel title="Metas y fondo de emergencia" icon={<IconTarget aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
       {error ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudieron cargar las metas"
         />
       ) : loading && goals.length === 0 ? (
@@ -41,7 +41,7 @@ export function GoalsPanel({ goals, emergencyFund, loading, error, onChanged }: 
           {goals.length === 0 ? (
             <div className="py-3.5">
               <EmptyState
-                icon={<Target aria-hidden="true" className="h-6 w-6" />}
+                icon={<IconTarget aria-hidden="true" size={24} stroke={1.75} />}
                 title="Sin metas registradas"
                 hint="Crea tu primera meta con el formulario de abajo."
               />
@@ -102,7 +102,7 @@ function EmergencyFundRow({ emergencyFund }: { emergencyFund: EmergencyFundSumma
   if (emergencyFund?.status === 'unclassified') {
     return (
       <div className="flex items-start gap-2 text-sm text-ink-muted">
-        <Target aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+        <IconTarget aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0" />
         <span>
           Fondo de emergencia: todavía no se puede medir. Marca cuáles de tus activos son líquidos en la pestaña
           Patrimonio para calcularlo.
@@ -114,7 +114,7 @@ function EmergencyFundRow({ emergencyFund }: { emergencyFund: EmergencyFundSumma
   if (!emergencyFund || !emergencyFund.data_sufficient) {
     return (
       <div className="flex items-start gap-2 text-sm text-ink-muted">
-        <Target aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+        <IconTarget aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0" />
         <span>
           Fondo de emergencia: todavía no hay suficiente historial. Necesita un corte de patrimonio y unos meses de
           gasto registrado para estimarse.
@@ -129,7 +129,7 @@ function EmergencyFundRow({ emergencyFund }: { emergencyFund: EmergencyFundSumma
   if (emergencyFund.months_covered == null) {
     return (
       <div className="flex items-start gap-2 text-sm text-ink-muted">
-        <Target aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+        <IconTarget aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0" />
         <span>
           Fondo de emergencia: todavía no hay suficiente historial para estimarlo. Los meses anteriores no tienen
           gastos esenciales registrados con los que medir cuántos meses cubre tu patrimonio.

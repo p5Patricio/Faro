@@ -13,9 +13,9 @@ interface GaugeProps {
 
 const TONE_FILL: Record<NonNullable<GaugeProps['tone']>, string> = {
   beam: 'bg-beam',
-  emerald: 'bg-emerald-300',
-  red: 'bg-red-300',
-  slate: 'bg-slate-400',
+  emerald: 'bg-status-good',
+  red: 'bg-status-critical',
+  slate: 'bg-ink-muted',
 };
 
 /**
@@ -31,18 +31,18 @@ export function Gauge({ value, threshold, label, tone = 'beam', className }: Gau
   return (
     <div className={className}>
       <div className="mb-1 flex items-baseline justify-between">
-        {label ? <span className="text-xs text-slate-500">{label}</span> : <span />}
+        {label ? <span className="text-xs text-ink-muted">{label}</span> : <span />}
         <span
           className={cn(
             'text-sm font-semibold tabular-nums',
-            belowThreshold ? 'text-slate-300' : 'text-slate-100',
+            belowThreshold ? 'text-ink-secondary' : 'text-ink',
           )}
         >
           {pct == null ? 'N/D' : `${pct.toFixed(0)}%`}
         </span>
       </div>
       <div
-        className="relative h-2 overflow-hidden rounded-full bg-slate-100/[0.08]"
+        className="relative h-2 overflow-hidden rounded-full bg-hairline/40"
         role="meter"
         aria-valuenow={pct ?? undefined}
         aria-valuemin={0}
@@ -57,14 +57,14 @@ export function Gauge({ value, threshold, label, tone = 'beam', className }: Gau
         ) : null}
         {thresholdPct != null ? (
           <span
-            className="absolute top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded-full bg-slate-100/70"
+            className="absolute top-1/2 h-3.5 w-0.5 -translate-y-1/2 rounded-full bg-ink/70"
             style={{ left: `calc(${thresholdPct}% - 1px)` }}
             title={`Umbral ${thresholdPct.toFixed(0)}%`}
           />
         ) : null}
       </div>
       {thresholdPct != null ? (
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-ink-muted">
           Umbral para operar: {thresholdPct.toFixed(0)}%
           {belowThreshold ? ' · por debajo' : ''}
         </p>

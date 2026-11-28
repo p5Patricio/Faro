@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Briefcase, Download, Info } from 'lucide-react';
+import { IconBriefcase, IconDownload, IconInfoCircle } from '@tabler/icons-react';
+import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
@@ -74,12 +75,12 @@ export function InvestmentsDashboard() {
   return (
     <div className="space-y-4">
       <p className="flex items-start gap-2 rounded-lg border border-hairline/70 bg-surface px-3 py-2 text-xs text-ink-muted">
-        <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
         {data.disclaimer}
       </p>
       <PositionsPanel positions={data.positions} />
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Registrar operación" icon={<Briefcase aria-hidden="true" className="h-4 w-4" />}>
+        <Panel title="Registrar operación" icon={<IconBriefcase aria-hidden="true" size={16} stroke={1.75} />}>
           {data.accounts.length ? (
             <OperationForm accounts={data.accounts} onSaved={() => void load()} />
           ) : (
@@ -329,10 +330,17 @@ function WorksheetPanel({
     <Panel
       title="Papeles de trabajo para tu contador"
       actions={
-        <a href={`${INVESTMENTS_URL}/worksheet?year=${year}&format=csv`} className={BUTTON_CLASS} download>
-          <Download aria-hidden="true" className="h-4 w-4" />
-          CSV {year}
-        </a>
+        <WarmTooltip
+          content={`Descargar hoja de trabajo ${year} en CSV`}
+          side="bottom"
+          surfaceColor="var(--color-ink)"
+          inkColor="var(--color-canvas)"
+        >
+          <a href={`${INVESTMENTS_URL}/worksheet?year=${year}&format=csv`} className={BUTTON_CLASS} download>
+            <IconDownload aria-hidden="true" size={16} stroke={1.75} />
+            CSV {year}
+          </a>
+        </WarmTooltip>
       }
     >
       <label htmlFor={`${idPrefix}-year`} className={LABEL_CLASS}>Año</label>
