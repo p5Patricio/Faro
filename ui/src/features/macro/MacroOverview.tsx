@@ -6,6 +6,7 @@ import {
   IconInfoCircle,
   IconMinus,
 } from '@tabler/icons-react';
+import { SparklineChart } from '../../components/charts/SparklineChart.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
@@ -24,10 +25,6 @@ const FREQUENCY_LABEL: Record<MacroFrequency, string> = { monthly: 'Mensual', da
 const INFLATION_NOTE = 'La inflación oficial se publica cada quincena en México y cada mes en EE.UU.; no es un dato diario.';
 const DISCLAIMER =
   'Información con fines informativos; no es asesoría de inversión. Tasas indicativas, sin impuestos, comisiones ni riesgo cambiario.';
-
-const SPARK_WIDTH = 120;
-const SPARK_HEIGHT = 32;
-const SPARK_PADDING = 2;
 
 function formatPercent(value: number): string {
   return `${NUMBER_FORMAT.format(value)}%`;
@@ -63,43 +60,18 @@ function ChangeIndicator({ latest, previous }: { latest: MacroPoint; previous: M
   );
 }
 
-/** Inline SVG polyline; flat series are drawn as a mid-height line, fewer than two points draw nothing. */
+/** Rosen sparkline over ordered valid readings; fewer than two points draw nothing. */
 function Sparkline({ history, label }: { history: MacroPoint[]; label: string }) {
   const points = history.filter((point) => Number.isFinite(point.value)).sort((a, b) => a.date.localeCompare(b.date));
   if (points.length < 2) return null;
 
-  const values = points.map((point) => point.value);
-  const min = Math.min(...values);
-  const span = Math.max(...values) - min;
-  const coordinates = points
-    .map((point, index) => {
-      const x = SPARK_PADDING + (index / (points.length - 1)) * (SPARK_WIDTH - 2 * SPARK_PADDING);
-      const y =
-        span === 0
-          ? SPARK_HEIGHT / 2
-          : SPARK_PADDING + (1 - (point.value - min) / span) * (SPARK_HEIGHT - 2 * SPARK_PADDING);
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(' ');
-
   return (
-    <svg
-      role="img"
-      aria-label={`Tendencia de los últimos ${points.length} datos de ${label}`}
-      viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`}
-      preserveAspectRatio="none"
-      className="h-8 w-full text-cobalt"
-    >
-      <polyline
-        points={coordinates}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+    <SparklineChart
+      values={points.map((point) => point.value)}
+      ariaLabel={`Tendencia de los últimos ${points.length} datos de ${label}`}
+      strokeColor="var(--color-cobalt)"
+      className="h-8 w-full"
+    />
   );
 }
 

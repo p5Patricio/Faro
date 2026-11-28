@@ -45,7 +45,7 @@ export function BudgetFlowDiagram({ buckets, incomeCents, dataSufficient }: Budg
         role="img"
         aria-label="Diagrama de flujo del ingreso hacia Necesidad, Deseo y Ahorro e inversión"
       >
-        <rect x={INCOME_BAR.x} y={14} width={INCOME_BAR.width} height={14} rx={4} fill="var(--color-cobalt)" />
+        <rect x={INCOME_BAR.x} y={14} width={INCOME_BAR.width} height={14} rx={6} fill="var(--color-cobalt)" />
         <text x={INCOME_BAR.x} y={10} fill="var(--color-ink-secondary)" fontWeight={600} fontSize={12}>
           {hasData ? `Ingreso · ${formatCents(incomeCents, BASE_CURRENCY)}` : 'Ingreso · sin datos'}
         </text>
@@ -79,9 +79,9 @@ export function BudgetFlowDiagram({ buckets, incomeCents, dataSufficient }: Budg
           fillOpacity={0.5}
         />
 
-        <rect x={NECESIDAD.x} y={120} width={NECESIDAD.width} height={14} rx={4} fill="var(--color-cat-vivienda)" />
-        <rect x={DESEO.x} y={120} width={DESEO.width} height={14} rx={4} fill="var(--color-cat-personales)" />
-        <rect x={AHORRO.x} y={120} width={AHORRO.width} height={14} rx={4} fill="var(--color-cat-ahorro)" />
+        <rect x={NECESIDAD.x} y={120} width={NECESIDAD.width} height={14} rx={6} fill="var(--color-cat-vivienda)" />
+        <rect x={DESEO.x} y={120} width={DESEO.width} height={14} rx={6} fill="var(--color-cat-personales)" />
+        <rect x={AHORRO.x} y={120} width={AHORRO.width} height={14} rx={6} fill="var(--color-cat-ahorro)" />
 
         <BucketLabels x={NECESIDAD.x} label={NECESIDAD.label} bucket={buckets.necesidad} hasData={hasData} />
         <BucketLabels x={DESEO.x} label={DESEO.label} bucket={buckets.deseo} hasData={hasData} />

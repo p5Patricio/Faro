@@ -76,6 +76,21 @@ describe('NetWorthPanel base-currency totals', () => {
     expect(screen.getByText(asRenderedText(formatCents(10000, 'USD')))).toBeInTheDocument();
     expect(screen.getByText(asRenderedText(`≈ ${formatCents(175000, 'MXN')}`))).toBeInTheDocument();
   });
+
+  it('renders a Rosen area chart with date x-axis labels when two or more snapshots exist', () => {
+    const olderSnapshot: NetWorthSnapshot = {
+      ...MIXED_SNAPSHOT,
+      id: 'snap-0',
+      snapshot_date: '2026-08-15',
+      net_worth_cents: 210000,
+    };
+    renderPanel([MIXED_SNAPSHOT, olderSnapshot]);
+
+    const chart = screen.getByRole('img', { name: 'Tendencia del patrimonio neto en los últimos 2 cortes' });
+    expect(chart).toBeInTheDocument();
+    expect(chart).toHaveTextContent(/15 ago/i);
+    expect(chart).toHaveTextContent(/15 sep/i);
+  });
 });
 
 describe('NetWorthPanel liquidity', () => {

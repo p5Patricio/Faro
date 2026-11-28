@@ -1,0 +1,160 @@
+/*
+ * Adapted from Rosen Charts — Treemap Chart (DIV)
+ * Source: https://rosencharts.com/docs/treemap
+ * Reference: https://github.com/Filsommer/rosencharts/blob/main/treemap-charts/1_TreemapChart_DIV.tsx
+ * Copyright (c) 2025 Filipe Sommer — MIT License
+ */
+import { useMemo, useState, type ReactNode } from 'react';
+import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from 'd3';
+import { cn } from '../../lib/cn.ts';
+
+export interface TreemapLeafInput<TMeta = unknown> {
+  id: string;
+  label: string;
+  sublabel?: string;
+  value: number;
+  /** CSS color token or color-mix() expression. */
+  color: string;
+  /** CSS text color token matching contrast against `color`. */
+  textColor?: string;
+  ariaLabel: string;
+  meta: TMeta;
+}
+
+export interface TreemapGroupInput<TMeta = unknown> {
+  name: string;
+  children: TreemapLeafInput<TMeta>[];
+}
+
+export interface TreemapChartProps<TMeta = unknown> {
+  groups: TreemapGroupInput<TMeta>[];
+  ariaLabel: string;
+  renderTooltip: (leaf: TreemapLeafInput<TMeta>) => ReactNode;
+  heightClassName?: string;
+  className?: string;
+}
+
+type TreemapNodeDatum<TMeta> =
+  | { name: string; children: TreemapNodeDatum<TMeta>[] }
+  | (TreemapLeafInput<TMeta> & { children?: never });
+
+function isLeafDatum<TMeta>(node: TreemapNodeDatum<TMeta>): node is TreemapLeafInput<TMeta> {
+  return 'id' in node && 'value' in node;
+}
+
+const SHOW_LABEL_MIN_WIDTH_PCT = 4.2;
+const SHOW_LABEL_MIN_HEIGHT_PCT = 3.8;
+const SHOW_SUBLABEL_MIN_WIDTH_PCT = 5.5;
+const SHOW_SUBLABEL_MIN_HEIGHT_PCT = 6.2;
+
+export function TreemapChart<TMeta = unknown>({
+  groups,
+  ariaLabel,
+  renderTooltip,
+  heightClassName = 'h-[560px]',
+  className,
+}: TreemapChartProps<TMeta>) {
+  const [activeTileId, setActiveTileId] = useState<string | null>(null);
+
+  const leaves = useMemo(() => {
+    const cleanGroups = groups
+      .map((group) => ({
+        name: group.name,
+        children: group.children.filter((item) => Number.isFinite(item.value) && item.value > 0),
+      }))
+      .filter((group) => group.children.length > 0);
+
+    if (cleanGroups.length === 0) return [] as HierarchyRectangularNode<TreemapNodeDatum<TMeta>>[];
+
+    const rootDatum: TreemapNodeDatum<TMeta> = {
+      name: 'root',
+      children: cleanGroups,
+    };
+
+    const root = hierarchy<TreemapNodeDatum<TMeta>>(rootDatum)
+      .sum((datum) => (isLeafDatum(datum) ? datum.value : 0))
+      .sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+
+    const layoutRoot = treemap<TreemapNodeDatum<TMeta>>()
+      .tile(treemapSquarify)
+      .size([100, 100])
+      .paddingInner(0.35)
+      .paddingOuter(0.75)
+      .round(false)(root);
+
+    return layoutRoot.leaves();
+  }, [groups]);
+
+  if (leaves.length === 0) return null;
+
+  const activeNode = activeTileId
+    ? leaves.find((node) => isLeafDatum(node.data) && node.data.id === activeTileId) ?? null
+    : null;
+
+  return (
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className={cn('relative w-full overflow-hidden rounded-xl border border-hairline/60 bg-inset', heightClassName, className)}
+      onMouseLeave={() => setActiveTileId(null)}
+    >
+      {leaves.map((node) => {
+        if (!isLeafDatum(node.data)) return null;
+        const leaf = node.data;
+        const width = node.x1 - node.x0;
+        const height = node.y1 - node.y0;
+        const showLabel = width >= SHOW_LABEL_MIN_WIDTH_PCT && height >= SHOW_LABEL_MIN_HEIGHT_PCT;
+        const showSublabel =
+          Boolean(leaf.sublabel) && width >= SHOW_SUBLABEL_MIN_WIDTH_PCT && height >= SHOW_SUBLABEL_MIN_HEIGHT_PCT;
+
+        return (
+          <button
+            key={leaf.id}
+            type="button"
+            aria-label={leaf.ariaLabel}
+            onMouseEnter={() => setActiveTileId(leaf.id)}
+            onFocus={() => setActiveTileId(leaf.id)}
+            onBlur={() => setActiveTileId((current) => (current === leaf.id ? null : current))}
+            className="absolute flex flex-col items-start justify-start overflow-hidden rounded-md border border-canvas/60 p-1.5 text-left transition-opacity hover:opacity-90 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-cobalt"
+            style={{
+              left: `${node.x0}%`,
+              top: `${node.y0}%`,
+              width: `${width}%`,
+              height: `${height}%`,
+              backgroundColor: leaf.color,
+              color: leaf.textColor ?? 'var(--color-ink)',
+            }}
+          >
+            {showLabel ? (
+              <span className="max-w-full truncate text-xs font-semibold leading-tight tracking-tight">
+                {leaf.label}
+              </span>
+            ) : null}
+            {showSublabel ? (
+              <span className="max-w-full truncate text-[11px] tabular-nums leading-tight opacity-85">
+                {leaf.sublabel}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+
+      {activeNode && isLeafDatum(activeNode.data) ? (
+        <div
+          role="tooltip"
+          className={cn(
+            'pointer-events-none absolute z-20 max-w-xs rounded-lg border border-hairline bg-surface-2/95 px-3 py-2 text-xs text-ink shadow-lg backdrop-blur-sm',
+            activeNode.x0 > 55 ? '-translate-x-full' : 'translate-x-0',
+            activeNode.y0 > 65 ? '-translate-y-full' : 'translate-y-0',
+          )}
+          style={{
+            left: `${activeNode.x0 > 55 ? activeNode.x1 : activeNode.x0}%`,
+            top: `${activeNode.y0 > 65 ? activeNode.y0 : Math.min(92, activeNode.y1)}%`,
+          }}
+        >
+          {renderTooltip(activeNode.data)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
