@@ -187,3 +187,47 @@ def test_telegram_status_never_contains_token_and_503_when_db_down(
 
     app.dependency_overrides[get_repository] = lambda: None
     assert client.get("/api/telegram/status").status_code == 503
+
+
+def test_patch_telegram_rule_toggles_and_validates_id_and_body(
+    client: TestClient,
+) -> None:
+    initial_rules = client.get("/api/telegram/status").json()["notification_rules"]
+    assert initial_rules
+    target = initial_rules[0]
+    toggled_enabled = not target["enabled"]
+
+    patch_response = client.patch(
+        f"/api/telegram/rules/{target['id']}",
+        json={"enabled": toggled_enabled},
+    )
+    assert patch_response.status_code == 200
+    updated = patch_response.json()
+    assert updated == {
+        "id": target["id"],
+        "kind": target["kind"],
+        "name": target["name"],
+        "enabled": toggled_enabled,
+    }
+
+    refetched = {
+        rule["id"]: rule for rule in client.get("/api/telegram/status").json()["notification_rules"]
+    }
+    assert refetched[target["id"]]["enabled"] is toggled_enabled
+
+    missing_uuid = client.patch(
+        "/api/telegram/rules/00000000-0000-0000-0000-000000000000",
+        json={"enabled": True},
+    )
+    assert missing_uuid.status_code == 404
+    assert "No se encontró" in missing_uuid.json()["detail"]
+
+    invalid_id = client.patch(
+        "/api/telegram/rules/not-a-valid-uuid",
+        json={"enabled": False},
+    )
+    assert invalid_id.status_code == 404
+    assert "No se encontró" in invalid_id.json()["detail"]
+
+    assert client.patch(f"/api/telegram/rules/{target['id']}", json={}).status_code == 422
+    assert client.patch(f"/api/telegram/rules/{target['id']}", json={"enabled": "si"}).status_code == 422
