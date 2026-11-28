@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, CheckCircle2, Repeat, SkipForward } from 'lucide-react';
+import { IconAlertTriangle, IconCircleCheck, IconPlayerTrackNext, IconRepeat } from '@tabler/icons-react';
+import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
@@ -73,18 +74,18 @@ export function RecurringBillsPanel({
   };
 
   return (
-    <Panel title="Pagos recurrentes" icon={<Repeat aria-hidden="true" className="h-4 w-4 text-cobalt" />}>
+    <Panel title="Pagos recurrentes" icon={<IconRepeat aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
       {error ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudieron cargar los pagos recurrentes"
         />
       ) : loading && bills.length === 0 ? (
         <SkeletonTable rows={4} />
       ) : bills.length === 0 ? (
         <EmptyState
-          icon={<Repeat aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconRepeat aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin pagos recurrentes registrados"
           hint="Agrega tus suscripciones y pagos fijos con el formulario de abajo."
         />
@@ -150,7 +151,7 @@ function BillRow({
             due.tone === 'calm' && 'text-ink-muted',
           )}
         >
-          {due.tone === 'overdue' ? <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /> : null}
+          {due.tone === 'overdue' ? <IconAlertTriangle aria-hidden="true" size={14} stroke={1.75} className="shrink-0" /> : null}
           <span>{due.text}</span>
         </p>
       </div>
@@ -159,26 +160,24 @@ function BillRow({
       </span>
       {canSettle ? (
         <>
-          <button
-            type="button"
+          <IconButton
             onClick={onMarkPaid}
             disabled={busy}
             aria-label={`Marcar ${bill.name} como pagado`}
-            title="Marcar como pagado"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-white/5 hover:text-status-good disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
+            tooltip="Marcar como pagado"
+            side="top"
+            className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-white/5 hover:text-status-good"
+            icon={<IconCircleCheck aria-hidden="true" size={16} stroke={1.75} />}
+          />
+          <IconButton
             onClick={onSkip}
             disabled={busy}
             aria-label={`Omitir el pago de ${bill.name}`}
-            title="Omitir este pago"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink-muted transition hover:bg-white/5 hover:text-ink disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <SkipForward aria-hidden="true" className="h-4 w-4" />
-          </button>
+            tooltip="Omitir este pago"
+            side="top"
+            className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-white/5 hover:text-ink"
+            icon={<IconPlayerTrackNext aria-hidden="true" size={16} stroke={1.75} />}
+          />
         </>
       ) : null}
     </div>

@@ -1,4 +1,11 @@
-import { ArrowDown, ArrowUp, Clock, Info, Landmark, Minus } from 'lucide-react';
+import {
+  IconArrowDown,
+  IconArrowUp,
+  IconBuildingBank,
+  IconClock,
+  IconInfoCircle,
+  IconMinus,
+} from '@tabler/icons-react';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
@@ -43,12 +50,12 @@ function ChangeIndicator({ latest, previous }: { latest: MacroPoint; previous: M
   if (!Number.isFinite(delta)) return <span className="text-xs text-slate-500">Sin dato anterior</span>;
   const rounded = Math.round(delta * 100) / 100;
   const sign = rounded > 0 ? '+' : rounded < 0 ? '-' : '';
-  const Icon = rounded > 0 ? ArrowUp : rounded < 0 ? ArrowDown : Minus;
+  const Icon = rounded > 0 ? IconArrowUp : rounded < 0 ? IconArrowDown : IconMinus;
   const tone = rounded > 0 ? 'text-emerald-300' : rounded < 0 ? 'text-red-300' : 'text-slate-400';
   return (
     <span className="inline-flex items-center gap-1.5">
       <span className={cn('inline-flex items-center gap-1 text-sm font-medium tabular-nums', tone)}>
-        <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+        <Icon aria-hidden="true" size={14} stroke={1.75} />
         {`${sign}${NUMBER_FORMAT.format(Math.abs(rounded))} pp`}
       </span>
       <span className="text-xs text-slate-500">vs. dato anterior</span>
@@ -123,7 +130,7 @@ function ItemBody({ item }: { item: MacroItem }) {
         <time dateTime={latest.date}>{formatDay(latest.date)}</time>
         {item.status === 'stale' ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-300/10 px-2 py-0.5 text-amber-200">
-            <Clock aria-hidden="true" className="h-3 w-3" />
+            <IconClock aria-hidden="true" size={12} stroke={1.75} />
             Desactualizado
           </span>
         ) : null}
@@ -185,7 +192,7 @@ export function MacroOverview() {
   return (
     <Panel
       title="Macro"
-      icon={<Landmark aria-hidden="true" className="h-4 w-4 text-cobalt" />}
+      icon={<IconBuildingBank aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
       actions={updatedAt ? <span className="text-xs text-slate-500">Actualizado: {updatedAt}</span> : null}
     >
       {loading && !data ? (
@@ -193,13 +200,13 @@ export function MacroOverview() {
       ) : error ? (
         <EmptyState
           variant="error"
-          icon={<Landmark aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconBuildingBank aria-hidden="true" size={24} stroke={1.75} />}
           title={error}
           onRetry={() => void refetch()}
         />
       ) : sections.length === 0 ? (
         <EmptyState
-          icon={<Landmark aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconBuildingBank aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin datos macroeconómicos para mostrar."
         />
       ) : (
@@ -216,7 +223,7 @@ export function MacroOverview() {
               </ul>
               {section.key === 'inflation' ? (
                 <p className="flex items-start gap-1.5 text-xs text-slate-500">
-                  <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
                   {INFLATION_NOTE}
                 </p>
               ) : null}

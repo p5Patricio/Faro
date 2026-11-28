@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { IconCheck, IconCopy } from '@tabler/icons-react';
+import WarmTooltip from '../reactbits/WarmTooltip.tsx';
 import { cn } from '../../lib/cn.ts';
 
 interface EmptyStateProps {
@@ -76,19 +77,26 @@ function CommandChip({ command }: { command: string }) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={copy}
-      className="mt-1 inline-flex max-w-full items-center gap-2 rounded-md border border-hairline/70 bg-inset px-2.5 py-1.5 text-left font-mono text-xs text-slate-300 transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
-      title="Copiar comando"
+    <WarmTooltip
+      content={copied ? '¡Copiado!' : 'Copiar comando al portapapeles'}
+      side="top"
+      surfaceColor="var(--color-ink)"
+      inkColor="var(--color-canvas)"
+      className="mt-1 max-w-full"
     >
-      <span className="truncate">{command}</span>
-      {copied ? (
-        <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
-      ) : (
-        <Copy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-slate-500" />
-      )}
-      <span className="sr-only">{copied ? 'Copiado' : 'Copiar comando'}</span>
-    </button>
+      <button
+        type="button"
+        onClick={copy}
+        className="inline-flex max-w-full items-center gap-2 rounded-md border border-hairline/70 bg-inset px-2.5 py-1.5 text-left font-mono text-xs text-slate-300 transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+      >
+        <span className="truncate">{command}</span>
+        {copied ? (
+          <IconCheck aria-hidden="true" size={14} stroke={1.75} className="shrink-0 text-emerald-300" />
+        ) : (
+          <IconCopy aria-hidden="true" size={14} stroke={1.75} className="shrink-0 text-slate-500" />
+        )}
+        <span className="sr-only">{copied ? 'Copiado' : 'Copiar comando'}</span>
+      </button>
+    </WarmTooltip>
   );
 }

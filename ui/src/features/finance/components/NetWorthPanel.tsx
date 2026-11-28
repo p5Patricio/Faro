@@ -1,5 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, Info, Landmark, Plus, Trash2 } from 'lucide-react';
+import { IconAlertTriangle, IconBuildingBank, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
+import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
+import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonLines } from '../../../components/ui/Skeleton.tsx';
@@ -31,11 +33,11 @@ export function NetWorthPanel({ snapshots, loading, error, onSaved }: NetWorthPa
   const liquidityUnclassified = latest ? isLiquidityUnclassified(latest) : false;
 
   return (
-    <Panel title="Patrimonio" icon={<Landmark aria-hidden="true" className="h-4 w-4 text-cobalt" />}>
+    <Panel title="Patrimonio" icon={<IconBuildingBank aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
       {error ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudieron cargar los patrimonios"
         />
       ) : loading && snapshots.length === 0 ? (
@@ -44,7 +46,7 @@ export function NetWorthPanel({ snapshots, loading, error, onSaved }: NetWorthPa
         <div className="space-y-5">
           {snapshots.length === 0 ? (
             <EmptyState
-              icon={<Landmark aria-hidden="true" className="h-6 w-6" />}
+              icon={<IconBuildingBank aria-hidden="true" size={24} stroke={1.75} />}
               title="Todavía no registraste tu patrimonio"
               hint="Carga tu primer corte de activos y pasivos con el formulario de abajo."
             />
@@ -73,7 +75,7 @@ export function NetWorthPanel({ snapshots, loading, error, onSaved }: NetWorthPa
                 </div>
                 {liquidityUnclassified ? (
                   <p className="mt-3 flex items-start gap-2 text-[13px] text-ink-secondary">
-                    <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                    <IconInfoCircle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0" />
                     <span>{liquidityNotice(latest)}</span>
                   </p>
                 ) : null}
@@ -384,15 +386,15 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
                   </option>
                 ))}
               </select>
-              <button
-                type="button"
+              <IconButton
                 onClick={() => removeItem(item.key)}
                 disabled={items.length <= 1}
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-hairline px-2 text-ink-muted transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
+                className="h-9 w-auto rounded-lg border border-hairline bg-transparent px-2 text-ink-muted hover:border-hairline hover:bg-white/5 hover:text-ink-muted disabled:opacity-40"
                 aria-label="Quitar concepto"
-              >
-                <Trash2 aria-hidden="true" className="h-4 w-4" />
-              </button>
+                tooltip="Quitar concepto de la lista"
+                side="top"
+                icon={<IconTrash aria-hidden="true" size={16} stroke={1.75} />}
+              />
             </div>
             {item.is_asset ? (
               <label className="flex items-start gap-2 text-xs text-ink-muted">
@@ -427,20 +429,34 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => setItems((current) => [...current, newDraftItem(true)])}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink-secondary transition hover:bg-white/5"
+        <WarmTooltip
+          content="Agregar una fila de activo al corte"
+          side="top"
+          surfaceColor="var(--color-ink)"
+          inkColor="var(--color-canvas)"
         >
-          <Plus aria-hidden="true" className="h-4 w-4" /> Agregar activo
-        </button>
-        <button
-          type="button"
-          onClick={() => setItems((current) => [...current, newDraftItem(false)])}
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink-secondary transition hover:bg-white/5"
+          <button
+            type="button"
+            onClick={() => setItems((current) => [...current, newDraftItem(true)])}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink-secondary transition hover:bg-white/5"
+          >
+            <IconPlus aria-hidden="true" size={16} stroke={1.75} /> Agregar activo
+          </button>
+        </WarmTooltip>
+        <WarmTooltip
+          content="Agregar una fila de pasivo al corte"
+          side="top"
+          surfaceColor="var(--color-ink)"
+          inkColor="var(--color-canvas)"
         >
-          <Plus aria-hidden="true" className="h-4 w-4" /> Agregar pasivo
-        </button>
+          <button
+            type="button"
+            onClick={() => setItems((current) => [...current, newDraftItem(false)])}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink-secondary transition hover:bg-white/5"
+          >
+            <IconPlus aria-hidden="true" size={16} stroke={1.75} /> Agregar pasivo
+          </button>
+        </WarmTooltip>
         <button
           type="submit"
           disabled={saving}
