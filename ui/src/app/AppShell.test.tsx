@@ -49,11 +49,10 @@ describe('AppShell, routing, and theme', () => {
     vi.mocked(axios.get).mockResolvedValue({ data: { items: [] } });
   });
 
-  it('renders the Inicio placeholder page on "/"', () => {
+  it('renders the home dashboard greeting on "/"', () => {
     render(<App />);
 
-    expect(screen.getByRole('heading', { name: 'Inicio', level: 1 })).toBeInTheDocument();
-    expect(screen.getByText('El resumen general llega en la siguiente etapa.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '¡Hola, Patricio!', level: 1 })).toBeInTheDocument();
   });
 
   it('navigates via StaggeredMenu to "Finanzas", renders the finance view, and updates the URL', async () => {
@@ -101,6 +100,6 @@ describe('AppShell, routing, and theme', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/');
     });
-    expect(screen.getByRole('heading', { name: 'Inicio', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '¡Hola, Patricio!', level: 1 })).toBeInTheDocument();
   });
 });
