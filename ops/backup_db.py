@@ -14,8 +14,19 @@ Writes, inside ``--dest``, one timestamped folder per run::
       faro.dump             # pg_dump custom format (restore with pg_restore)
       json/<table>.json     # personal tables, one JSON array each
 
-and then deletes the oldest ``faro-*`` folders beyond ``--keep``. Only folders
-this script named are ever touched.
+and then deletes the oldest ``faro-*`` backups beyond ``--keep``. Only folders
+and files this script named are ever touched.
+
+When ``FARO_BACKUP_PASSPHRASE`` is set (environment or ``.env``), the folder is
+built in a temporary directory outside ``--dest``, packed as a tar archive and
+encrypted with ``gpg --symmetric`` (AES-256); only ``faro-<timestamp>.tar.gpg``
+reaches ``--dest``, so a cloud-synced folder never sees the plaintext. The
+passphrase reaches ``gpg`` through stdin, never the command line. Keep a copy
+of the passphrase outside this machine: without it the backups cannot be read.
+
+Decrypt::
+
+    gpg --decrypt faro-20261003-062000.tar.gpg | tar -x
 
 The DSN is resolved like ``db.migrate`` (``LOCAL_DATABASE_URL`` from the
 environment or ``.env``). The password reaches ``pg_dump`` through the
@@ -36,6 +47,8 @@ import os
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
 from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
@@ -48,6 +61,7 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 from db.migrate import resolve_dsn
 
 FOLDER_PREFIX = "faro-"
+ENCRYPTED_SUFFIX = ".tar.gpg"
 
 # The user's own records: what cannot be re-downloaded from a market data source.
 EXPORT_TABLES: tuple[str, ...] = (
@@ -99,12 +113,32 @@ def export_tables(connection: psycopg.Connection, folder: Path, tables: Sequence
 
 
 def prune(dest: Path, keep: int) -> list[Path]:
-    """Delete the oldest backup folders beyond ``keep`` (names sort by time)."""
-    folders = sorted(path for path in dest.iterdir() if path.is_dir() and path.name.startswith(FOLDER_PREFIX))
-    removed = folders[: max(len(folders) - keep, 0)]
+    """Delete the oldest backups (folders or encrypted archives) beyond ``keep``
+    (names sort by time)."""
+    backups = sorted(
+        path for path in dest.iterdir()
+        if path.name.startswith(FOLDER_PREFIX) and (path.is_dir() or path.name.endswith(ENCRYPTED_SUFFIX))
+    )
+    removed = backups[: max(len(backups) - keep, 0)]
     for path in removed:
-        shutil.rmtree(path)
+        shutil.rmtree(path) if path.is_dir() else path.unlink()
     return removed
+
+
+def encrypt_folder(folder: Path, output: Path, passphrase: str, gpg: str, runner: Runner) -> str | None:
+    """Pack ``folder`` as tar and encrypt it into ``output``; the error text, or None."""
+    archive = folder.with_name(folder.name + ".tar")
+    with tarfile.open(archive, "w") as tar:
+        tar.add(folder, arcname=folder.name)
+    partial = output.with_name(output.name + ".part")
+    argv = [gpg, "--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase-fd", "0",
+            "--symmetric", "--cipher-algo", "AES256", "--output", str(partial), str(archive)]
+    completed = runner(argv, input=passphrase, capture_output=True, text=True)
+    if completed.returncode != 0:
+        partial.unlink(missing_ok=True)
+        return (completed.stderr or "").strip()[-500:]
+    partial.replace(output)
+    return None
 
 
 def run_backup(
@@ -117,8 +151,34 @@ def run_backup(
     pg_dump: str = "pg_dump",
     now: datetime | None = None,
     runner: Runner = subprocess.run,
+    passphrase: str | None = None,
+    gpg: str = "gpg",
 ) -> dict:
-    folder = dest / f"{FOLDER_PREFIX}{(now or datetime.now()):%Y%m%d-%H%M%S}"
+    name = f"{FOLDER_PREFIX}{(now or datetime.now()):%Y%m%d-%H%M%S}"
+    if not passphrase:
+        return _build_backup(dsn, dest / name, dest, keep=keep, dump=dump, export_json=export_json,
+                             pg_dump=pg_dump, runner=runner)
+    output = dest / f"{name}{ENCRYPTED_SUFFIX}"
+    if output.exists():
+        raise FileExistsError(output.name)
+    with tempfile.TemporaryDirectory(prefix="faro-backup-") as staging:
+        folder = Path(staging) / name
+        report = _build_backup(dsn, folder, None, keep=keep, dump=dump, export_json=export_json,
+                               pg_dump=pg_dump, runner=runner)
+        if report["status"] != "ok":
+            return {**report, "folder": None}
+        error = encrypt_folder(folder, output, passphrase, gpg, runner)
+    if error is not None:
+        return {**report, "folder": None, "status": "failed", "reason": "gpg_failed", "stderr": error}
+    report.update(folder=None, archive=str(output), encrypted=True,
+                  pruned=[path.name for path in prune(dest, keep)])
+    return report
+
+
+def _build_backup(
+    dsn: str, folder: Path, prune_dest: Path | None, *, keep: int, dump: bool, export_json: bool,
+    pg_dump: str, runner: Runner,
+) -> dict:
     folder.mkdir(parents=True, exist_ok=False)
     report: dict = {"folder": str(folder)}
     if dump:
@@ -133,7 +193,8 @@ def run_backup(
     if export_json:
         with psycopg.connect(dsn) as connection:
             report["json_rows"] = export_tables(connection, folder / "json")
-    report["pruned"] = [path.name for path in prune(dest, keep)]
+    if prune_dest is not None:
+        report["pruned"] = [path.name for path in prune(prune_dest, keep)]
     report["status"] = "ok"
     return report
 
@@ -163,7 +224,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         report = run_backup(
             resolve_dsn(), args.dest, keep=args.keep, dump=not args.no_dump, export_json=not args.no_json,
-            pg_dump=args.pg_dump,
+            pg_dump=args.pg_dump, passphrase=os.getenv("FARO_BACKUP_PASSPHRASE") or None,
         )
     except (OSError, RuntimeError, psycopg.Error) as error:
         # Only the error type: a connection error message can echo the DSN.

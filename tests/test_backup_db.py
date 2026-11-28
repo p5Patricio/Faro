@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import io
 import json
+import shutil
 import subprocess
+import tarfile
 from datetime import datetime
 from pathlib import Path
 
@@ -68,3 +71,38 @@ def test_a_failed_dump_is_reported_without_exporting(tmp_path: Path) -> None:
 
     assert report["status"] == "failed" and report["reason"] == "pg_dump_failed"
     assert "json_rows" not in report
+
+
+@pytest.mark.skipif(shutil.which("gpg") is None, reason="gpg not installed")
+def test_encrypted_backup_leaves_only_the_archive_and_decrypts(tmp_path: Path) -> None:
+    def runner(argv, **kwargs):
+        if argv[0] == "pg_dump":
+            Path(next(a for a in argv if a.startswith("--file=")).split("=", 1)[1]).write_bytes(b"PGDMP-synthetic")
+            return subprocess.CompletedProcess(argv, 0, stdout="", stderr="")
+        return subprocess.run(argv, **kwargs)
+    (tmp_path / "faro-20261001-210000").mkdir()
+
+    report = run_backup("postgresql://u@localhost/x", tmp_path, keep=1, export_json=False, runner=runner,
+                        now=datetime(2026, 10, 3, 21, 0), passphrase="synthetic passphrase")
+
+    archive = tmp_path / "faro-20261003-210000.tar.gpg"
+    assert report["status"] == "ok" and report["encrypted"] is True
+    assert report["pruned"] == ["faro-20261001-210000"]
+    assert sorted(path.name for path in tmp_path.iterdir()) == [archive.name]
+    assert b"PGDMP-synthetic" not in archive.read_bytes()
+    decrypted = subprocess.run(
+        ["gpg", "--batch", "--pinentry-mode", "loopback", "--passphrase-fd", "0", "--decrypt", str(archive)],
+        input=b"synthetic passphrase", capture_output=True, check=True,
+    ).stdout
+    with tarfile.open(fileobj=io.BytesIO(decrypted)) as tar:
+        assert tar.extractfile("faro-20261003-210000/faro.dump").read() == b"PGDMP-synthetic"
+
+
+def test_prune_counts_encrypted_archives_with_folders(tmp_path: Path) -> None:
+    (tmp_path / "faro-20261001-210000").mkdir()
+    (tmp_path / "faro-20261002-210000.tar.gpg").write_bytes(b"x")
+    (tmp_path / "faro-20261003-210000.tar.gpg").write_bytes(b"x")
+
+    removed = prune(tmp_path, keep=1)
+
+    assert [path.name for path in removed] == ["faro-20261001-210000", "faro-20261002-210000.tar.gpg"]

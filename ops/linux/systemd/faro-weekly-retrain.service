@@ -1,0 +1,10 @@
+[Unit]
+Description=Faro weekly materialization and retraining chain
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=/bin/bash @REPO@/ops/linux/weekly_retrain_all.sh
+StandardOutput=append:@REPO@/logs/faro-weekly-retrain.log
+StandardError=append:@REPO@/logs/faro-weekly-retrain.log

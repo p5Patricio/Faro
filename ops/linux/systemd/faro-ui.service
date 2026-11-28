@@ -1,0 +1,16 @@
+[Unit]
+Description=Faro UI (production build via vite preview) on 127.0.0.1:47319
+After=faro-api.service
+
+[Service]
+WorkingDirectory=@REPO@/ui
+ExecStartPre=/usr/bin/env npm run build
+ExecStart=/usr/bin/env npm run preview -- --host 127.0.0.1 --port 47319 --strictPort
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=300
+StandardOutput=append:@REPO@/logs/app_ui.log
+StandardError=append:@REPO@/logs/app_ui.log
+
+[Install]
+WantedBy=default.target
