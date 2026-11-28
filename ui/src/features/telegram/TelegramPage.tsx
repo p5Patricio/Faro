@@ -162,7 +162,7 @@ export function TelegramPage() {
       });
 
       try {
-        const response = await axios.patch<TelegramNotificationRule>(
+        const response = await axios.put<TelegramNotificationRule>(
           `${API_BASE_URL}/telegram/rules/${encodeURIComponent(rule.id)}`,
           { enabled: nextEnabled },
         );
