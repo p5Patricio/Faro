@@ -10,7 +10,11 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText as GSAPSplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
 
-gsap.registerPlugin(ScrollTrigger, GSAPSplitText, useGSAP);
+if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+  gsap.registerPlugin(ScrollTrigger, GSAPSplitText, useGSAP);
+} else {
+  gsap.registerPlugin(GSAPSplitText, useGSAP);
+}
 
 export type SplitTextEffect = 'rise' | 'fade' | 'blur' | 'flip' | 'pop' | 'skew' | 'wave';
 
@@ -152,7 +156,12 @@ const SplitText = ({
         onCompleteRef.current?.();
       };
 
-      if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      if (
+        typeof window.matchMedia !== 'function' ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        !gsap.utils?.distribute ||
+        typeof GSAPSplitText !== 'function'
+      ) {
         setReady(true);
         finish();
         return;
@@ -448,6 +457,7 @@ const SplitText = ({
     <Tag
       key={text}
       ref={ref}
+      aria-label={text}
       className={`split-parent inline-block whitespace-normal ${clip ? 'overflow-hidden' : 'overflow-visible'} ${trigger === 'click' ? 'cursor-pointer' : ''} ${className}`}
       style={{
         textAlign,
