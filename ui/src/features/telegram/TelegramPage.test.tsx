@@ -1,0 +1,214 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import axios from 'axios';
+import { TelegramPage } from './TelegramPage.tsx';
+import type { SystemJobsResponse, TelegramStatusResponse } from '../home/types.ts';
+
+vi.mock('axios');
+
+const NOW_ISO = '2026-11-28T15:00:00-06:00';
+const LAST_SYNC_ISO = '2026-11-28T14:45:00-06:00';
+const NEXT_SYNC_ISO = '2026-11-28T15:15:00-06:00';
+
+function makeStatus(overrides: Partial<TelegramStatusResponse> = {}): TelegramStatusResponse {
+  return {
+    as_of: NOW_ISO,
+    data_sufficient: true,
+    reason: null,
+    configured: true,
+    last_sync_at: LAST_SYNC_ISO,
+    syncs_last_7d: 18,
+    messages_imported_last_7d: 42,
+    notification_rules: [
+      {
+        id: '11111111-1111-1111-1111-111111111111',
+        kind: 'signal_transition',
+        name: 'Cambio de señal',
+        enabled: true,
+      },
+      {
+        id: '22222222-2222-2222-2222-222222222222',
+        kind: 'job_failure',
+        name: 'Fallo de tarea programada',
+        enabled: false,
+      },
+    ],
+    recent_notifications: [
+      {
+        created_at: LAST_SYNC_ISO,
+        kind: 'signal_transition',
+        title: 'MSFT cambió a BUY',
+        status: 'sent',
+      },
+      {
+        created_at: '2026-11-28T12:00:00-06:00',
+        kind: 'job_failure',
+        title: 'Falló la ingesta de fundamentales',
+        status: 'failed',
+      },
+    ],
+    ...overrides,
+  };
+}
+
+function makeJobs(): SystemJobsResponse {
+  return {
+    as_of: NOW_ISO,
+    timezone: 'America/Mexico_City',
+    data_sufficient: true,
+    reason: null,
+    jobs: [
+      {
+        key: 'telegram_bot_sync',
+        label: 'Sincronización del bot',
+        schedule_text: 'Cada 15 minutos',
+        next_run_at: NEXT_SYNC_ISO,
+        last_run_at: LAST_SYNC_ISO,
+      },
+    ],
+  };
+}
+
+function mockGetEndpoints(
+  statusOverrides: Partial<TelegramStatusResponse> = {},
+  jobsPayload: SystemJobsResponse | Error = makeJobs(),
+) {
+  const statusPayload = makeStatus(statusOverrides);
+  vi.mocked(axios.get).mockImplementation((url: string) => {
+    if (url.endsWith('/telegram/status')) return Promise.resolve({ data: statusPayload });
+    if (url.endsWith('/system/jobs')) {
+      return jobsPayload instanceof Error
+        ? Promise.reject(jobsPayload)
+        : Promise.resolve({ data: jobsPayload });
+    }
+    return Promise.reject(new Error(`Unexpected URL: ${url}`));
+  });
+}
+
+describe('TelegramPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse(NOW_ISO));
+  });
+
+  it('renders status metrics, countdown, notification rules, recent notifications, and bot usage guide', async () => {
+    mockGetEndpoints();
+    render(<TelegramPage />);
+
+    expect(screen.getByRole('heading', { name: 'Bot de Telegram', level: 1 })).toBeInTheDocument();
+
+    const statusSection = screen.getByRole('region', { name: 'Estado' });
+    await waitFor(() => {
+      expect(within(statusSection).getByText('Configurado')).toBeInTheDocument();
+    });
+    expect(within(statusSection).getByText('hace 15 min')).toBeInTheDocument();
+    expect(within(statusSection).getByText('18')).toBeInTheDocument();
+    expect(within(statusSection).getByText('42')).toBeInTheDocument();
+    expect(
+      within(statusSection).getByLabelText('Cuenta regresiva para la próxima sincronización: 00:15:00'),
+    ).toBeInTheDocument();
+
+    const rulesSection = screen.getByRole('region', { name: 'Reglas de notificación' });
+    expect(within(rulesSection).getByText('1 de 2 activas')).toBeInTheDocument();
+    expect(
+      within(rulesSection).getByRole('switch', { name: 'Desactivar regla Cambio de señal' }),
+    ).toHaveAttribute('aria-checked', 'true');
+    expect(
+      within(rulesSection).getByRole('switch', { name: 'Activar regla Fallo de tarea programada' }),
+    ).toHaveAttribute('aria-checked', 'false');
+
+    const recentSection = screen.getByRole('region', { name: 'Notificaciones recientes' });
+    expect(within(recentSection).getByText('MSFT cambió a BUY')).toBeInTheDocument();
+    expect(within(recentSection).getByText('Enviada')).toBeInTheDocument();
+    expect(within(recentSection).getByText('Fallida')).toBeInTheDocument();
+
+    const helpSection = screen.getByRole('region', { name: 'Cómo usar el bot' });
+    expect(
+      within(helpSection).getByText('<monto> [moneda] <categoría> [cuenta] [notas...]'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a clear TELEGRAM_BOT_TOKEN callout when the bot is not configured', async () => {
+    mockGetEndpoints({ configured: false, last_sync_at: null, syncs_last_7d: 0, messages_imported_last_7d: 0 });
+    render(<TelegramPage />);
+
+    const callout = await screen.findByRole('status', {
+      name: 'Configuración requerida del bot de Telegram',
+    });
+    expect(within(callout).getByText(/TELEGRAM_BOT_TOKEN/)).toBeInTheDocument();
+    expect(within(callout).getByText(/\.env/)).toBeInTheDocument();
+  });
+
+  it('toggles a notification rule via PATCH and persists the updated switch state', async () => {
+    mockGetEndpoints();
+    vi.mocked(axios.patch).mockResolvedValueOnce({
+      data: {
+        id: '11111111-1111-1111-1111-111111111111',
+        kind: 'signal_transition',
+        name: 'Cambio de señal',
+        enabled: false,
+      },
+    });
+
+    render(<TelegramPage />);
+
+    const ruleSwitch = await screen.findByRole('switch', {
+      name: 'Desactivar regla Cambio de señal',
+    });
+    expect(ruleSwitch).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(ruleSwitch);
+
+    await waitFor(() => {
+      expect(axios.patch).toHaveBeenCalledWith(
+        expect.stringMatching(/\/telegram\/rules\/11111111-1111-1111-1111-111111111111$/),
+        { enabled: false },
+      );
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('switch', { name: 'Activar regla Cambio de señal' }),
+      ).toHaveAttribute('aria-checked', 'false');
+    });
+  });
+
+  it('rolls back the switch and shows an inline error when PATCH fails', async () => {
+    mockGetEndpoints();
+    let rejectPatch!: (error: Error) => void;
+    vi.mocked(axios.patch).mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          rejectPatch = reject;
+        }),
+    );
+
+    render(<TelegramPage />);
+
+    const ruleSwitch = await screen.findByRole('switch', {
+      name: 'Activar regla Fallo de tarea programada',
+    });
+    expect(ruleSwitch).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.click(ruleSwitch);
+
+    // Optimistic update flips immediately before PATCH settles.
+    await waitFor(() => {
+      expect(
+        screen.getByRole('switch', { name: 'Desactivar regla Fallo de tarea programada' }),
+      ).toHaveAttribute('aria-checked', 'true');
+    });
+
+    rejectPatch(new Error('Network Error'));
+
+    const rulesSection = screen.getByRole('region', { name: 'Reglas de notificación' });
+    await waitFor(() => {
+      expect(within(rulesSection).getByRole('alert')).toHaveTextContent(
+        'No se pudo actualizar la regla. Se restauró su estado anterior.',
+      );
+    });
+    expect(
+      within(rulesSection).getByRole('switch', { name: 'Activar regla Fallo de tarea programada' }),
+    ).toHaveAttribute('aria-checked', 'false');
+  });
+});
