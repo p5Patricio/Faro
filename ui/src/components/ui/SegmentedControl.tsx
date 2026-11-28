@@ -64,8 +64,8 @@ export function SegmentedControl<T extends string>({
             className={cn(
               'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition focus:outline-none focus:ring-2 focus:ring-cobalt/50',
               active
-                ? 'bg-surface text-slate-100 shadow-sm ring-1 ring-hairline/60'
-                : 'text-slate-400 hover:text-slate-200',
+                ? 'bg-surface text-ink shadow-sm ring-1 ring-hairline/60'
+                : 'text-ink-muted hover:text-ink',
             )}
           >
             {option.label}
@@ -73,7 +73,7 @@ export function SegmentedControl<T extends string>({
               <span
                 className={cn(
                   'rounded px-1 text-xs tabular-nums',
-                  active ? 'bg-hairline/50 text-slate-300' : 'text-slate-500',
+                  active ? 'bg-surface-2 text-ink-secondary' : 'text-ink-muted',
                 )}
               >
                 {option.badge}

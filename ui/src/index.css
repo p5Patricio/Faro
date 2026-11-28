@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+
 @source "./index.html";
 @source "./src/**/*.{js,ts,jsx,tsx}";
 
@@ -54,9 +56,41 @@
   color-scheme: dark;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --color-canvas: #f4f6fb;
+  --color-surface: #ffffff;
+  --color-surface-2: #edf1f9;
+  --color-inset: #e6ecf7;
+  --color-hairline: #c7d2e5;
+  --color-cobalt: #2453cc;
+  --color-beam: #8f5b00;
+  --color-cream: #6b470c;
+
+  --color-ink: #0f172a;
+  --color-ink-secondary: #3b4966;
+  --color-ink-muted: #556482;
+
+  --color-cat-vivienda: #1e66c7;
+  --color-cat-alimentacion: #ab4e0e;
+  --color-cat-transporte: #0f7a55;
+  --color-cat-servicios: #885800;
+  --color-cat-salud: #b33063;
+  --color-cat-educacion: #267d35;
+  --color-cat-personales: #5b4ec4;
+  --color-cat-entretenimiento: #c43b3b;
+  --color-cat-ropa: #2b6fb3;
+  --color-cat-ahorro: var(--color-beam);
+
+  --color-status-good: #157a44;
+  --color-status-warning: #9a6200;
+  --color-status-critical: #c22d34;
+}
+
 body {
   background-color: var(--color-canvas);
-  color: #e6ecf7;
+  color: var(--color-ink);
   margin: 0;
   font-family: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }

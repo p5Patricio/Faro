@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, ListChecks } from 'lucide-react';
+import { IconAlertTriangle, IconListCheck } from '@tabler/icons-react';
+import { HorizontalBarChart, type HorizontalBarDatum } from '../../../components/charts/HorizontalBarChart.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
@@ -9,24 +10,24 @@ import { putBudget } from '../hooks/useFinanceApi.ts';
 import type { BreakdownBucket, CategoryBreakdownRow, FinanceCategory } from '../types.ts';
 
 /**
- * Slug -> categorical color-token class. Fixed order, validated against
+ * Slug -> categorical CSS color token. Fixed order, validated against
  * `--color-surface` (see `ui/src/index.css`). A slug with no explicit
  * mapping (e.g. a future category) falls back to a neutral ink tone
  * rather than guessing a hue.
  */
-const CATEGORY_BAR_CLASS: Record<string, string> = {
-  vivienda: 'bg-cat-vivienda',
-  alimentacion: 'bg-cat-alimentacion',
-  transporte: 'bg-cat-transporte',
-  servicios: 'bg-cat-servicios',
-  salud: 'bg-cat-salud',
-  'educacion-hijos': 'bg-cat-educacion',
-  'gastos-personales': 'bg-cat-personales',
-  entretenimiento: 'bg-cat-entretenimiento',
-  ropa: 'bg-cat-ropa',
-  'ahorro-inversion': 'bg-cat-ahorro',
+const CATEGORY_BAR_COLOR: Record<string, string> = {
+  vivienda: 'var(--color-cat-vivienda)',
+  alimentacion: 'var(--color-cat-alimentacion)',
+  transporte: 'var(--color-cat-transporte)',
+  servicios: 'var(--color-cat-servicios)',
+  salud: 'var(--color-cat-salud)',
+  'educacion-hijos': 'var(--color-cat-educacion)',
+  'gastos-personales': 'var(--color-cat-personales)',
+  entretenimiento: 'var(--color-cat-entretenimiento)',
+  ropa: 'var(--color-cat-ropa)',
+  'ahorro-inversion': 'var(--color-cat-ahorro)',
 };
-const FALLBACK_BAR_CLASS = 'bg-ink-muted';
+const FALLBACK_BAR_COLOR = 'var(--color-ink-muted)';
 
 const BUCKET_LABEL: Record<BreakdownBucket, string> = {
   necesidad: 'Necesidad',
@@ -61,28 +62,79 @@ export function CategoryBreakdownPanel({
   onSaved,
 }: CategoryBreakdownPanelProps) {
   const totalCents = breakdown.reduce((sum, row) => sum + row.actual_cents, 0);
+  const chartData: HorizontalBarDatum[] = breakdown.map((row) => {
+    const budget = row.budget_cents;
+    const hasBudget = budget !== null;
+    // A budget of zero is a budget: any spend against it is over the limit.
+    const over = hasBudget && row.actual_cents > budget;
+    const baseColor = (row.slug ? CATEGORY_BAR_COLOR[row.slug] : undefined) ?? FALLBACK_BAR_COLOR;
+    return {
+      key: row.category_id ?? 'sin-categoria',
+      label: row.category_name,
+      value: row.actual_cents,
+      formattedValue: formatCents(row.actual_cents, BASE_CURRENCY),
+      targetValue: budget ?? undefined,
+      color: over ? 'var(--color-status-critical)' : baseColor,
+      labelNode: (
+        <div className="flex items-center gap-2.5">
+          <span className="shrink-0 text-lg" aria-hidden="true">
+            {row.emoji ?? '•'}
+          </span>
+          <div className="min-w-0">
+            <span className="text-sm font-medium text-ink">{row.category_name}</span>{' '}
+            {/* The "Sin categoría" row is already "unclassified"; a label would only repeat it. */}
+            {row.category_id !== null ? (
+              <span className="text-xs text-ink-muted">· {BUCKET_LABEL[row.bucket]}</span>
+            ) : null}
+          </div>
+        </div>
+      ),
+      metaNode: (
+        <div className="text-right text-[13px] font-medium">
+          <span className={cn('block tabular-nums', over ? 'text-status-critical' : 'text-ink')}>
+            {formatCents(row.actual_cents, BASE_CURRENCY)}
+          </span>
+          {hasBudget ? (
+            <span className="block text-xs font-normal tabular-nums text-ink-muted">
+              de {formatCents(budget, BASE_CURRENCY)}
+            </span>
+          ) : (
+            <span className="block text-xs font-normal text-ink-muted">Sin presupuesto</span>
+          )}
+          {over ? (
+            <span className="flex items-center justify-end gap-1 text-xs font-medium text-status-critical">
+              <IconAlertTriangle aria-hidden="true" size={12} stroke={1.75} className="shrink-0" />
+              Excedido
+            </span>
+          ) : null}
+        </div>
+      ),
+    };
+  });
 
   return (
-    <Panel title="Categorías y presupuesto" icon={<ListChecks aria-hidden="true" className="h-4 w-4 text-cobalt" />}>
+    <Panel title="Categorías y presupuesto" icon={<IconListCheck aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
       {error ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudo cargar el desglose por categoría"
         />
       ) : loading && breakdown.length === 0 ? (
         <SkeletonTable rows={4} />
       ) : breakdown.length === 0 ? (
         <EmptyState
-          icon={<ListChecks aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconListCheck aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin gastos ni presupuestos este mes"
           hint="Registra gastos para ver su desglose por categoría, o define un límite con el formulario de abajo."
         />
       ) : (
         <div className="flex flex-col">
-          {breakdown.map((row) => (
-            <CategoryRow key={row.category_id ?? 'sin-categoria'} row={row} />
-          ))}
+          <HorizontalBarChart
+            data={chartData}
+            ariaLabel={`Gasto por categoría del mes ${month}`}
+            formatTick={(cents) => formatCents(Math.round(cents), BASE_CURRENCY)}
+          />
           <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5 text-sm">
             <span className="font-medium text-ink">
               Total de gastos del mes <span className="text-xs font-normal text-ink-muted">(incluye lo ahorrado)</span>
@@ -96,56 +148,6 @@ export function CategoryBreakdownPanel({
         <BudgetForm categories={categories} month={month} onSaved={onSaved} />
       </div>
     </Panel>
-  );
-}
-
-function CategoryRow({ row }: { row: CategoryBreakdownRow }) {
-  const budget = row.budget_cents;
-  const hasBudget = budget !== null;
-  // A budget of zero is a budget: any spend against it is over the limit.
-  const over = hasBudget && row.actual_cents > budget;
-  const pct = hasBudget && budget > 0 ? (row.actual_cents / budget) * 100 : 0;
-  const barColor = (row.slug ? CATEGORY_BAR_CLASS[row.slug] : undefined) ?? FALLBACK_BAR_CLASS;
-
-  return (
-    <div className="grid grid-cols-[28px_1fr_auto] items-center gap-3 border-b border-hairline/60 py-2.5">
-      <span className="text-lg" aria-hidden="true">
-        {row.emoji ?? '•'}
-      </span>
-      <div>
-        <span className="text-sm font-medium text-ink">{row.category_name}</span>{' '}
-        {/* The "Sin categoría" row is already "unclassified"; a label would only repeat it. */}
-        {row.category_id !== null ? (
-          <span className="text-xs text-ink-muted">· {BUCKET_LABEL[row.bucket]}</span>
-        ) : null}
-        {hasBudget ? (
-          <div className="mt-1.5 h-[3px] overflow-hidden rounded-full bg-surface-2">
-            <div
-              className={cn('h-full rounded-full', over ? 'bg-status-critical' : barColor)}
-              style={{ width: `${over ? 100 : Math.min(pct, 100)}%` }}
-            />
-          </div>
-        ) : null}
-      </div>
-      <div className="text-right text-[13px] font-medium">
-        <span className={cn('block tabular-nums', over ? 'text-status-critical' : 'text-ink')}>
-          {formatCents(row.actual_cents, BASE_CURRENCY)}
-        </span>
-        {hasBudget ? (
-          <span className="block text-xs font-normal tabular-nums text-ink-muted">
-            de {formatCents(budget, BASE_CURRENCY)}
-          </span>
-        ) : (
-          <span className="block text-xs font-normal text-ink-muted">Sin presupuesto</span>
-        )}
-        {over ? (
-          <span className="flex items-center justify-end gap-1 text-xs font-medium text-status-critical">
-            <AlertTriangle aria-hidden="true" className="h-3 w-3 shrink-0" />
-            Excedido
-          </span>
-        ) : null}
-      </div>
-    </div>
   );
 }
 

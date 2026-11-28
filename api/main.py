@@ -182,6 +182,11 @@ from api.routers.retentions import router as retentions_router  # noqa: E402
 
 app.include_router(retentions_router, prefix="/api/investments/retentions")
 
+# Same deferred-import reasoning; exposes /dashboard/*, /news, /system/jobs and /telegram/status under /api.
+from api.routers.dashboard import router as dashboard_router  # noqa: E402
+
+app.include_router(dashboard_router, prefix="/api")
+
 
 @app.get("/")
 def read_root():

@@ -261,7 +261,7 @@ describe('InvestableSurplusPanel surplus insight copy', () => {
       formatCents(300_000),
     );
     // Neutral es-MX, not voseo.
-    expect(screen.getByText('Con este excedente, revisa las señales de tus activos en la pestaña Mercados antes de moverlo.')).toBeInTheDocument();
+    expect(screen.getByText('Con este excedente, revisa las señales de tus activos en la sección Mercados antes de moverlo.')).toBeInTheDocument();
   });
 
   it('leads with the shortfall when spending exceeded income, whatever the emergency fund says', () => {

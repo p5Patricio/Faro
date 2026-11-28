@@ -1,5 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { AlertTriangle, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react';
+import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SkeletonLines, SkeletonMetrics } from '../../components/ui/Skeleton.tsx';
@@ -175,7 +177,7 @@ export function FinanceDashboard() {
         {summary.error ? (
           <EmptyState
             variant="error"
-            icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+            icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
             title="No se pudo cargar el resumen"
           />
         ) : (
@@ -212,37 +214,44 @@ export function FinanceDashboard() {
 
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
+            <IconButton
               onClick={() => setMonth((current) => shiftMonth(current, -1))}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-hairline bg-surface text-ink-secondary transition hover:bg-surface-2"
+              className="h-8 w-8 rounded-lg border border-hairline bg-surface text-ink-secondary hover:border-hairline hover:bg-surface-2 hover:text-ink-secondary"
               aria-label="Mes anterior"
-            >
-              <ChevronLeft aria-hidden="true" className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
+              tooltip="Ir al mes anterior"
+              side="bottom"
+              icon={<IconChevronLeft aria-hidden="true" size={16} stroke={1.75} />}
+            />
+            <IconButton
               onClick={() => setMonth((current) => shiftMonth(current, 1))}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-hairline bg-surface text-ink-secondary transition hover:bg-surface-2"
+              className="h-8 w-8 rounded-lg border border-hairline bg-surface text-ink-secondary hover:border-hairline hover:bg-surface-2 hover:text-ink-secondary"
               aria-label="Mes siguiente"
-            >
-              <ChevronRight aria-hidden="true" className="h-4 w-4" />
-            </button>
+              tooltip="Ir al mes siguiente"
+              side="bottom"
+              icon={<IconChevronRight aria-hidden="true" size={16} stroke={1.75} />}
+            />
           </div>
 
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-beam px-4 text-sm font-semibold text-canvas transition hover:brightness-105"
+          <WarmTooltip
+            content="Registrar un ingreso, gasto o transferencia"
+            side="bottom"
+            surfaceColor="var(--color-ink)"
+            inkColor="var(--color-canvas)"
           >
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            Nueva transacción
-          </button>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-beam px-4 text-sm font-semibold text-canvas transition hover:brightness-105"
+            >
+              <IconPlus aria-hidden="true" size={16} stroke={1.75} />
+              Nueva transacción
+            </button>
+          </WarmTooltip>
         </div>
       </div>
 
       {referenceDataFailed ? (
-        <div className="rounded-lg border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
+        <div className="rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-ink">
           No se pudieron cargar categorías o cuentas; los formularios de esta sección pueden no funcionar
           correctamente.
         </div>

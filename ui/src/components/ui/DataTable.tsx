@@ -32,7 +32,7 @@ export function DataTable<Row>({ columns, rows, getRowKey, ariaLabel, className 
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{ariaLabel}</caption>
         <thead>
-          <tr className="border-b border-hairline/60 bg-inset text-left text-xs uppercase tracking-wide text-slate-500">
+          <tr className="border-b border-hairline/60 bg-inset text-left text-xs uppercase tracking-wide text-ink-muted">
             {columns.map((col) => (
               <th
                 key={col.key}
@@ -50,12 +50,12 @@ export function DataTable<Row>({ columns, rows, getRowKey, ariaLabel, className 
         </thead>
         <tbody className="divide-y divide-hairline/60">
           {rows.map((row, index) => (
-            <tr key={getRowKey(row, index)} className="transition-colors hover:bg-white/[0.03]">
+            <tr key={getRowKey(row, index)} className="transition-colors hover:bg-surface-2/60">
               {columns.map((col) => (
                 <td
                   key={col.key}
                   className={cn(
-                    'px-3 py-3 align-middle text-slate-300',
+                    'px-3 py-3 align-middle text-ink-secondary',
                     col.numeric && 'text-right tabular-nums',
                     col.priority === 'secondary' && 'hidden md:table-cell',
                     col.cellClassName,

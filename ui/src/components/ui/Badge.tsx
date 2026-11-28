@@ -4,10 +4,10 @@ import { cn } from '../../lib/cn.ts';
 type BadgeTone = 'neutral' | 'ok' | 'warning' | 'critical' | 'info' | 'beam';
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: 'bg-hairline/40 text-slate-300',
-  ok: 'bg-emerald-300/15 text-emerald-100',
-  warning: 'bg-amber-300/15 text-amber-100',
-  critical: 'bg-red-300/15 text-red-100',
+  neutral: 'bg-surface-2 text-ink-secondary',
+  ok: 'bg-status-good/10 text-status-good',
+  warning: 'bg-status-warning/10 text-status-warning',
+  critical: 'bg-status-critical/10 text-status-critical',
   info: 'bg-cobalt/15 text-cobalt',
   beam: 'bg-beam/15 text-beam',
 };
