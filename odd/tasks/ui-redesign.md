@@ -41,13 +41,13 @@ agents (Gemini 4 Neon for design/logic, Gemini 4 Hydrogen for mechanical sweeps)
 
 | ID | Specs | Route | Status | Commit/PR |
 |---|---|---|---|---|
-| T1 Foundation: deps, light/dark tokens + SquishSwitch, app shell with StaggeredMenu + URL routes, WarmTooltip-wrapped icon button | S3, S4, S8 | delegated (Neon) | pending | |
-| T2 Icon sweep lucide → Tabler with tooltips on every icon/button | S7, S8 | delegated (Hydrogen) | pending | |
-| T3 Backend summary endpoints: signals ranking (top/discard), crypto summary, news + sentiment, scheduled jobs (last/next run), Telegram bot status | S1, S5, S6 | delegated (Neon) | pending | |
-| T4 Home dashboard: greeting (SplitText), cards per area, Counter for next analysis, Rosen charts | S1, S2, S5, S9 | delegated (Neon) | pending | |
-| T5 Telegram page with svgl logo | S6 | delegated (Neon) | pending | |
-| T6 Charts migration to Rosen Charts in detail pages | S9 | delegated (Neon) | pending | |
-| T7 Light-theme sweep of hard-coded colors (~320 classes, canvas colors) | S3 | delegated (Hydrogen) | pending | |
+| T1 Foundation: deps, light/dark tokens + SquishSwitch, app shell with StaggeredMenu + URL routes, WarmTooltip-wrapped icon button | S3, S4, S8 | delegated (Neon) | done | 0813e6e (claude/ui-redesign-1-foundation) |
+| T2 Icon sweep lucide → Tabler with tooltips on every icon/button | S7, S8 | delegated (Hydrogen) | done | 73d6214 (claude/ui-redesign-2-icons) |
+| T3 Backend summary endpoints: signals ranking (top/discard), crypto summary, news + sentiment, scheduled jobs (last/next run), Telegram bot status | S1, S5, S6 | delegated (Neon) | done | 14a12ad (claude/ui-redesign-3-endpoints) |
+| T4 Home dashboard: greeting (SplitText), cards per area, Counter for next analysis, Rosen charts | S1, S2, S5, S9 | delegated (Neon) | done | 1036de7 (claude/ui-redesign-4-home) |
+| T5 Telegram page with svgl logo | S6 | delegated (Neon) | done | 3faa6fe (5-telegram) + fbb0c3f (3-endpoints) |
+| T6 Charts migration to Rosen Charts in detail pages | S9 | delegated (Neon A + Hydrogen B, parallel) | done | 8e3cf5a (claude/ui-redesign-6-charts) |
+| T7 Light-theme sweep of hard-coded colors (~320 classes, canvas colors) | S3 | delegated (Hydrogen) | done | 9752cc1 (claude/ui-redesign-7-light-theme) |
 
 ## Log
 
@@ -96,3 +96,12 @@ agents (Gemini 4 Neon for design/logic, Gemini 4 Hydrogen for mechanical sweeps)
   (already a dependency) restyled Rosen-like: colors read from CSS tokens on theme change, no vertical
   grid, subtle dashed horizontal grid, custom Tailwind tooltip via subscribeCrosshairMove, candle/area
   toggle. Fallback for static OHLC cards: bklit/bklit-ui. Goes into T6.
+- L5 (2026-11-28) T1 verified (lint, 155 tests, build; browser check: menu, routes, theme persistence OK; light
+  mode unreadable on Mercados/Mapa de calor until T7; duplicate theme tooltip fixed in T2). T2 verified (no
+  lucide left, 155 tests, build). T3 verified (984 backend tests; endpoints answered with real data;
+  `configured` flags depend on .env loaded by collector/local_repository.py:55). T4 launched (Neon).
+- L6 (2026-11-28) T4-T7 verified (browser checks both themes). Integration of all 7 branches: no conflicts,
+  UI lint + 167 tests + build, backend 985 tests. ECharts removed. Not verifiable without data: equity
+  curve, Patrimonio/Categorías charts, buy/sell markers, real wheel zoom. Follow-ups: heatmap sector headers
+  not visible, menu button tooltip, blank space in some home cards, faint "ACCIONES" chip. Push/PRs pending
+  user approval (auto-mode denied push).
