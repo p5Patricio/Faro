@@ -136,7 +136,7 @@ export function TransactionsPanel({
               {transactions.map((row) => {
                 const category = row.category_id ? categoryById.get(row.category_id) : undefined;
                 return (
-                  <tr key={row.id} className="transition-colors hover:bg-white/[0.03]">
+                  <tr key={row.id} className="transition-colors hover:bg-surface-2/60">
                     <td className="whitespace-nowrap px-3.5 py-3 text-ink-secondary">{formatShortDate(row.occurred_at)}</td>
                     <td className="px-3.5 py-3">
                       <span className="flex items-center gap-1.5 text-ink">
@@ -164,7 +164,7 @@ export function TransactionsPanel({
                       <div className="flex items-center justify-end gap-1.5">
                         <IconButton
                           onClick={() => setEditing(row)}
-                          className="h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-white/5 hover:text-ink-secondary"
+                          className="h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-ink-secondary"
                           aria-label={`Editar movimiento ${row.merchant ?? row.id}`}
                           tooltip="Editar movimiento"
                           side="top"

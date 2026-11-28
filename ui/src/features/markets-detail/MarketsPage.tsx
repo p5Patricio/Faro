@@ -669,7 +669,7 @@ export function MarketsPage() {
           />
           <StatusPill source={analysisResponse?.source} loading={loading} />
           {lastFetchAt ? (
-            <span className="hidden text-xs text-slate-500 md:inline">
+            <span className="hidden text-xs text-ink-muted md:inline">
               <RelativeTime since={lastFetchAt} />
             </span>
           ) : null}
@@ -679,7 +679,7 @@ export function MarketsPage() {
             className={
               autoRefresh
                 ? 'border-cobalt/50 bg-cobalt/15 text-cobalt hover:border-cobalt/50 hover:text-cobalt'
-                : 'border-hairline/70 bg-white/[0.04] text-slate-300 hover:border-hairline/70 hover:bg-white/[0.08] hover:text-slate-300'
+                : 'border-hairline/70 bg-surface-2 text-ink-secondary hover:border-cobalt/50 hover:bg-inset hover:text-ink'
             }
             aria-label={autoRefresh ? 'Desactivar auto-actualización' : 'Activar auto-actualización cada 60s'}
             tooltip={autoRefresh ? 'Pausar actualización automática (60 s)' : 'Actualizar automáticamente cada 60 s'}
@@ -694,7 +694,7 @@ export function MarketsPage() {
           />
           <IconButton
             onClick={() => selectedTicker && fetchData(selectedTicker)}
-            className="border-hairline/70 bg-white/[0.04] text-slate-200 hover:border-hairline/70 hover:bg-white/[0.08] hover:text-slate-200"
+            className="border-hairline/70 bg-surface-2 text-ink hover:border-cobalt/50 hover:bg-inset hover:text-cobalt"
             aria-label="Actualizar datos ahora"
             tooltip="Actualizar datos del activo"
             side="bottom"
@@ -715,12 +715,12 @@ export function MarketsPage() {
                 memory={assetMemory}
               />
             ) : (
-              <p className="rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-sm text-slate-500">
+              <p className="rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-sm text-ink-muted">
                 Cargando activos…
               </p>
             )}
           </div>
-          <span className="text-xs text-slate-500">{assets.length} activos</span>
+          <span className="text-xs text-ink-muted">{assets.length} activos</span>
         </div>
 
         <Watchlist
@@ -731,7 +731,7 @@ export function MarketsPage() {
         />
 
         {error ? (
-          <div className="rounded-lg border border-red-400/30 bg-red-400/10 px-3 py-2 text-sm text-red-200">
+          <div className="rounded-lg border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm text-ink">
             {error}
           </div>
         ) : null}
@@ -839,7 +839,7 @@ function SystemStatusButton({
   const healthOk = health?.status === 'ok';
   const alertLevel = alerts?.status;
   const bad = !health || !healthOk || alertLevel === 'critical' || alertLevel === 'warning';
-  const dot = !health ? 'bg-slate-500' : bad ? 'bg-amber-300' : 'bg-emerald-300';
+  const dot = !health ? 'bg-ink-muted' : bad ? 'bg-status-warning' : 'bg-status-good';
   const text = !health ? 'Sin lectura' : bad ? 'Revisar' : 'Sistema OK';
 
   return (
@@ -855,11 +855,11 @@ function SystemStatusButton({
           <button
             {...props}
             type="button"
-            className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-white/[0.04] px-3 py-2 text-sm text-slate-300 transition hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+            className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink transition hover:bg-inset focus:outline-none focus:ring-2 focus:ring-cobalt/50"
           >
             <span className={`h-2 w-2 rounded-full ${dot}`} />
             <span className="hidden sm:inline">{text}</span>
-            <IconChevronDown aria-hidden="true" size={14} stroke={1.75} className="text-slate-500" />
+            <IconChevronDown aria-hidden="true" size={14} stroke={1.75} className="text-ink-muted" />
           </button>
         </WarmTooltip>
       )}
@@ -889,15 +889,15 @@ function SystemHealthPanel({
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {isOk ? (
-            <IconCircleCheck aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
+            <IconCircleCheck aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
           ) : (
-            <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="text-amber-300" />
+            <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="text-status-warning" />
           )}
-          <h2 className="text-sm font-medium text-slate-100">Sistema</h2>
+          <h2 className="text-sm font-medium text-ink">Sistema</h2>
         </div>
         <IconButton
           onClick={onRefresh}
-          className="h-8 w-8 rounded-md border border-hairline/70 bg-transparent text-slate-300 hover:border-hairline/70 hover:bg-white/5 hover:text-slate-300"
+          className="h-8 w-8 rounded-md border border-hairline/70 bg-transparent text-ink-secondary hover:border-hairline/70 hover:bg-surface-2 hover:text-ink"
           aria-label="Revisar sistema"
           tooltip="Revisar estado del sistema"
           side="left"
@@ -911,7 +911,7 @@ function SystemHealthPanel({
         <InfoRow label="Base de datos" value={health?.checks.database?.status ?? 'N/D'} />
         <InfoRow label="Schema" value={health?.checks.schema?.status ?? 'N/D'} />
       </div>
-      {missing.length > 0 ? <p className="mt-3 text-xs text-amber-200">Faltan: {missing.join(', ')}</p> : null}
+      {missing.length > 0 ? <p className="mt-3 text-xs text-status-warning">Faltan: {missing.join(', ')}</p> : null}
     </section>
   );
 }
@@ -930,15 +930,15 @@ function OperationalAlertsPanel({ report }: { report: OperationalAlertsResponse 
           ) : (
             <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className={tone.icon} />
           )}
-          <h2 className="text-sm font-medium text-slate-100">Alertas</h2>
+          <h2 className="text-sm font-medium text-ink">Alertas</h2>
         </div>
         <span className={`rounded-md px-2 py-1 text-xs uppercase ${tone.badge}`}>{statusLabel(status)}</span>
       </div>
 
       {!report ? (
-        <p className="text-sm text-slate-500">Sin lectura operativa.</p>
+        <p className="text-sm text-ink-muted">Sin lectura operativa.</p>
       ) : alerts.length === 0 ? (
-        <p className="text-sm text-slate-400">Sin alertas activas para {report.ticker}.</p>
+        <p className="text-sm text-ink-secondary">Sin alertas activas para {report.ticker}.</p>
       ) : (
         <div className="space-y-2">
           {alerts.map((alert) => {
@@ -946,12 +946,12 @@ function OperationalAlertsPanel({ report }: { report: OperationalAlertsResponse 
             return (
               <div key={`${alert.code}-${alert.message}`} className={`rounded-lg border px-3 py-2 ${itemTone.item}`}>
                 <div className="flex items-start justify-between gap-3">
-                  <p className="text-sm text-slate-100">{alert.message}</p>
+                  <p className="text-sm text-ink">{alert.message}</p>
                   <span className={`shrink-0 rounded-md px-2 py-1 text-xs uppercase ${itemTone.badge}`}>
                     {statusLabel(alert.severity)}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">{alert.code}</p>
+                <p className="mt-1 text-xs text-ink-muted">{alert.code}</p>
               </div>
             );
           })}
@@ -964,18 +964,18 @@ function OperationalAlertsPanel({ report }: { report: OperationalAlertsResponse 
 function alertTone(status: string) {
   if (status === 'critical') {
     return {
-      surface: 'border-red-300/30 bg-red-300/10',
-      item: 'border-red-300/20 bg-red-300/10',
-      icon: 'text-red-300',
-      badge: 'bg-red-300/15 text-red-100',
+      surface: 'border-status-critical/35 bg-status-critical/10',
+      item: 'border-status-critical/25 bg-status-critical/10',
+      icon: 'text-status-critical',
+      badge: 'bg-status-critical/15 text-status-critical',
     };
   }
   if (status === 'warning') {
     return {
-      surface: 'border-amber-300/30 bg-amber-300/10',
-      item: 'border-amber-300/20 bg-amber-300/10',
-      icon: 'text-amber-300',
-      badge: 'bg-amber-300/15 text-amber-100',
+      surface: 'border-status-warning/35 bg-status-warning/10',
+      item: 'border-status-warning/25 bg-status-warning/10',
+      icon: 'text-status-warning',
+      badge: 'bg-status-warning/15 text-status-warning',
     };
   }
   if (status === 'info') {
@@ -988,17 +988,17 @@ function alertTone(status: string) {
   }
   if (status === 'ok') {
     return {
-      surface: 'border-emerald-300/20 bg-emerald-300/10',
-      item: 'border-emerald-300/15 bg-emerald-300/10',
-      icon: 'text-emerald-300',
-      badge: 'bg-emerald-300/15 text-emerald-100',
+      surface: 'border-status-good/30 bg-status-good/10',
+      item: 'border-status-good/20 bg-status-good/10',
+      icon: 'text-status-good',
+      badge: 'bg-status-good/15 text-status-good',
     };
   }
   return {
     surface: 'border-hairline/70 bg-surface',
     item: 'border-hairline/70 bg-inset',
-    icon: 'text-slate-400',
-    badge: 'bg-hairline/40 text-slate-300',
+    icon: 'text-ink-secondary',
+    badge: 'bg-surface-2 text-ink-secondary',
   };
 }
 
@@ -1044,16 +1044,16 @@ function RiskProfilePanel({
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {bare ? null : <IconAdjustmentsHorizontal aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
-          <h2 className={bare ? 'text-xs uppercase tracking-wide text-slate-500' : 'text-sm font-medium text-slate-100'}>
+          <h2 className={bare ? 'text-xs uppercase tracking-wide text-ink-muted' : 'text-sm font-medium text-ink'}>
             {bare ? 'Alcance y límites' : 'Perfil'}
           </h2>
         </div>
-        <span className="rounded-md bg-inset px-2 py-1 text-xs uppercase text-slate-500">{source}</span>
+        <span className="rounded-md bg-inset px-2 py-1 text-xs uppercase text-ink-muted">{source}</span>
       </div>
 
       <div className="space-y-3">
         <div>
-          <p className="mb-2 text-xs text-slate-500">Alcance</p>
+          <p className="mb-2 text-xs text-ink-muted">Alcance</p>
           <div className="grid grid-cols-3 gap-1 rounded-lg bg-inset p-1">
             <ScopeButton active={scopeType === 'default'} label="Default" onClick={() => onScopeChange('default')} />
             <ScopeButton
@@ -1069,16 +1069,16 @@ function RiskProfilePanel({
               onClick={() => onScopeChange('ticker')}
             />
           </div>
-          <p className="mt-2 truncate text-xs text-slate-500">{scopeLabel(scopeType, scopeValue)}</p>
+          <p className="mt-2 truncate text-xs text-ink-muted">{scopeLabel(scopeType, scopeValue)}</p>
         </div>
 
-        <label className="block text-xs text-slate-500">
+        <label className="block text-xs text-ink-muted">
           Nombre
           <input
             type="text"
             value={draft.name}
             onChange={(event) => onChange('name', event.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-hairline/70 bg-inset px-3 text-sm text-slate-100 outline-none transition focus:border-cobalt/40"
+            className="mt-1 h-9 w-full rounded-lg border border-hairline/70 bg-inset px-3 text-sm text-ink outline-none transition focus:border-cobalt/40"
           />
         </label>
 
@@ -1088,7 +1088,7 @@ function RiskProfilePanel({
         <PercentField label="Stop" value={draft.stop_loss} onChange={(value) => onChange('stop_loss', value)} />
         <PercentField label="Objetivo" value={draft.take_profit} onChange={(value) => onChange('take_profit', value)} />
 
-        <label className="flex items-center justify-between gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-slate-300">
+        <label className="flex items-center justify-between gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-ink-secondary">
           Permitir short
           <input
             type="checkbox"
@@ -1117,7 +1117,7 @@ function RiskProfilePanel({
         </WarmTooltip>
       </div>
 
-      {status && <p className="mt-3 text-sm text-slate-400">{status}</p>}
+      {status && <p className="mt-3 text-sm text-ink-secondary">{status}</p>}
     </Wrapper>
   );
 }
@@ -1139,7 +1139,7 @@ function ScopeButton({
       onClick={onClick}
       disabled={disabled}
       className={`h-8 min-w-0 truncate rounded-md px-2 text-xs transition ${
-        active ? 'bg-cobalt/15 text-cobalt' : 'text-slate-400 hover:text-slate-100'
+        active ? 'bg-cobalt/15 text-cobalt' : 'text-ink-muted hover:text-ink'
       } disabled:cursor-not-allowed disabled:opacity-40`}
       title={label}
     >
@@ -1156,7 +1156,7 @@ function scopeLabel(scopeType: RiskProfileScopeType, scopeValue: string) {
 
 function PercentField({ label, value, onChange }: { label: string; value: number; onChange: (value: number) => void }) {
   return (
-    <label className="grid grid-cols-[1fr_84px] items-center gap-3 text-xs text-slate-500">
+    <label className="grid grid-cols-[1fr_84px] items-center gap-3 text-xs text-ink-muted">
       <span>{label}</span>
       <span className="relative">
         <input
@@ -1166,9 +1166,9 @@ function PercentField({ label, value, onChange }: { label: string; value: number
           step="1"
           value={percentInputValue(value)}
           onChange={(event) => onChange(Number(event.target.value || 0) / 100)}
-          className="h-9 w-full rounded-lg border border-hairline/70 bg-inset pl-3 pr-7 text-right text-sm text-slate-100 outline-none transition focus:border-cobalt/40"
+          className="h-9 w-full rounded-lg border border-hairline/70 bg-inset pl-3 pr-7 text-right text-sm text-ink outline-none transition focus:border-cobalt/40"
         />
-        <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-500">%</span>
+        <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-ink-muted">%</span>
       </span>
     </label>
   );
@@ -1206,15 +1206,15 @@ function DecisionHero({
               <SignalIcon signal={signal} className={`h-6 w-6 ${tone.icon}`} />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm text-slate-400">{asset?.name ?? 'Activo seleccionado'}</p>
-              <h2 className="font-mono text-2xl font-semibold tracking-normal text-slate-50">
+              <p className="truncate text-sm text-ink-secondary">{asset?.name ?? 'Activo seleccionado'}</p>
+              <h2 className="font-mono text-2xl font-semibold tracking-normal text-ink">
                 {asset?.ticker ?? '...'}
               </h2>
             </div>
           </div>
 
           {analysis?.prediction_timestamp ? (
-            <p className="flex items-center gap-1.5 text-xs text-slate-500">
+            <p className="flex items-center gap-1.5 text-xs text-ink-muted">
               <IconClockHour3 aria-hidden="true" size={14} stroke={1.75} />
               Predicción del {formatDateTime(analysis.prediction_timestamp)}
             </p>
@@ -1222,7 +1222,7 @@ function DecisionHero({
 
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div aria-live="polite">
-              <p className="text-sm text-slate-400">Decisión</p>
+              <p className="text-sm text-ink-secondary">Decisión</p>
               <p className={`text-4xl font-semibold tracking-normal ${tone.text}`}>
                 {signal}
                 <span className="sr-only">
@@ -1250,7 +1250,7 @@ function DecisionHero({
           />
 
           <div className="max-w-md">
-            <p className="mb-1.5 text-xs text-slate-500">Distribución del modelo</p>
+            <p className="mb-1.5 text-xs text-ink-muted">Distribución del modelo</p>
             <ProbabilityBar probabilities={analysis?.probabilities} />
           </div>
 
@@ -1271,7 +1271,7 @@ function DecisionHero({
               {reasons.map((reason) => (
                 <span
                   key={reason}
-                  className="rounded-md border border-hairline/70 bg-inset px-2 py-1 text-xs text-slate-300"
+                  className="rounded-md border border-hairline/70 bg-inset px-2 py-1 text-xs text-ink-secondary"
                 >
                   {reason}
                 </span>
@@ -1302,7 +1302,7 @@ function DecisionHero({
               ref={editRiskButtonRef}
               type="button"
               onClick={onEditRisk}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-slate-200 transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-ink transition hover:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
             >
               <IconAdjustmentsHorizontal aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
               Ajustar perfil de riesgo
@@ -1367,20 +1367,20 @@ function RiskPanel({ analysis, onEdit }: { analysis: Analysis | null; onEdit?: (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <IconShieldCheck aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
-          <h2 className="text-sm font-medium text-slate-100">Riesgo</h2>
+          <IconShieldCheck aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
+          <h2 className="text-sm font-medium text-ink">Riesgo</h2>
         </div>
         <div className="flex items-center gap-2">
           {blocked.length > 0 ? (
-            <span className="rounded-md bg-amber-300/10 px-2 py-1 text-xs text-amber-200">Bloqueada</span>
+            <span className="rounded-md bg-status-warning/15 px-2 py-1 text-xs text-status-warning">Bloqueada</span>
           ) : (
-            <span className="rounded-md bg-emerald-300/10 px-2 py-1 text-xs text-emerald-200">Activa</span>
+            <span className="rounded-md bg-status-good/15 px-2 py-1 text-xs text-status-good">Activa</span>
           )}
           {onEdit ? (
             <button
               type="button"
               onClick={onEdit}
-              className="rounded-md border border-hairline/70 px-2 py-1 text-xs text-slate-300 transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+              className="rounded-md border border-hairline/70 px-2 py-1 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink focus:outline-none focus:ring-2 focus:ring-cobalt/50"
             >
               Ajustar
             </button>
@@ -1402,8 +1402,8 @@ function RiskPanel({ analysis, onEdit }: { analysis: Analysis | null; onEdit?: (
       {blocked.length > 0 && (
         <div className="mt-4 space-y-2">
           {blocked.map((reason) => (
-            <div key={reason} className="flex items-center gap-2 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
-              <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} />
+            <div key={reason} className="flex items-center gap-2 rounded-lg border border-status-warning/35 bg-status-warning/10 px-3 py-2 text-sm text-ink">
+              <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-status-warning" />
               {humanizeReason(reason)}
             </div>
           ))}
@@ -1421,7 +1421,7 @@ function ModelPanel({ analysis }: { analysis: Analysis | null }) {
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center gap-2">
         <IconBrain aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
-        <h2 className="text-sm font-medium text-slate-100">Modelo</h2>
+        <h2 className="text-sm font-medium text-ink">Modelo</h2>
       </div>
       <div className="space-y-3 text-sm">
         <InfoRow label="Nombre" value={model?.name ?? 'Indicadores'} />
@@ -1446,7 +1446,7 @@ function AnalystConsensusPanel({
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <IconUsers aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
-          <h2 className="text-sm font-medium text-slate-100">Consenso de analistas</h2>
+          <h2 className="text-sm font-medium text-ink">Consenso de analistas</h2>
         </div>
         {consensus ? (
           <span className={`rounded-md px-2 py-1 text-xs ${recommendationTone(consensus.recommendation_key)}`}>
@@ -1479,11 +1479,11 @@ function AnalystConsensusPanel({
           </div>
 
           <div className="grid grid-cols-5 gap-2 text-center">
-            <RatingBucket label="Compra fuerte" value={consensus.strong_buy} tone="text-emerald-300" />
-            <RatingBucket label="Compra" value={consensus.buy} tone="text-emerald-200" />
-            <RatingBucket label="Mantener" value={consensus.hold} tone="text-slate-300" />
-            <RatingBucket label="Venta" value={consensus.sell} tone="text-red-200" />
-            <RatingBucket label="Venta fuerte" value={consensus.strong_sell} tone="text-red-300" />
+            <RatingBucket label="Compra fuerte" value={consensus.strong_buy} tone="text-status-good" />
+            <RatingBucket label="Compra" value={consensus.buy} tone="text-status-good" />
+            <RatingBucket label="Mantener" value={consensus.hold} tone="text-ink-secondary" />
+            <RatingBucket label="Venta" value={consensus.sell} tone="text-status-critical" />
+            <RatingBucket label="Venta fuerte" value={consensus.strong_sell} tone="text-status-critical" />
           </div>
         </div>
       )}
@@ -1495,7 +1495,7 @@ function RatingBucket({ label, value, tone }: { label: string; value: number; to
   return (
     <div className="rounded-lg border border-hairline/70 bg-inset p-2">
       <p className={`text-sm font-semibold tabular-nums ${tone}`}>{value}</p>
-      <p className="mt-1 text-[10px] leading-tight text-slate-500">{label}</p>
+      <p className="mt-1 text-[10px] leading-tight text-ink-muted">{label}</p>
     </div>
   );
 }
@@ -1516,12 +1516,12 @@ function recommendationLabel(key: string): string {
 function recommendationTone(key: string): string {
   const normalized = key?.toLowerCase?.() ?? '';
   if (normalized === 'strong_buy' || normalized === 'buy' || normalized === 'outperform') {
-    return 'bg-emerald-300/10 text-emerald-200';
+    return 'bg-status-good/15 text-status-good';
   }
   if (normalized === 'strong_sell' || normalized === 'sell' || normalized === 'underperform') {
-    return 'bg-red-300/10 text-red-200';
+    return 'bg-status-critical/15 text-status-critical';
   }
-  return 'bg-slate-800 text-slate-300';
+  return 'bg-surface-2 text-ink-secondary';
 }
 
 function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: boolean }) {
@@ -1532,9 +1532,9 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <IconChartBar aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
-          <h2 className="text-sm font-medium text-slate-100">Backtests</h2>
+          <h2 className="text-sm font-medium text-ink">Backtests</h2>
         </div>
-        <span className="text-xs text-slate-500">{rows.length}</span>
+        <span className="text-xs text-ink-muted">{rows.length}</span>
       </div>
 
       {failed ? (
@@ -1568,7 +1568,7 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
                 key: 'modelo',
                 header: 'Modelo',
                 render: (row) => (
-                  <span className="block max-w-[220px] truncate text-slate-200">
+                  <span className="block max-w-[220px] truncate text-ink">
                     {row.model?.name ?? 'Modelo'}:{row.model?.version ?? row.name ?? 'N/D'}
                   </span>
                 ),
@@ -1611,8 +1611,8 @@ function PaperTradingPanel({
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <IconActivity aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
-          <h2 className="text-sm font-medium text-slate-100">Paper trading</h2>
+          <IconActivity aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
+          <h2 className="text-sm font-medium text-ink">Paper trading</h2>
         </div>
         <div className="flex items-center gap-2">
           <span className={`rounded-md px-2 py-1 text-xs ${paperPositionTone(metrics?.open_position)}`}>
@@ -1628,7 +1628,7 @@ function PaperTradingPanel({
               type="button"
               onClick={onPersist}
               disabled={!paper || saving}
-              className="inline-flex h-8 items-center gap-2 rounded-md border border-hairline/70 px-3 text-xs text-slate-200 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-2 rounded-md border border-hairline/70 px-3 text-xs text-ink transition hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <IconDeviceFloppy aria-hidden="true" size={14} stroke={1.75} />
               {saving ? 'Guardando' : 'Guardar'}
@@ -1636,7 +1636,7 @@ function PaperTradingPanel({
           </WarmTooltip>
         </div>
       </div>
-      {status ? <p className="mb-4 text-xs text-slate-400">{status}</p> : null}
+      {status ? <p className="mb-4 text-xs text-ink-secondary">{status}</p> : null}
 
       {failed ? (
         <EmptyState
@@ -1664,12 +1664,12 @@ function PaperTradingPanel({
           <div className="rounded-lg border border-hairline/70 p-3">
             <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h3 className="text-sm font-medium text-slate-100">Curva de equity</h3>
-                <p className="text-xs text-slate-500">
+                <h3 className="text-sm font-medium text-ink">Curva de equity</h3>
+                <p className="text-xs text-ink-muted">
                   {formatCount(metrics?.signal_count)} senales, {formatCount(metrics?.active_signal_count)} activas
                 </p>
               </div>
-              <span className="text-xs text-slate-500">Costo {formatNumber((metrics?.fee_bps ?? 0) + (metrics?.slippage_bps ?? 0))} bps</span>
+              <span className="text-xs text-ink-muted">Costo {formatNumber((metrics?.fee_bps ?? 0) + (metrics?.slippage_bps ?? 0))} bps</span>
             </div>
             <Suspense fallback={<ChartLoadingState height={260} />}>
               <EquityCurveChart data={paper.timeline} />
@@ -1678,7 +1678,7 @@ function PaperTradingPanel({
 
           {recentTrades.length > 0 ? (
             <div>
-              <h3 className="mb-2 text-sm font-medium text-slate-200">Operaciones recientes</h3>
+              <h3 className="mb-2 text-sm font-medium text-ink">Operaciones recientes</h3>
               <DataTable
                 ariaLabel="Operaciones recientes de paper trading"
                 rows={recentTrades}
@@ -1701,7 +1701,7 @@ function PaperTradingPanel({
             />
           ) : (
             <div>
-              <h3 className="mb-2 text-sm font-medium text-slate-200">Señales recientes</h3>
+              <h3 className="mb-2 text-sm font-medium text-ink">Señales recientes</h3>
               <DataTable
                 ariaLabel="Señales recientes de paper trading"
                 rows={recentSignals}
@@ -1731,12 +1731,12 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
     <div className="rounded-lg border border-hairline/70 p-3">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-medium text-slate-100">Corridas guardadas</h3>
-          <p className="text-xs text-slate-500">
+          <h3 className="text-sm font-medium text-ink">Corridas guardadas</h3>
+          <p className="text-xs text-ink-muted">
             {rows.length > 0 && best ? `Mejor retorno: ${formatPercent(best.metrics?.total_return)}` : 'Sin historial persistido'}
           </p>
         </div>
-        <span className="text-xs text-slate-500">{rows.length}</span>
+        <span className="text-xs text-ink-muted">{rows.length}</span>
       </div>
 
       {rows.length === 0 ? (
@@ -1755,7 +1755,7 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
               key: 'modelo',
               header: 'Modelo',
               render: (row) => (
-                <span className="block max-w-[220px] truncate text-slate-200">
+                <span className="block max-w-[220px] truncate text-ink">
                   {row.model?.name ?? row.params?.model_name ?? 'Modelo'}:
                   {row.model?.version ?? row.params?.model_version ?? row.name ?? 'N/D'}
                 </span>
@@ -1788,9 +1788,9 @@ function FeedbackQualityPanel({
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <IconShieldCheck aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
-          <h2 className="text-sm font-medium text-slate-100">Calidad del modelo</h2>
+          <h2 className="text-sm font-medium text-ink">Calidad del modelo</h2>
         </div>
-        <span className="text-xs text-slate-500">{formatCount(summary?.evaluated_predictions)}</span>
+        <span className="text-xs text-ink-muted">{formatCount(summary?.evaluated_predictions)}</span>
       </div>
 
       {failed ? (
@@ -1843,10 +1843,10 @@ function PredictionHistoryPanel({
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <IconHistory aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
-          <h2 className="text-sm font-medium text-slate-100">Auditoría</h2>
+          <IconHistory aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
+          <h2 className="text-sm font-medium text-ink">Auditoría</h2>
         </div>
-        <span className="text-xs text-slate-500">{rows.length}</span>
+        <span className="text-xs text-ink-muted">{rows.length}</span>
       </div>
 
       {failed ? (
@@ -1873,7 +1873,7 @@ function PredictionHistoryPanel({
               key: 'modelo',
               header: 'Modelo',
               render: (row) => (
-                <span className="block max-w-[200px] truncate text-slate-200">
+                <span className="block max-w-[200px] truncate text-ink">
                   {row.model?.name ?? 'Modelo'}:{row.model?.version ?? 'N/D'}
                 </span>
               ),
@@ -1901,13 +1901,13 @@ function PredictionHistoryPanel({
 function PriceSnapshot({ prices }: { prices: PricePoint[] }) {
   const latest = prices[0];
   if (!latest) {
-    return <span className="text-sm text-slate-500">Sin precio</span>;
+    return <span className="text-sm text-ink-muted">Sin precio</span>;
   }
 
   return (
     <div className="flex items-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2">
       <IconCoin aria-hidden="true" size={16} stroke={1.75} className="text-beam" />
-      <span className="text-sm font-medium tabular-nums text-slate-100">
+      <span className="text-sm font-medium tabular-nums text-ink">
         {formatCurrency(Number(latest.close))}
       </span>
     </div>
@@ -1935,8 +1935,8 @@ function PricePanel({
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-medium text-slate-100">Precio</h2>
-          {asOf ? <p className="text-xs text-slate-500">Último cierre {asOf}</p> : null}
+          <h2 className="text-base font-medium text-ink">Precio</h2>
+          {asOf ? <p className="text-xs text-ink-muted">Último cierre {asOf}</p> : null}
         </div>
         <PriceSnapshot prices={prices} />
       </div>
@@ -1978,7 +1978,7 @@ function PricePanel({
 function StatusPill({ source, loading }: { source?: string; loading: boolean }) {
   if (loading) {
     return (
-      <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-white/[0.04] px-3 py-2 text-sm text-slate-300">
+      <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink-secondary">
         <IconActivity aria-hidden="true" size={16} stroke={1.75} className="animate-pulse text-cobalt" />
         Actualizando
       </span>
@@ -1988,13 +1988,13 @@ function StatusPill({ source, loading }: { source?: string; loading: boolean }) 
   const isPrediction = source === 'prediction';
   const isDemo = source === 'demo_indicators';
   return (
-    <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-white/[0.04] px-3 py-2 text-sm text-slate-300">
+    <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink-secondary">
       {isPrediction ? (
-        <IconCircleCheck aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
+        <IconCircleCheck aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
       ) : isDemo ? (
-        <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="text-amber-300" />
+        <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="text-status-warning" />
       ) : (
-        <IconCircleMinus aria-hidden="true" size={16} stroke={1.75} className="text-amber-300" />
+        <IconCircleMinus aria-hidden="true" size={16} stroke={1.75} className="text-status-warning" />
       )}
       {isPrediction ? 'Modelo activo' : isDemo ? 'Datos demo' : 'Indicadores'}
     </span>
@@ -2025,13 +2025,18 @@ function SourceRibbon({ source }: { source?: string }) {
   return (
     <div
       role="status"
-      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm ${
+      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm text-ink ${
         demo
-          ? 'border-red-400/40 bg-red-400/10 text-red-100'
-          : 'border-amber-300/40 bg-amber-300/10 text-amber-100'
+          ? 'border-status-critical/40 bg-status-critical/10'
+          : 'border-status-warning/40 bg-status-warning/10'
       }`}
     >
-      <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0" />
+      <IconAlertTriangle
+        aria-hidden="true"
+        size={16}
+        stroke={1.75}
+        className={`mt-0.5 shrink-0 ${demo ? 'text-status-critical' : 'text-status-warning'}`}
+      />
       <p>
         {demo
           ? 'Modo demo: las lecturas son sintéticas y no representan datos reales de mercado.'
@@ -2044,8 +2049,8 @@ function SourceRibbon({ source }: { source?: string }) {
 function MetricInline({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div>
-      <p className="text-sm text-slate-400">{label}</p>
-      <p className="text-lg font-medium tabular-nums text-slate-100">{value}</p>
+      <p className="text-sm text-ink-secondary">{label}</p>
+      <p className="text-lg font-medium tabular-nums text-ink">{value}</p>
     </div>
   );
 }
@@ -2053,9 +2058,9 @@ function MetricInline({ label, value }: { label: ReactNode; value: ReactNode }) 
 function MetricBox({ icon, label, value }: { icon?: ReactNode; label: string; value: string }) {
   return (
     <div className="rounded-lg border border-hairline/70 bg-inset p-3">
-      {icon ? <div className="mb-2 text-slate-400">{icon}</div> : null}
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="text-lg font-medium tabular-nums text-slate-100">{value}</p>
+      {icon ? <div className="mb-2 text-ink-secondary">{icon}</div> : null}
+      <p className="text-xs text-ink-muted">{label}</p>
+      <p className="text-lg font-medium tabular-nums text-ink">{value}</p>
     </div>
   );
 }
@@ -2063,8 +2068,8 @@ function MetricBox({ icon, label, value }: { icon?: ReactNode; label: string; va
 function SmallMetric({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="rounded-lg border border-hairline/70 bg-inset p-3">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 text-sm font-medium tabular-nums text-slate-100">{value}</p>
+      <p className="text-xs text-ink-muted">{label}</p>
+      <p className="mt-1 text-sm font-medium tabular-nums text-ink">{value}</p>
     </div>
   );
 }
@@ -2072,8 +2077,8 @@ function SmallMetric({ label, value }: { label: ReactNode; value: ReactNode }) {
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-hairline/45 pb-2 last:border-b-0 last:pb-0">
-      <span className="text-slate-500">{label}</span>
-      <span className="truncate text-right text-slate-200">{value}</span>
+      <span className="text-ink-muted">{label}</span>
+      <span className="truncate text-right text-ink">{value}</span>
     </div>
   );
 }
@@ -2081,7 +2086,7 @@ function InfoRow({ label, value }: { label: string; value: string }) {
 function ChartLoadingState({ height }: { height: number }) {
   return (
     <div
-      className="flex items-center justify-center rounded-lg border border-dashed border-hairline/70 text-sm text-slate-500"
+      className="flex items-center justify-center rounded-lg border border-dashed border-hairline/70 text-sm text-ink-muted"
       style={{ height }}
     >
       Cargando grafico
@@ -2092,25 +2097,25 @@ function ChartLoadingState({ height }: { height: number }) {
 function signalTone(signal: Signal) {
   if (signal === 'BUY') {
     return {
-      surface: 'border-emerald-300/25 bg-emerald-300/[0.07]',
-      text: 'text-emerald-300',
-      icon: 'text-emerald-200',
-      iconBg: 'bg-emerald-300/15',
+      surface: 'border-status-good/30 bg-status-good/[0.08]',
+      text: 'text-status-good',
+      icon: 'text-status-good',
+      iconBg: 'bg-status-good/15',
     };
   }
   if (signal === 'SELL') {
     return {
-      surface: 'border-red-300/25 bg-red-300/[0.07]',
-      text: 'text-red-300',
-      icon: 'text-red-200',
-      iconBg: 'bg-red-300/15',
+      surface: 'border-status-critical/30 bg-status-critical/[0.08]',
+      text: 'text-status-critical',
+      icon: 'text-status-critical',
+      iconBg: 'bg-status-critical/15',
     };
   }
   return {
-    surface: 'border-slate-500/25 bg-slate-500/[0.07]',
-    text: 'text-slate-300',
-    icon: 'text-slate-300',
-    iconBg: 'bg-slate-500/15',
+    surface: 'border-hairline/70 bg-surface',
+    text: 'text-ink',
+    icon: 'text-ink-secondary',
+    iconBg: 'bg-surface-2',
   };
 }
 
@@ -2146,16 +2151,16 @@ function formatCount(value?: number | null) {
 }
 
 function metricTone(value?: number | null) {
-  if (value === null || value === undefined || Number.isNaN(value)) return 'text-slate-300';
-  if (value > 0) return 'text-emerald-300';
-  if (value < 0) return 'text-red-300';
-  return 'text-slate-300';
+  if (value === null || value === undefined || Number.isNaN(value)) return 'text-ink-secondary';
+  if (value > 0) return 'text-status-good';
+  if (value < 0) return 'text-status-critical';
+  return 'text-ink-secondary';
 }
 
 function paperPositionTone(position?: string | null) {
-  if (position === 'LONG') return 'bg-emerald-300/10 text-emerald-200';
-  if (position === 'SHORT') return 'bg-red-300/10 text-red-200';
-  return 'bg-slate-800 text-slate-300';
+  if (position === 'LONG') return 'bg-status-good/15 text-status-good';
+  if (position === 'SHORT') return 'bg-status-critical/15 text-status-critical';
+  return 'bg-surface-2 text-ink-secondary';
 }
 
 function formatCurrency(value: number) {
