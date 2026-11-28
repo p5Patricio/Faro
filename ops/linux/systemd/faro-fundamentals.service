@@ -1,0 +1,10 @@
+[Unit]
+Description=Faro weekly fundamental ingestion
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python -m collector.run_fundamental_ingestion --out artifacts/fund_coverage_weekly.json
+StandardOutput=append:@REPO@/logs/faro-fundamentals.log
+StandardError=append:@REPO@/logs/faro-fundamentals.log

@@ -92,6 +92,15 @@ advice. It prepares records and worksheets for the user's accountant.
 
 ## 5. Running it locally
 
+**Since 2026-11 Faro runs in WSL (Ubuntu-24.04)**, not on Windows: PostgreSQL 18 cluster on port **5433**
+(peer auth over `/var/run/postgresql`, no password in the DSN), Python in `.venv/`, and the always-on
+servers plus every scheduled job are systemd **user** units in `ops/linux/systemd/`
+(`ops/linux/install_systemd.sh` installs them; `--status`, `--remove`). Timers use `Persistent=true`
+(catch-up after downtime). `ops/linux/wsl-keepalive.vbs` in the Windows Startup folder boots WSL at logon.
+The Windows tasks below are disabled and kept only for reference. Backups are encrypted with gpg
+(AES-256) when `FARO_BACKUP_PASSPHRASE` is set, and land in `FARO_BACKUP_DIR` (`/mnt/c/Respaldos/Faro`,
+mirrored to the user's Google Drive).
+
 - **Ad hoc dev**: `uvicorn api.main:app --reload` + `npm run dev` in `ui/` (port 5173).
 - **Always-on dashboard** (what really runs, at Windows logon): `ops/run_local_app.ps1` starts uvicorn
   *without* reload on `127.0.0.1:47318` and a production build of the UI on `127.0.0.1:47319`

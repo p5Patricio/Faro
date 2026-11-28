@@ -1,0 +1,10 @@
+[Unit]
+Description=Faro daily market-data, inference and paper-trading cycle
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python -m ops.run_local_scheduler --job full
+StandardOutput=append:@REPO@/logs/faro-daily-cycle.log
+StandardError=append:@REPO@/logs/faro-daily-cycle.log
