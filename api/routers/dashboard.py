@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import logging
 import os
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -23,6 +24,7 @@ from typing import Any, Literal, TypeVar
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, StrictBool
 
 from api.main import get_repository
 from collector.dashboard_repository import DashboardRepository
@@ -359,6 +361,19 @@ def get_system_jobs(
     }
 
 
+class NotificationRuleTogglePayload(BaseModel):
+    enabled: StrictBool
+
+
+def _format_notification_rule(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": str(row["id"]),
+        "kind": row["rule_type"],
+        "name": _NOTIFICATION_RULE_LABELS.get(row["rule_type"], row["rule_type"]),
+        "enabled": bool(row["is_active"]),
+    }
+
+
 @router.get("/telegram/status")
 def get_telegram_status(
     repository: DashboardRepository | None = Depends(get_dashboard_repository),
@@ -371,15 +386,7 @@ def get_telegram_status(
     )
     # Presence check only -- never echo or serialize TELEGRAM_BOT_TOKEN.
     configured = bool((os.getenv("TELEGRAM_BOT_TOKEN") or "").strip())
-    rules = [
-        {
-            "id": str(r["id"]),
-            "kind": r["rule_type"],
-            "name": _NOTIFICATION_RULE_LABELS.get(r["rule_type"], r["rule_type"]),
-            "enabled": bool(r["is_active"]),
-        }
-        for r in status["notification_rules"]
-    ]
+    rules = [_format_notification_rule(r) for r in status["notification_rules"]]
     recent = [
         {
             "created_at": _iso(n["fired_at"]),
@@ -411,3 +418,33 @@ def get_telegram_status(
         "notification_rules": rules,
         "recent_notifications": recent,
     }
+
+
+@router.patch("/telegram/rules/{rule_id}")
+def update_telegram_notification_rule(
+    rule_id: str,
+    payload: NotificationRuleTogglePayload,
+    repository: DashboardRepository | None = Depends(get_dashboard_repository),
+):
+    try:
+        normalized_id = str(uuid.UUID(rule_id))
+    except ValueError:
+        raise HTTPException(
+            status_code=404,
+            detail="No se encontró la regla de notificación solicitada.",
+        ) from None
+
+    updated = _run_db(
+        repository,
+        endpoint="update_telegram_notification_rule",
+        subject="las reglas de notificación de Telegram",
+        action=lambda repo: repo.set_telegram_notification_rule_enabled(
+            normalized_id, payload.enabled
+        ),
+    )
+    if updated is None:
+        raise HTTPException(
+            status_code=404,
+            detail="No se encontró la regla de notificación solicitada.",
+        )
+    return _format_notification_rule(updated)

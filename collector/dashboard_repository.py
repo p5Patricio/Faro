@@ -220,3 +220,21 @@ class DashboardRepository(LocalPostgresRepository):
             "notification_rules": rules,
             "recent_notifications": recent,
         }
+
+    def set_telegram_notification_rule_enabled(
+        self, rule_id: str, enabled: bool
+    ) -> dict[str, Any] | None:
+        """Update ``is_active`` for one Telegram notification rule; returns ``None`` if absent."""
+        if not self.relation_exists("notification_rules"):
+            return None
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                UPDATE notification_rules
+                SET is_active = %s, updated_at = now()
+                WHERE id = %s AND channel = 'telegram'
+                RETURNING id, rule_type, is_active
+                """,
+                (enabled, rule_id),
+            )
+            return cur.fetchone()
