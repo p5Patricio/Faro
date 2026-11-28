@@ -74,26 +74,26 @@ export function AppShell() {
               </Link>
             </div>
 
-            <div className="flex items-center gap-2">
-              <IconButton
-                aria-label={themeActionLabel}
-                tooltip={themeActionLabel}
-                onClick={toggleTheme}
-                icon={
-                  isLight ? (
-                    <IconSun aria-hidden="true" size={18} stroke={1.75} className="text-beam" />
-                  ) : (
-                    <IconMoon aria-hidden="true" size={18} stroke={1.75} className="text-beam" />
-                  )
-                }
-              />
+            <WarmTooltip
+              content={themeActionLabel}
+              side="bottom"
+              surfaceColor="var(--color-ink)"
+              inkColor="var(--color-canvas)"
+            >
+              <div className="flex items-center gap-2">
+                <IconButton
+                  aria-label={themeActionLabel}
+                  tooltipDisabled
+                  onClick={toggleTheme}
+                  icon={
+                    isLight ? (
+                      <IconSun aria-hidden="true" size={18} stroke={1.75} className="text-beam" />
+                    ) : (
+                      <IconMoon aria-hidden="true" size={18} stroke={1.75} className="text-beam" />
+                    )
+                  }
+                />
 
-              <WarmTooltip
-                content={themeActionLabel}
-                side="bottom"
-                surfaceColor="var(--color-ink)"
-                inkColor="var(--color-canvas)"
-              >
                 <span className="inline-flex items-center">
                   <SquishSwitch
                     checked={isLight}
@@ -108,8 +108,8 @@ export function AppShell() {
                     thumbOnColor="var(--color-surface)"
                   />
                 </span>
-              </WarmTooltip>
-            </div>
+              </div>
+            </WarmTooltip>
           </div>
         </header>
 

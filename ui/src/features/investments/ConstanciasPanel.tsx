@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FileText, Info } from 'lucide-react';
+import { IconFileText, IconInfoCircle } from '@tabler/icons-react';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
@@ -81,7 +81,7 @@ export function ConstanciasPanel({ year }: { year: number }) {
   }, [load]);
 
   return (
-    <Panel title={`Constancias fiscales ${year}`} icon={<FileText aria-hidden="true" className="h-4 w-4" />}>
+    <Panel title={`Constancias fiscales ${year}`} icon={<IconFileText aria-hidden="true" size={16} stroke={1.75} />}>
       <XmlImportForm label="Constancias de retenciones (XML de tu intermediario)" upload={putRetention} onDone={() => void load()} />
       <p className="mt-2 text-xs text-ink-muted">Se muestra el año seleccionado en «Papeles de trabajo para tu contador».</p>
       <div className="mt-4 border-t border-hairline/50 pt-4">
@@ -187,7 +187,7 @@ function ConstanciasResult({ data }: { data: RetentionsYear }) {
       ) : null}
 
       <p className="flex items-start gap-2 text-xs text-ink-muted">
-        <Info aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+        <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
         {data.disclaimer}
       </p>
     </div>

@@ -1,4 +1,11 @@
-import { AlertTriangle, ArrowDown, ArrowUp, Clock, Globe, Minus } from 'lucide-react';
+import {
+  IconAlertTriangle,
+  IconArrowDown,
+  IconArrowUp,
+  IconClock,
+  IconMinus,
+  IconWorld,
+} from '@tabler/icons-react';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
@@ -41,11 +48,11 @@ function ChangeIndicator({ value }: { value: number }) {
   if (!Number.isFinite(value)) return <span className="text-sm text-slate-500">{MISSING}</span>;
   const rounded = Math.round(value * 100) / 100;
   const sign = rounded > 0 ? '+' : rounded < 0 ? '-' : '';
-  const Icon = rounded > 0 ? ArrowUp : rounded < 0 ? ArrowDown : Minus;
+  const Icon = rounded > 0 ? IconArrowUp : rounded < 0 ? IconArrowDown : IconMinus;
   const tone = rounded > 0 ? 'text-emerald-300' : rounded < 0 ? 'text-red-300' : 'text-slate-400';
   return (
     <span className={cn('inline-flex items-center gap-1 text-sm font-medium tabular-nums', tone)}>
-      <Icon aria-hidden="true" className="h-3.5 w-3.5" />
+      <Icon aria-hidden="true" size={14} stroke={1.75} />
       {`${sign}${NUMBER_FORMAT.format(Math.abs(rounded))}%`}
     </span>
   );
@@ -68,7 +75,7 @@ function MarketCard({ item }: { item: MarketItem }) {
         <time dateTime={item.as_of}>{formatDay(item.as_of)}</time>
         {item.stale ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/40 bg-amber-300/10 px-2 py-0.5 text-amber-200">
-            <Clock aria-hidden="true" className="h-3 w-3" />
+            <IconClock aria-hidden="true" size={12} stroke={1.75} />
             Desactualizado
           </span>
         ) : null}
@@ -104,7 +111,7 @@ export function MarketsOverview() {
   return (
     <Panel
       title="Panorama de mercados"
-      icon={<Globe aria-hidden="true" className="h-4 w-4 text-cobalt" />}
+      icon={<IconWorld aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
       actions={updatedAt ? <span className="text-xs text-slate-500">Actualizado: {updatedAt}</span> : null}
     >
       {loading && !data ? (
@@ -112,13 +119,13 @@ export function MarketsOverview() {
       ) : error ? (
         <EmptyState
           variant="error"
-          icon={<Globe aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconWorld aria-hidden="true" size={24} stroke={1.75} />}
           title={error}
           onRetry={() => void refetch()}
         />
       ) : groups.length === 0 ? (
         <EmptyState
-          icon={<Globe aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconWorld aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin datos de mercado para mostrar."
         />
       ) : (
@@ -128,7 +135,7 @@ export function MarketsOverview() {
               role="status"
               className="flex items-center gap-2 rounded-lg border border-amber-300/50 bg-amber-300/10 px-3 py-2.5 text-sm font-semibold text-amber-100"
             >
-              <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="shrink-0" />
               Datos de demostración, no son reales
             </div>
           ) : null}

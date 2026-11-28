@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { AlertTriangle, ListChecks } from 'lucide-react';
+import { IconAlertTriangle, IconListCheck } from '@tabler/icons-react';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
@@ -63,18 +63,18 @@ export function CategoryBreakdownPanel({
   const totalCents = breakdown.reduce((sum, row) => sum + row.actual_cents, 0);
 
   return (
-    <Panel title="Categorías y presupuesto" icon={<ListChecks aria-hidden="true" className="h-4 w-4 text-cobalt" />}>
+    <Panel title="Categorías y presupuesto" icon={<IconListCheck aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
       {error ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudo cargar el desglose por categoría"
         />
       ) : loading && breakdown.length === 0 ? (
         <SkeletonTable rows={4} />
       ) : breakdown.length === 0 ? (
         <EmptyState
-          icon={<ListChecks aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconListCheck aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin gastos ni presupuestos este mes"
           hint="Registra gastos para ver su desglose por categoría, o define un límite con el formulario de abajo."
         />
@@ -140,7 +140,7 @@ function CategoryRow({ row }: { row: CategoryBreakdownRow }) {
         )}
         {over ? (
           <span className="flex items-center justify-end gap-1 text-xs font-medium text-status-critical">
-            <AlertTriangle aria-hidden="true" className="h-3 w-3 shrink-0" />
+            <IconAlertTriangle aria-hidden="true" size={12} stroke={1.75} className="shrink-0" />
             Excedido
           </span>
         ) : null}

@@ -6,7 +6,9 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { Check, ChevronsUpDown, CornerDownLeft, Search, Star, X } from 'lucide-react';
+import { IconCheck, IconCornerDownLeft, IconSearch, IconSelector, IconStar, IconX } from '@tabler/icons-react';
+import WarmTooltip from './reactbits/WarmTooltip.tsx';
+import { IconButton } from './ui/IconButton.tsx';
 import { cn } from '../lib/cn.ts';
 import { matchScore } from '../lib/fuzzy.ts';
 import type { AssetMemory } from '../hooks/useAssetMemory.ts';
@@ -63,32 +65,40 @@ export function AssetSwitcher({ assets, selectedTicker, onSelect, memory }: Asse
 
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-left transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
-        aria-haspopup="dialog"
-        aria-expanded={open}
+      <WarmTooltip
+        content="Cambiar de activo (Ctrl+K)"
+        side="bottom"
+        surfaceColor="var(--color-ink)"
+        inkColor="var(--color-canvas)"
+        className="w-full"
       >
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="flex items-center gap-2">
-            <span className="font-mono text-sm font-semibold text-slate-50">
-              {selected?.ticker ?? 'Elige un activo'}
-            </span>
-            {selected?.asset_class ? (
-              <span className="rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-400">
-                {classLabel(selected.asset_class)}
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={() => setOpen(true)}
+          className="flex w-full items-center gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-left transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+        >
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="flex items-center gap-2">
+              <span className="font-mono text-sm font-semibold text-slate-50">
+                {selected?.ticker ?? 'Elige un activo'}
               </span>
-            ) : null}
+              {selected?.asset_class ? (
+                <span className="rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-400">
+                  {classLabel(selected.asset_class)}
+                </span>
+              ) : null}
+            </span>
+            <span className="truncate text-xs text-slate-500">{selected?.name ?? `${assets.length} disponibles`}</span>
           </span>
-          <span className="truncate text-xs text-slate-500">{selected?.name ?? `${assets.length} disponibles`}</span>
-        </span>
-        <kbd className="hidden shrink-0 items-center gap-1 rounded border border-hairline/70 bg-surface px-1.5 py-0.5 font-mono text-xs text-slate-500 sm:inline-flex">
-          <span className="text-sm leading-none">⌘</span>K
-        </kbd>
-        <ChevronsUpDown aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />
-      </button>
+          <kbd className="hidden shrink-0 items-center gap-1 rounded border border-hairline/70 bg-surface px-1.5 py-0.5 font-mono text-xs text-slate-500 sm:inline-flex">
+            <span className="text-sm leading-none">⌘</span>K
+          </kbd>
+          <IconSelector aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-slate-500" />
+        </button>
+      </WarmTooltip>
 
       {open ? (
         <AssetPalette
@@ -205,7 +215,7 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-2 border-b border-hairline/60 px-3">
-          <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-500" />
+          <IconSearch aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-slate-500" />
           <input
             ref={inputRef}
             value={query}
@@ -220,14 +230,14 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
             autoComplete="off"
             spellCheck={false}
           />
-          <button
-            type="button"
+          <IconButton
             onClick={onClose}
-            className="rounded p-1 text-slate-500 transition hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
             aria-label="Cerrar"
-          >
-            <X aria-hidden="true" className="h-4 w-4" />
-          </button>
+            tooltip="Cerrar buscador"
+            side="bottom"
+            className="h-auto w-auto rounded border-0 bg-transparent p-1 text-slate-500 hover:border-0 hover:bg-transparent hover:text-slate-200 focus-visible:ring-cobalt/50"
+            icon={<IconX aria-hidden="true" size={16} stroke={1.75} />}
+          />
         </div>
 
         <div id="asset-palette-list" ref={listRef} role="listbox" className="min-h-0 flex-1 overflow-y-auto py-1">
@@ -265,26 +275,30 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
                         {asset.name ?? 'Sin nombre'}
                       </span>
                       {isSelected ? (
-                        <Check aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-beam" />
+                        <IconCheck aria-hidden="true" size={14} stroke={1.75} className="shrink-0 text-beam" />
                       ) : null}
                       <span className="shrink-0 rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-500">
                         {classLabel(asset.asset_class)}
                       </span>
-                      <button
-                        type="button"
+                      <IconButton
                         onClick={(e) => {
                           e.stopPropagation();
                           memory.togglePin(asset.ticker);
                         }}
-                        className="shrink-0 rounded p-1 text-slate-600 transition hover:text-beam focus:outline-none focus:ring-2 focus:ring-cobalt/50"
                         aria-label={isPinned ? `Dejar de fijar ${asset.ticker}` : `Fijar ${asset.ticker}`}
+                        tooltip={isPinned ? `Quitar ${asset.ticker} de fijados` : `Fijar ${asset.ticker} arriba`}
+                        side="left"
                         aria-pressed={isPinned}
-                      >
-                        <Star
-                          aria-hidden="true"
-                          className={cn('h-3.5 w-3.5', isPinned && 'fill-beam text-beam')}
-                        />
-                      </button>
+                        className="h-auto w-auto shrink-0 rounded border-0 bg-transparent p-1 text-slate-600 hover:border-0 hover:bg-transparent hover:text-beam focus-visible:ring-cobalt/50"
+                        icon={
+                          <IconStar
+                            aria-hidden="true"
+                            size={14}
+                            stroke={1.75}
+                            className={cn(isPinned && 'fill-beam text-beam')}
+                          />
+                        }
+                      />
                     </div>
                   );
                 })}
@@ -300,7 +314,7 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
             navegar
           </span>
           <span className="flex items-center gap-1">
-            <CornerDownLeft aria-hidden="true" className="h-3 w-3" /> elegir
+            <IconCornerDownLeft aria-hidden="true" size={12} stroke={1.75} /> elegir
           </span>
           <span className="flex items-center gap-1">
             <kbd className="rounded border border-hairline/70 px-1">esc</kbd> cerrar
@@ -348,24 +362,32 @@ export function Watchlist({ assets, selectedTicker, onSelect, memory }: Watchlis
         const active = asset.ticker === selectedTicker;
         const pinned = memory.pins.includes(asset.ticker);
         return (
-          <button
+          <WarmTooltip
             key={asset.id}
-            type="button"
-            onClick={() => {
-              onSelect(asset.ticker);
-              memory.remember(asset.ticker);
-            }}
-            aria-current={active ? 'true' : undefined}
-            className={cn(
-              'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-cobalt/50',
-              active
-                ? 'border-beam/50 bg-beam/10 text-beam'
-                : 'border-hairline/70 bg-inset text-slate-300 hover:bg-white/5',
-            )}
+            content={pinned ? `Cambiar a ${asset.ticker} (fijado)` : `Cambiar a ${asset.ticker}`}
+            side="bottom"
+            surfaceColor="var(--color-ink)"
+            inkColor="var(--color-canvas)"
+            className="shrink-0"
           >
-            {pinned ? <Star aria-hidden="true" className="h-3 w-3 fill-current" /> : null}
-            {asset.ticker}
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                onSelect(asset.ticker);
+                memory.remember(asset.ticker);
+              }}
+              aria-current={active ? 'true' : undefined}
+              className={cn(
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-cobalt/50',
+                active
+                  ? 'border-beam/50 bg-beam/10 text-beam'
+                  : 'border-hairline/70 bg-inset text-slate-300 hover:bg-white/5',
+              )}
+            >
+              {pinned ? <IconStar aria-hidden="true" size={12} stroke={1.75} className="fill-current" /> : null}
+              {asset.ticker}
+            </button>
+          </WarmTooltip>
         );
       })}
     </div>

@@ -1,28 +1,30 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import axios from 'axios';
 import {
-  Activity,
-  AlertTriangle,
-  BarChart3,
-  Brain,
-  CheckCircle2,
-  ChevronDown,
-  CircleDollarSign,
-  Clock3,
-  Gauge,
-  History,
-  Inbox,
-  MinusCircle,
-  Pause,
-  Play,
-  RefreshCcw,
-  Save,
-  ShieldCheck,
-  SlidersHorizontal,
-  TrendingDown,
-  TrendingUp,
-  Users,
-} from 'lucide-react';
+  IconActivity,
+  IconAdjustmentsHorizontal,
+  IconAlertTriangle,
+  IconBrain,
+  IconChartBar,
+  IconChevronDown,
+  IconCircleCheck,
+  IconCircleMinus,
+  IconClockHour3,
+  IconCoin,
+  IconDeviceFloppy,
+  IconGauge,
+  IconHistory,
+  IconInbox,
+  IconPlayerPause,
+  IconPlayerPlay,
+  IconRefresh,
+  IconShieldCheck,
+  IconTrendingDown,
+  IconTrendingUp,
+  IconUsers,
+} from '@tabler/icons-react';
+import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
+import { IconButton } from '../../components/ui/IconButton.tsx';
 import type { PricePoint } from '../../components/FinancialChart';
 import { AssetSwitcher, Watchlist } from '../../components/AssetSwitcher.tsx';
 import { useAssetMemory } from '../../hooks/useAssetMemory.ts';
@@ -671,33 +673,33 @@ export function MarketsPage() {
               <RelativeTime since={lastFetchAt} />
             </span>
           ) : null}
-          <button
-            type="button"
+          <IconButton
             onClick={toggleAutoRefresh}
             aria-pressed={autoRefresh}
-            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition focus:outline-none focus:ring-2 focus:ring-cobalt/50 ${
+            className={
               autoRefresh
-                ? 'border-cobalt/50 bg-cobalt/15 text-cobalt'
-                : 'border-hairline/70 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08]'
-            }`}
+                ? 'border-cobalt/50 bg-cobalt/15 text-cobalt hover:border-cobalt/50 hover:text-cobalt'
+                : 'border-hairline/70 bg-white/[0.04] text-slate-300 hover:border-hairline/70 hover:bg-white/[0.08] hover:text-slate-300'
+            }
             aria-label={autoRefresh ? 'Desactivar auto-actualización' : 'Activar auto-actualización cada 60s'}
-            title={autoRefresh ? 'Auto-actualización activa (60s)' : 'Auto-actualización'}
-          >
-            {autoRefresh ? (
-              <Pause aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <Play aria-hidden="true" className="h-4 w-4" />
-            )}
-          </button>
-          <button
-            type="button"
+            tooltip={autoRefresh ? 'Pausar actualización automática (60 s)' : 'Actualizar automáticamente cada 60 s'}
+            side="bottom"
+            icon={
+              autoRefresh ? (
+                <IconPlayerPause aria-hidden="true" size={16} stroke={1.75} />
+              ) : (
+                <IconPlayerPlay aria-hidden="true" size={16} stroke={1.75} />
+              )
+            }
+          />
+          <IconButton
             onClick={() => selectedTicker && fetchData(selectedTicker)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-hairline/70 bg-white/[0.04] text-slate-200 transition hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+            className="border-hairline/70 bg-white/[0.04] text-slate-200 hover:border-hairline/70 hover:bg-white/[0.08] hover:text-slate-200"
             aria-label="Actualizar datos ahora"
-            title="Actualizar"
-          >
-            <RefreshCcw aria-hidden="true" className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-          </button>
+            tooltip="Actualizar datos del activo"
+            side="bottom"
+            icon={<IconRefresh aria-hidden="true" size={16} stroke={1.75} className={loading ? 'animate-spin' : ''} />}
+          />
         </div>
       </div>
 
@@ -844,15 +846,22 @@ function SystemStatusButton({
     <Popover
       align="right"
       trigger={(props) => (
-        <button
-          {...props}
-          type="button"
-          className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-white/[0.04] px-3 py-2 text-sm text-slate-300 transition hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+        <WarmTooltip
+          content="Ver estado del sistema y alertas"
+          side="bottom"
+          surfaceColor="var(--color-ink)"
+          inkColor="var(--color-canvas)"
         >
-          <span className={`h-2 w-2 rounded-full ${dot}`} />
-          <span className="hidden sm:inline">{text}</span>
-          <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-slate-500" />
-        </button>
+          <button
+            {...props}
+            type="button"
+            className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-white/[0.04] px-3 py-2 text-sm text-slate-300 transition hover:bg-white/[0.08] focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+          >
+            <span className={`h-2 w-2 rounded-full ${dot}`} />
+            <span className="hidden sm:inline">{text}</span>
+            <IconChevronDown aria-hidden="true" size={14} stroke={1.75} className="text-slate-500" />
+          </button>
+        </WarmTooltip>
       )}
       panelClassName="w-[min(92vw,22rem)] max-h-[70vh] overflow-y-auto space-y-2 p-2"
     >
@@ -880,21 +889,20 @@ function SystemHealthPanel({
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {isOk ? (
-            <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-emerald-300" />
+            <IconCircleCheck aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
           ) : (
-            <AlertTriangle aria-hidden="true" className="h-4 w-4 text-amber-300" />
+            <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="text-amber-300" />
           )}
           <h2 className="text-sm font-medium text-slate-100">Sistema</h2>
         </div>
-        <button
-          type="button"
+        <IconButton
           onClick={onRefresh}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-hairline/70 text-slate-300 transition hover:bg-white/5"
+          className="h-8 w-8 rounded-md border border-hairline/70 bg-transparent text-slate-300 hover:border-hairline/70 hover:bg-white/5 hover:text-slate-300"
           aria-label="Revisar sistema"
-          title="Revisar"
-        >
-          <RefreshCcw aria-hidden="true" className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-        </button>
+          tooltip="Revisar estado del sistema"
+          side="left"
+          icon={<IconRefresh aria-hidden="true" size={14} stroke={1.75} className={loading ? 'animate-spin' : ''} />}
+        />
       </div>
 
       <div className="space-y-2 text-sm">
@@ -918,9 +926,9 @@ function OperationalAlertsPanel({ report }: { report: OperationalAlertsResponse 
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           {status === 'ok' ? (
-            <CheckCircle2 aria-hidden="true" className={`h-4 w-4 ${tone.icon}`} />
+            <IconCircleCheck aria-hidden="true" size={16} stroke={1.75} className={tone.icon} />
           ) : (
-            <AlertTriangle aria-hidden="true" className={`h-4 w-4 ${tone.icon}`} />
+            <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className={tone.icon} />
           )}
           <h2 className="text-sm font-medium text-slate-100">Alertas</h2>
         </div>
@@ -1035,7 +1043,7 @@ function RiskProfilePanel({
     <Wrapper className={bare ? '' : 'rounded-lg border border-hairline/70 bg-surface p-4'}>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          {bare ? null : <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-cobalt" />}
+          {bare ? null : <IconAdjustmentsHorizontal aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
           <h2 className={bare ? 'text-xs uppercase tracking-wide text-slate-500' : 'text-sm font-medium text-slate-100'}>
             {bare ? 'Alcance y límites' : 'Perfil'}
           </h2>
@@ -1090,15 +1098,23 @@ function RiskProfilePanel({
           />
         </label>
 
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={saving}
-          className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50"
+        <WarmTooltip
+          content="Guardar límites de riesgo para este alcance"
+          side="top"
+          surfaceColor="var(--color-ink)"
+          inkColor="var(--color-canvas)"
+          className="w-full"
         >
-          <Save aria-hidden="true" className="h-4 w-4" />
-          {saving ? 'Guardando' : 'Guardar perfil'}
-        </button>
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={saving}
+            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <IconDeviceFloppy aria-hidden="true" size={16} stroke={1.75} />
+            {saving ? 'Guardando' : 'Guardar perfil'}
+          </button>
+        </WarmTooltip>
       </div>
 
       {status && <p className="mt-3 text-sm text-slate-400">{status}</p>}
@@ -1199,7 +1215,7 @@ function DecisionHero({
 
           {analysis?.prediction_timestamp ? (
             <p className="flex items-center gap-1.5 text-xs text-slate-500">
-              <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
+              <IconClockHour3 aria-hidden="true" size={14} stroke={1.75} />
               Predicción del {formatDateTime(analysis.prediction_timestamp)}
             </p>
           ) : null}
@@ -1266,24 +1282,32 @@ function DecisionHero({
 
         <div className="space-y-3">
           <MetricBox
-            icon={<ShieldCheck aria-hidden="true" className="h-4 w-4" />}
+            icon={<IconShieldCheck aria-hidden="true" size={16} stroke={1.75} />}
             label="Posición"
             value={formatPercent(analysis?.risk?.position_size)}
           />
           <MetricBox
-            icon={<Gauge aria-hidden="true" className="h-4 w-4" />}
+            icon={<IconGauge aria-hidden="true" size={16} stroke={1.75} />}
             label="Riesgo esperado"
             value={formatPercent(analysis?.expected_risk ?? null)}
           />
-          <button
-            ref={editRiskButtonRef}
-            type="button"
-            onClick={onEditRisk}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-slate-200 transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+          <WarmTooltip
+            content="Editar los límites de riesgo del activo"
+            side="top"
+            surfaceColor="var(--color-ink)"
+            inkColor="var(--color-canvas)"
+            className="w-full"
           >
-            <SlidersHorizontal aria-hidden="true" className="h-4 w-4 text-cobalt" />
-            Ajustar perfil de riesgo
-          </button>
+            <button
+              ref={editRiskButtonRef}
+              type="button"
+              onClick={onEditRisk}
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-slate-200 transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+            >
+              <IconAdjustmentsHorizontal aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
+              Ajustar perfil de riesgo
+            </button>
+          </WarmTooltip>
         </div>
       </div>
     </section>
@@ -1343,7 +1367,7 @@ function RiskPanel({ analysis, onEdit }: { analysis: Analysis | null; onEdit?: (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-emerald-300" />
+          <IconShieldCheck aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
           <h2 className="text-sm font-medium text-slate-100">Riesgo</h2>
         </div>
         <div className="flex items-center gap-2">
@@ -1379,7 +1403,7 @@ function RiskPanel({ analysis, onEdit }: { analysis: Analysis | null; onEdit?: (
         <div className="mt-4 space-y-2">
           {blocked.map((reason) => (
             <div key={reason} className="flex items-center gap-2 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
-              <AlertTriangle aria-hidden="true" className="h-4 w-4" />
+              <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} />
               {humanizeReason(reason)}
             </div>
           ))}
@@ -1396,7 +1420,7 @@ function ModelPanel({ analysis }: { analysis: Analysis | null }) {
   return (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center gap-2">
-        <Brain aria-hidden="true" className="h-4 w-4 text-cobalt" />
+        <IconBrain aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
         <h2 className="text-sm font-medium text-slate-100">Modelo</h2>
       </div>
       <div className="space-y-3 text-sm">
@@ -1421,7 +1445,7 @@ function AnalystConsensusPanel({
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Users aria-hidden="true" className="h-4 w-4 text-cobalt" />
+          <IconUsers aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
           <h2 className="text-sm font-medium text-slate-100">Consenso de analistas</h2>
         </div>
         {consensus ? (
@@ -1434,12 +1458,12 @@ function AnalystConsensusPanel({
       {failed ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudo cargar el consenso de analistas"
         />
       ) : !consensus ? (
         <EmptyState
-          icon={<Users aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconUsers aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin consenso de analistas"
           hint="Todavía no hay una lectura de Wall Street guardada para este activo."
         />
@@ -1507,7 +1531,7 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <BarChart3 aria-hidden="true" className="h-4 w-4 text-cobalt" />
+          <IconChartBar aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
           <h2 className="text-sm font-medium text-slate-100">Backtests</h2>
         </div>
         <span className="text-xs text-slate-500">{rows.length}</span>
@@ -1516,12 +1540,12 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
       {failed ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudieron cargar los backtests"
         />
       ) : !latest ? (
         <EmptyState
-          icon={<BarChart3 aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconChartBar aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin backtests persistidos"
           hint="Se generan al promover un modelo con el job de reentrenamiento."
           command="py -3.14 -m brain.run_retraining_job --tickers <TICKER>"
@@ -1587,22 +1611,29 @@ function PaperTradingPanel({
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Activity aria-hidden="true" className="h-4 w-4 text-emerald-300" />
+          <IconActivity aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
           <h2 className="text-sm font-medium text-slate-100">Paper trading</h2>
         </div>
         <div className="flex items-center gap-2">
           <span className={`rounded-md px-2 py-1 text-xs ${paperPositionTone(metrics?.open_position)}`}>
             {metrics?.open_position ?? 'FLAT'}
           </span>
-          <button
-            type="button"
-            onClick={onPersist}
-            disabled={!paper || saving}
-            className="inline-flex h-8 items-center gap-2 rounded-md border border-hairline/70 px-3 text-xs text-slate-200 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+          <WarmTooltip
+            content="Guardar simulación de paper trading"
+            side="bottom"
+            surfaceColor="var(--color-ink)"
+            inkColor="var(--color-canvas)"
           >
-            <Save aria-hidden="true" className="h-3.5 w-3.5" />
-            {saving ? 'Guardando' : 'Guardar'}
-          </button>
+            <button
+              type="button"
+              onClick={onPersist}
+              disabled={!paper || saving}
+              className="inline-flex h-8 items-center gap-2 rounded-md border border-hairline/70 px-3 text-xs text-slate-200 transition hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <IconDeviceFloppy aria-hidden="true" size={14} stroke={1.75} />
+              {saving ? 'Guardando' : 'Guardar'}
+            </button>
+          </WarmTooltip>
         </div>
       </div>
       {status ? <p className="mb-4 text-xs text-slate-400">{status}</p> : null}
@@ -1610,12 +1641,12 @@ function PaperTradingPanel({
       {failed ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudo cargar la simulación"
         />
       ) : !paper ? (
         <EmptyState
-          icon={<Activity aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconActivity aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin simulación disponible"
           hint="Necesita predicciones guardadas para este activo."
           command="py -3.14 -m brain.run_inference_job"
@@ -1665,7 +1696,7 @@ function PaperTradingPanel({
 
           {recentSignals.length === 0 ? (
             <EmptyState
-              icon={<Activity aria-hidden="true" className="h-6 w-6" />}
+              icon={<IconActivity aria-hidden="true" size={24} stroke={1.75} />}
               title="Sin señales simuladas"
             />
           ) : (
@@ -1710,7 +1741,7 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={<Save aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconDeviceFloppy aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin corridas guardadas"
           hint="Guarda una simulación para compararla después."
         />
@@ -1756,7 +1787,7 @@ function FeedbackQualityPanel({
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck aria-hidden="true" className="h-4 w-4 text-cobalt" />
+          <IconShieldCheck aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
           <h2 className="text-sm font-medium text-slate-100">Calidad del modelo</h2>
         </div>
         <span className="text-xs text-slate-500">{formatCount(summary?.evaluated_predictions)}</span>
@@ -1765,12 +1796,12 @@ function FeedbackQualityPanel({
       {failed ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudo cargar el feedback"
         />
       ) : !report || !summary?.evaluated_predictions ? (
         <EmptyState
-          icon={<ShieldCheck aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconShieldCheck aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin feedback evaluado todavía"
           hint="Aparece cuando una predicción pasada ya tiene su etiqueta materializada."
         />
@@ -1812,7 +1843,7 @@ function PredictionHistoryPanel({
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <History aria-hidden="true" className="h-4 w-4 text-emerald-300" />
+          <IconHistory aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
           <h2 className="text-sm font-medium text-slate-100">Auditoría</h2>
         </div>
         <span className="text-xs text-slate-500">{rows.length}</span>
@@ -1821,12 +1852,12 @@ function PredictionHistoryPanel({
       {failed ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudo cargar el historial"
         />
       ) : rows.length === 0 ? (
         <EmptyState
-          icon={<Inbox aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconInbox aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin predicciones históricas"
           hint="Cada corrida de inferencia agrega una fila auditable."
         />
@@ -1875,7 +1906,7 @@ function PriceSnapshot({ prices }: { prices: PricePoint[] }) {
 
   return (
     <div className="flex items-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2">
-      <CircleDollarSign aria-hidden="true" className="h-4 w-4 text-beam" />
+      <IconCoin aria-hidden="true" size={16} stroke={1.75} className="text-beam" />
       <span className="text-sm font-medium tabular-nums text-slate-100">
         {formatCurrency(Number(latest.close))}
       </span>
@@ -1925,7 +1956,7 @@ function PricePanel({
       ) : failed ? (
         <EmptyState
           variant="error"
-          icon={<AlertTriangle aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudo cargar el histórico"
           hint="La API respondió con error para este activo."
           onRetry={onRetry}
@@ -1933,7 +1964,7 @@ function PricePanel({
         />
       ) : (
         <EmptyState
-          icon={<BarChart3 aria-hidden="true" className="h-6 w-6" />}
+          icon={<IconChartBar aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin histórico de precio"
           hint="Carga datos de mercado para este activo."
           command="py -3.14 -m collector.run_market_data_job --tickers <TICKER> --feature-sets technical_v2"
@@ -1948,7 +1979,7 @@ function StatusPill({ source, loading }: { source?: string; loading: boolean }) 
   if (loading) {
     return (
       <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-white/[0.04] px-3 py-2 text-sm text-slate-300">
-        <Activity aria-hidden="true" className="h-4 w-4 animate-pulse text-cobalt" />
+        <IconActivity aria-hidden="true" size={16} stroke={1.75} className="animate-pulse text-cobalt" />
         Actualizando
       </span>
     );
@@ -1959,11 +1990,11 @@ function StatusPill({ source, loading }: { source?: string; loading: boolean }) 
   return (
     <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-white/[0.04] px-3 py-2 text-sm text-slate-300">
       {isPrediction ? (
-        <CheckCircle2 aria-hidden="true" className="h-4 w-4 text-emerald-300" />
+        <IconCircleCheck aria-hidden="true" size={16} stroke={1.75} className="text-emerald-300" />
       ) : isDemo ? (
-        <AlertTriangle aria-hidden="true" className="h-4 w-4 text-amber-300" />
+        <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="text-amber-300" />
       ) : (
-        <MinusCircle aria-hidden="true" className="h-4 w-4 text-amber-300" />
+        <IconCircleMinus aria-hidden="true" size={16} stroke={1.75} className="text-amber-300" />
       )}
       {isPrediction ? 'Modelo activo' : isDemo ? 'Datos demo' : 'Indicadores'}
     </span>
@@ -2000,7 +2031,7 @@ function SourceRibbon({ source }: { source?: string }) {
           : 'border-amber-300/40 bg-amber-300/10 text-amber-100'
       }`}
     >
-      <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+      <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0" />
       <p>
         {demo
           ? 'Modo demo: las lecturas son sintéticas y no representan datos reales de mercado.'
@@ -2084,9 +2115,9 @@ function signalTone(signal: Signal) {
 }
 
 function SignalIcon({ signal, className }: { signal: Signal; className: string }) {
-  if (signal === 'BUY') return <TrendingUp aria-hidden="true" className={className} />;
-  if (signal === 'SELL') return <TrendingDown aria-hidden="true" className={className} />;
-  return <MinusCircle aria-hidden="true" className={className} />;
+  if (signal === 'BUY') return <IconTrendingUp aria-hidden="true" size={24} stroke={1.75} className={className} />;
+  if (signal === 'SELL') return <IconTrendingDown aria-hidden="true" size={24} stroke={1.75} className={className} />;
+  return <IconCircleMinus aria-hidden="true" size={24} stroke={1.75} className={className} />;
 }
 
 function formatPercent(value?: number | null) {
