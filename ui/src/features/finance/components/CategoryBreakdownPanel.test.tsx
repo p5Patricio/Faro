@@ -67,6 +67,7 @@ describe('CategoryBreakdownPanel', () => {
   it('shows a budgeted category against its limit and an unbudgeted one with only its actual spend', () => {
     renderPanel([BUDGETED, UNBUDGETED]);
 
+    expect(screen.getByRole('img', { name: 'Gasto por categoría del mes 2026-09' })).toBeInTheDocument();
     expect(screen.getByText('Alimentacion')).toBeInTheDocument();
     expect(screen.getByText(formatCents(200_000))).toBeInTheDocument();
     expect(screen.getByText(`de ${formatCents(300_000)}`)).toBeInTheDocument();
@@ -114,6 +115,7 @@ describe('CategoryBreakdownPanel', () => {
   it('keeps a budgeted category with no spend', () => {
     renderPanel([{ ...BUDGETED, actual_cents: 0 }]);
 
+    expect(screen.getByRole('img', { name: 'Gasto por categoría del mes 2026-09' })).toBeInTheDocument();
     expect(screen.getByText('Alimentacion')).toBeInTheDocument();
     expect(screen.getByText(`de ${formatCents(300_000)}`)).toBeInTheDocument();
     expect(screen.queryByText('Excedido')).not.toBeInTheDocument();

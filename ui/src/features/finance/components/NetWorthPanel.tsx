@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { IconAlertTriangle, IconBuildingBank, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
+import { AreaChart, type AreaChartDatum } from '../../../components/charts/AreaChart.tsx';
 import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
@@ -157,20 +158,27 @@ function formatMonthName(value: string): string {
   return new Intl.DateTimeFormat('es-MX', { month: 'long' }).format(parseDateValue(value));
 }
 
-const SPARKLINE_WIDTH = 560;
-const SPARKLINE_HEIGHT = 140;
-const SPARKLINE_PAD_TOP = 16;
-const SPARKLINE_PAD_BOTTOM = 20;
+const SHORT_DAY_FORMAT = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' });
 
-/**
- * Thin hairline-grid sparkline ported from the approved mockup: a faint
- * 3-line grid, a 2px trend line, a soft area fill, and a single end-point
- * marker dot. Plain SVG -- no charting library needed for this shape.
- */
+/** Rosen gradient area chart with X-axis date labels for net-worth snapshots. */
 function NetWorthSparkline({ snapshots }: { snapshots: NetWorthSnapshot[] }) {
-  const sparkline = useMemo(() => buildSparkline(snapshots), [snapshots]);
+  const series = useMemo<AreaChartDatum[]>(() => {
+    const ordered = [...snapshots]
+      .filter((snapshot) => Number.isFinite(snapshot.net_worth_cents))
+      .sort((a, b) => parseDateValue(a.snapshot_date).getTime() - parseDateValue(b.snapshot_date).getTime());
+    if (ordered.length < 2) return [];
+    return ordered.map((snapshot) => {
+      const parsed = parseDateValue(snapshot.snapshot_date);
+      const label = Number.isNaN(parsed.getTime()) ? snapshot.snapshot_date : SHORT_DAY_FORMAT.format(parsed);
+      return {
+        label,
+        value: snapshot.net_worth_cents,
+        formattedValue: formatCents(snapshot.net_worth_cents, BASE_CURRENCY),
+      };
+    });
+  }, [snapshots]);
 
-  if (!sparkline) {
+  if (series.length < 2) {
     return (
       <div className="flex h-[140px] items-center justify-center rounded-lg border border-dashed border-hairline text-sm text-ink-muted">
         Se necesita más de un corte para ver la tendencia
@@ -178,57 +186,14 @@ function NetWorthSparkline({ snapshots }: { snapshots: NetWorthSnapshot[] }) {
     );
   }
 
-  const { linePath, areaPath, lastPoint, firstDate, lastDate } = sparkline;
-
   return (
-    <svg viewBox={`0 0 ${SPARKLINE_WIDTH} ${SPARKLINE_HEIGHT}`} className="w-full" role="img" aria-hidden="true">
-      <line x1={0} y1={20} x2={SPARKLINE_WIDTH} y2={20} stroke="var(--color-hairline)" strokeWidth={1} />
-      <line x1={0} y1={70} x2={SPARKLINE_WIDTH} y2={70} stroke="var(--color-hairline)" strokeWidth={1} />
-      <line x1={0} y1={120} x2={SPARKLINE_WIDTH} y2={120} stroke="var(--color-hairline)" strokeWidth={1} />
-      <path d={linePath} fill="none" stroke="var(--color-beam)" strokeWidth={2} />
-      <path d={areaPath} fill="var(--color-beam)" fillOpacity={0.08} />
-      <circle cx={lastPoint.x} cy={lastPoint.y} r={4} fill="var(--color-beam)" />
-      <text x={2} y={16} fill="var(--color-ink-muted)" fontSize={10}>
-        {firstDate}
-      </text>
-      <text x={SPARKLINE_WIDTH - 28} y={16} fill="var(--color-ink-muted)" fontSize={10}>
-        {lastDate}
-      </text>
-    </svg>
+    <AreaChart
+      data={series}
+      ariaLabel={`Tendencia del patrimonio neto en los últimos ${series.length} cortes`}
+      color="var(--color-beam)"
+      heightClassName="h-[140px]"
+    />
   );
-}
-
-function buildSparkline(snapshots: NetWorthSnapshot[]) {
-  const ordered = [...snapshots]
-    .filter((snapshot) => Number.isFinite(snapshot.net_worth_cents))
-    .sort((a, b) => parseDateValue(a.snapshot_date).getTime() - parseDateValue(b.snapshot_date).getTime());
-  if (ordered.length < 2) return null;
-
-  const values = ordered.map((snapshot) => snapshot.net_worth_cents);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const range = max - min || 1;
-  const innerHeight = SPARKLINE_HEIGHT - SPARKLINE_PAD_TOP - SPARKLINE_PAD_BOTTOM;
-  const stepX = SPARKLINE_WIDTH / (ordered.length - 1);
-
-  const points = ordered.map((snapshot, index) => {
-    const x = index * stepX;
-    const normalized = (snapshot.net_worth_cents - min) / range;
-    const y = SPARKLINE_PAD_TOP + (1 - normalized) * innerHeight;
-    return { x, y };
-  });
-
-  const linePath = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
-  const areaPath = `${linePath} L${SPARKLINE_WIDTH},${SPARKLINE_HEIGHT} L0,${SPARKLINE_HEIGHT} Z`;
-  const shortMonth = new Intl.DateTimeFormat('es-MX', { month: 'short' });
-
-  return {
-    linePath,
-    areaPath,
-    lastPoint: points[points.length - 1],
-    firstDate: shortMonth.format(parseDateValue(ordered[0].snapshot_date)),
-    lastDate: shortMonth.format(parseDateValue(ordered[ordered.length - 1].snapshot_date)),
-  };
 }
 
 interface DraftItem {
