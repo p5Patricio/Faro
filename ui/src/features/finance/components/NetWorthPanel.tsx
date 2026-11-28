@@ -389,7 +389,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
               <IconButton
                 onClick={() => removeItem(item.key)}
                 disabled={items.length <= 1}
-                className="h-9 w-auto rounded-lg border border-hairline bg-transparent px-2 text-ink-muted hover:border-hairline hover:bg-white/5 hover:text-ink-muted disabled:opacity-40"
+                className="h-9 w-auto rounded-lg border border-hairline bg-transparent px-2 text-ink-muted hover:border-hairline hover:bg-surface-2 hover:text-ink disabled:opacity-40"
                 aria-label="Quitar concepto"
                 tooltip="Quitar concepto de la lista"
                 side="top"
@@ -438,7 +438,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
           <button
             type="button"
             onClick={() => setItems((current) => [...current, newDraftItem(true)])}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink-secondary transition hover:bg-white/5"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink-secondary transition hover:bg-surface-2"
           >
             <IconPlus aria-hidden="true" size={16} stroke={1.75} /> Agregar activo
           </button>
@@ -452,7 +452,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
           <button
             type="button"
             onClick={() => setItems((current) => [...current, newDraftItem(false)])}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink-secondary transition hover:bg-white/5"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-hairline px-3 text-sm text-ink-secondary transition hover:bg-surface-2"
           >
             <IconPlus aria-hidden="true" size={16} stroke={1.75} /> Agregar pasivo
           </button>

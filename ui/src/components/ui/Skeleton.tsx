@@ -8,7 +8,7 @@ export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'animate-pulse rounded-md bg-slate-100/[0.06] motion-reduce:animate-none',
+        'animate-pulse rounded-md bg-hairline/40 motion-reduce:animate-none',
         className,
       )}
     />

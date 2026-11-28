@@ -54,7 +54,7 @@ export function Drawer({ open, onClose, title, children, returnFocusRef, classNa
       >
         <div className="flex items-center justify-between border-b border-hairline/60 px-4 py-3">
           {typeof title === 'string' ? (
-            <h2 className="text-sm font-medium text-slate-100">{title}</h2>
+            <h2 className="text-sm font-medium text-ink">{title}</h2>
           ) : (
             title
           )}
@@ -63,7 +63,7 @@ export function Drawer({ open, onClose, title, children, returnFocusRef, classNa
             aria-label="Cerrar"
             tooltip="Cerrar panel"
             side="left"
-            className="h-auto w-auto rounded border-0 bg-transparent p-1 text-slate-500 hover:border-0 hover:bg-transparent hover:text-slate-200 focus-visible:ring-cobalt/50"
+            className="h-auto w-auto rounded border-0 bg-transparent p-1 text-ink-muted hover:border-0 hover:bg-transparent hover:text-ink focus-visible:ring-cobalt/50"
             icon={<IconX aria-hidden="true" size={16} stroke={1.75} />}
           />
         </div>

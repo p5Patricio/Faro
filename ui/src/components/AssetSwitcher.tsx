@@ -76,27 +76,27 @@ export function AssetSwitcher({ assets, selectedTicker, onSelect, memory }: Asse
           ref={triggerRef}
           type="button"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-left transition hover:bg-white/5 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+          className="flex w-full items-center gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-left transition hover:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
           aria-haspopup="dialog"
           aria-expanded={open}
         >
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-center gap-2">
-              <span className="font-mono text-sm font-semibold text-slate-50">
+              <span className="font-mono text-sm font-semibold text-ink">
                 {selected?.ticker ?? 'Elige un activo'}
               </span>
               {selected?.asset_class ? (
-                <span className="rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-400">
+                <span className="rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-ink-secondary">
                   {classLabel(selected.asset_class)}
                 </span>
               ) : null}
             </span>
-            <span className="truncate text-xs text-slate-500">{selected?.name ?? `${assets.length} disponibles`}</span>
+            <span className="truncate text-xs text-ink-muted">{selected?.name ?? `${assets.length} disponibles`}</span>
           </span>
-          <kbd className="hidden shrink-0 items-center gap-1 rounded border border-hairline/70 bg-surface px-1.5 py-0.5 font-mono text-xs text-slate-500 sm:inline-flex">
+          <kbd className="hidden shrink-0 items-center gap-1 rounded border border-hairline/70 bg-surface px-1.5 py-0.5 font-mono text-xs text-ink-muted sm:inline-flex">
             <span className="text-sm leading-none">⌘</span>K
           </kbd>
-          <IconSelector aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-slate-500" />
+          <IconSelector aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-ink-muted" />
         </button>
       </WarmTooltip>
 
@@ -215,14 +215,14 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
         onKeyDown={onKeyDown}
       >
         <div className="flex items-center gap-2 border-b border-hairline/60 px-3">
-          <IconSearch aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-slate-500" />
+          <IconSearch aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-ink-muted" />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Buscar por ticker o nombre…"
-            className="h-11 w-full bg-transparent text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none"
+            className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
             aria-label="Buscar activo"
             role="combobox"
             aria-expanded="true"
@@ -235,20 +235,20 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
             aria-label="Cerrar"
             tooltip="Cerrar buscador"
             side="bottom"
-            className="h-auto w-auto rounded border-0 bg-transparent p-1 text-slate-500 hover:border-0 hover:bg-transparent hover:text-slate-200 focus-visible:ring-cobalt/50"
+            className="h-auto w-auto rounded border-0 bg-transparent p-1 text-ink-muted hover:border-0 hover:bg-transparent hover:text-ink focus-visible:ring-cobalt/50"
             icon={<IconX aria-hidden="true" size={16} stroke={1.75} />}
           />
         </div>
 
         <div id="asset-palette-list" ref={listRef} role="listbox" className="min-h-0 flex-1 overflow-y-auto py-1">
           {flat.length === 0 ? (
-            <p className="px-4 py-8 text-center text-sm text-slate-500">
+            <p className="px-4 py-8 text-center text-sm text-ink-muted">
               Nada coincide con “{query}”.
             </p>
           ) : (
             groups.map((group) => (
               <div key={group.label} className="py-1">
-                <p className="px-3 py-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+                <p className="px-3 py-1 text-xs font-medium uppercase tracking-wide text-ink-muted">
                   {group.label}
                 </p>
                 {group.items.map((asset) => {
@@ -267,17 +267,17 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
                       onClick={() => onPick(asset.ticker)}
                       className={cn(
                         'mx-1 flex cursor-pointer items-center gap-3 rounded-md px-2.5 py-2',
-                        active ? 'bg-cobalt/15' : 'hover:bg-white/[0.04]',
+                        active ? 'bg-cobalt/15' : 'hover:bg-surface-2/70',
                       )}
                     >
-                      <span className="font-mono text-sm font-semibold text-slate-100">{asset.ticker}</span>
-                      <span className="min-w-0 flex-1 truncate text-xs text-slate-400">
+                      <span className="font-mono text-sm font-semibold text-ink">{asset.ticker}</span>
+                      <span className="min-w-0 flex-1 truncate text-xs text-ink-secondary">
                         {asset.name ?? 'Sin nombre'}
                       </span>
                       {isSelected ? (
                         <IconCheck aria-hidden="true" size={14} stroke={1.75} className="shrink-0 text-beam" />
                       ) : null}
-                      <span className="shrink-0 rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-500">
+                      <span className="shrink-0 rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-ink-muted">
                         {classLabel(asset.asset_class)}
                       </span>
                       <IconButton
@@ -289,7 +289,7 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
                         tooltip={isPinned ? `Quitar ${asset.ticker} de fijados` : `Fijar ${asset.ticker} arriba`}
                         side="left"
                         aria-pressed={isPinned}
-                        className="h-auto w-auto shrink-0 rounded border-0 bg-transparent p-1 text-slate-600 hover:border-0 hover:bg-transparent hover:text-beam focus-visible:ring-cobalt/50"
+                        className="h-auto w-auto shrink-0 rounded border-0 bg-transparent p-1 text-ink-muted hover:border-0 hover:bg-transparent hover:text-beam focus-visible:ring-cobalt/50"
                         icon={
                           <IconStar
                             aria-hidden="true"
@@ -307,7 +307,7 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
           )}
         </div>
 
-        <div className="flex items-center gap-4 border-t border-hairline/60 px-3 py-2 text-xs text-slate-500">
+        <div className="flex items-center gap-4 border-t border-hairline/60 px-3 py-2 text-xs text-ink-muted">
           <span className="flex items-center gap-1">
             <kbd className="rounded border border-hairline/70 px-1">↑</kbd>
             <kbd className="rounded border border-hairline/70 px-1">↓</kbd>
@@ -381,7 +381,7 @@ export function Watchlist({ assets, selectedTicker, onSelect, memory }: Watchlis
                 'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-cobalt/50',
                 active
                   ? 'border-beam/50 bg-beam/10 text-beam'
-                  : 'border-hairline/70 bg-inset text-slate-300 hover:bg-white/5',
+                  : 'border-hairline/70 bg-inset text-ink-secondary hover:bg-surface-2',
               )}
             >
               {pinned ? <IconStar aria-hidden="true" size={12} stroke={1.75} className="fill-current" /> : null}

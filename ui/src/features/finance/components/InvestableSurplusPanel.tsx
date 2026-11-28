@@ -281,16 +281,16 @@ function InsightCard({
     <div
       className={cn(
         'relative overflow-hidden rounded-2xl border px-7 py-6',
-        'border-[#4a380f] bg-[linear-gradient(155deg,#3a2c10,#1c1408_70%)]',
-        "after:pointer-events-none after:absolute after:[inset:-40%_-10%_auto_auto] after:h-[260px] after:w-[260px] after:rounded-full after:bg-[radial-gradient(circle,rgba(242,179,58,0.20),transparent_70%)] after:content-['']",
+        'border-beam/30 bg-[linear-gradient(155deg,color-mix(in_srgb,var(--color-beam)_16%,var(--color-surface)),var(--color-surface)_75%)]',
+        "after:pointer-events-none after:absolute after:[inset:-40%_-10%_auto_auto] after:h-[260px] after:w-[260px] after:rounded-full after:bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-beam)_20%,transparent),transparent_70%)] after:content-['']",
       )}
     >
       <p className="relative text-[11px] font-semibold uppercase tracking-wider text-beam">Excedente invertible</p>
       <p className="font-display relative mt-2.5 max-w-[34ch] text-[26px] leading-[1.28] text-cream">{sentence}</p>
       {followUp ? (
-        <p className="relative mt-3 max-w-[46ch] text-[13px] leading-relaxed text-[#d8c497]">{followUp}</p>
+        <p className="relative mt-3 max-w-[46ch] text-[13px] leading-relaxed text-ink-secondary">{followUp}</p>
       ) : null}
-      {basis ? <p className="relative mt-2 max-w-[46ch] text-xs leading-relaxed text-[#b9a679]">{basis}</p> : null}
+      {basis ? <p className="relative mt-2 max-w-[46ch] text-xs leading-relaxed text-ink-muted">{basis}</p> : null}
     </div>
   );
 }
