@@ -187,6 +187,11 @@ from api.routers.dashboard import router as dashboard_router  # noqa: E402
 
 app.include_router(dashboard_router, prefix="/api")
 
+# Same deferred-import reasoning; exposes /api/ai/status.
+from api.routers.ai import router as ai_router  # noqa: E402
+
+app.include_router(ai_router, prefix="/api/ai")
+
 
 @app.get("/")
 def read_root():

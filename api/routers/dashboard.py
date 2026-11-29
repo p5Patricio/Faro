@@ -44,11 +44,13 @@ class ScheduledJobSpec:
     key: str
     label: str
     schedule_text: str
-    kind: Literal["daily", "weekly", "interval_minutes"]
+    kind: Literal["daily", "weekly", "interval_minutes", "hourly_window"]
     hour: int | None = None
     minute: int | None = None
     weekday: int | None = None  # Python convention: Monday=0 .. Sunday=6
     interval_minutes: int | None = None
+    start_hour: int | None = None
+    end_hour: int | None = None
 
 
 # Single source of truth for `GET /api/system/jobs`. Mirrors the systemd timers
@@ -56,12 +58,14 @@ class ScheduledJobSpec:
 #   - daily_cycle           -> max(predictions.created_at)
 #   - weekly_retrain        -> max(model_runs.created_at)
 #   - fundamental_ingestion -> max(coalesce(finished_at, started_at)) on ingestion_runs (source='sec_edgar')
+#   - news_ingestion        -> max(news_headlines.ingested_at)
 #   - telegram_bot_sync     -> max(coalesce(finished_at, started_at)) on finance_sync_batches (source='telegram')
 #   - daily_backup          -> None (ops/backup_db.py writes only to local disk, not Postgres)
 SCHEDULED_JOBS: tuple[ScheduledJobSpec, ...] = (
     ScheduledJobSpec("daily_cycle", "Ciclo diario", "Todos los días a las 06:20", "daily", hour=6, minute=20),
     ScheduledJobSpec("weekly_retrain", "Reentrenamiento semanal", "Domingos a las 06:40", "weekly", weekday=6, hour=6, minute=40),
     ScheduledJobSpec("fundamental_ingestion", "Ingesta de fundamentales", "Lunes a las 05:40", "weekly", weekday=0, hour=5, minute=40),
+    ScheduledJobSpec("news_ingestion", "Ingesta de noticias", "Cada hora de 06:05 a 23:05", "hourly_window", start_hour=6, end_hour=23, minute=5),
     ScheduledJobSpec("telegram_bot_sync", "Sincronización del bot", "Cada 15 minutos", "interval_minutes", interval_minutes=15),
     ScheduledJobSpec("daily_backup", "Respaldo diario", "Todos los días a las 21:00", "daily", hour=21, minute=0),
 )
@@ -144,6 +148,21 @@ def compute_next_run_at(job: ScheduledJobSpec, now: datetime) -> datetime:
         assert job.interval_minutes is not None and job.interval_minutes > 0
         floored = (local_now.minute // job.interval_minutes) * job.interval_minutes
         return local_now.replace(minute=floored, second=0, microsecond=0) + timedelta(minutes=job.interval_minutes)
+
+    if job.kind == "hourly_window":
+        assert (
+            job.start_hour is not None
+            and job.end_hour is not None
+            and job.minute is not None
+            and 0 <= job.start_hour <= job.end_hour <= 23
+        )
+        d = local_now.date()
+        for hour in range(job.start_hour, job.end_hour + 1):
+            candidate = datetime(d.year, d.month, d.day, hour, job.minute, tzinfo=MEXICO_TZ)
+            if candidate > local_now:
+                return candidate
+        tomorrow = d + timedelta(days=1)
+        return datetime(tomorrow.year, tomorrow.month, tomorrow.day, job.start_hour, job.minute, tzinfo=MEXICO_TZ)
 
     raise ValueError(f"Unsupported schedule kind: {job.kind}")
 

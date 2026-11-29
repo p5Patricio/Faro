@@ -96,7 +96,8 @@ advice. It prepares records and worksheets for the user's accountant.
 (peer auth over `/var/run/postgresql`, no password in the DSN), Python in `.venv/`, and the always-on
 servers plus every scheduled job are systemd **user** units in `ops/linux/systemd/`
 (`ops/linux/install_systemd.sh` installs them; `--status`, `--remove`). Timers use `Persistent=true`
-(catch-up after downtime). `ops/linux/wsl-keepalive.vbs` in the Windows Startup folder boots WSL at logon.
+(catch-up after downtime); `faro-news.timer` ingests company headlines hourly from 06:05 to 23:05
+via `ops/ingest_news.py` (sentiment scoring stays in the weekly job). `ops/linux/wsl-keepalive.vbs` in the Windows Startup folder boots WSL at logon.
 The Windows tasks below are disabled and kept only for reference. Backups are encrypted with gpg
 (AES-256) when `FARO_BACKUP_PASSPHRASE` is set, and land in `FARO_BACKUP_DIR` (`/mnt/c/Respaldos/Faro`,
 mirrored to the user's Google Drive).
