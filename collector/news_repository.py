@@ -199,10 +199,13 @@ class NewsRepository:
     def get_unscored_headline_ids(self, asset_id: str) -> pd.DataFrame:
         """`id`/`headline` pairs still awaiting a sentiment score for one
         asset -- what `brain/materialize_sentiment.py`'s scoring step reads
-        before calling `brain.sentiment_factors.score_headlines`."""
+        before calling `brain.sentiment_factors.score_headlines`. Only selects
+        rows where BOTH `sentiment_score` and `sentiment_label` are NULL so
+        existing Gemini or FinBERT scores are never overwritten."""
         query = (
             "SELECT id, headline FROM news_headlines "
-            "WHERE asset_id = %s AND sentiment_score IS NULL ORDER BY published_at ASC"
+            "WHERE asset_id = %s AND sentiment_score IS NULL AND sentiment_label IS NULL "
+            "ORDER BY published_at ASC"
         )
         with self._cursor() as cur:
             cur.execute(query, (asset_id,))
@@ -211,18 +214,53 @@ class NewsRepository:
             return pd.DataFrame(columns=["id", "headline"])
         return pd.DataFrame(rows, columns=["id", "headline"])
 
+    def get_unscored_headlines(self, *, limit: int = 1500) -> list[dict[str, Any]]:
+        """Return newest-first unscored headlines across all assets ``(id, ticker, headline)``.
+
+        Selects rows where both ``sentiment_label`` and ``sentiment_score`` are
+        NULL so hourly Gemini scoring never overwrites FinBERT scores and vice
+        versa.
+        """
+        if limit <= 0:
+            return []
+        query = (
+            "SELECT nh.id, a.ticker, nh.headline, nh.published_at "
+            "FROM news_headlines nh "
+            "JOIN assets a ON a.id = nh.asset_id "
+            "WHERE nh.sentiment_label IS NULL AND nh.sentiment_score IS NULL "
+            "ORDER BY nh.published_at DESC, nh.id DESC "
+            "LIMIT %s"
+        )
+        with self._cursor() as cur:
+            cur.execute(query, (limit,))
+            rows = cur.fetchall()
+        return [
+            {
+                "id": int(row["id"]),
+                "ticker": row["ticker"],
+                "headline": row["headline"],
+                "published_at": row["published_at"],
+            }
+            for row in rows
+        ]
+
     def update_sentiment_scores(self, scored: list[dict[str, Any]]) -> int:
         """Write a computed `sentiment_score`/`sentiment_label` back onto
         already-stored headline rows, addressed by `id` (each dict:
         `{"id": ..., "sentiment_score": ..., "sentiment_label": ...}`).
-        A plain batched UPDATE, not an upsert -- these rows already exist
-        (created by `upsert_news_headlines`); this only ever fills in the
-        two columns that ingestion deliberately leaves NULL."""
+        Enforces fill-only-NULL semantics at the SQL level
+        (`sentiment_score IS NULL AND sentiment_label IS NULL`) so neither
+        FinBERT nor Gemini can overwrite an existing score."""
         if not scored:
             return 0
 
-        query = "UPDATE news_headlines SET sentiment_score = %s, sentiment_label = %s WHERE id = %s"
+        query = (
+            "UPDATE news_headlines "
+            "SET sentiment_score = %s, sentiment_label = %s "
+            "WHERE id = %s AND sentiment_score IS NULL AND sentiment_label IS NULL"
+        )
         params = [(row["sentiment_score"], row["sentiment_label"], row["id"]) for row in scored]
         with self._cursor() as cur:
             cur.executemany(query, params)
-        return len(scored)
+            affected = cur.rowcount
+        return int(affected) if affected is not None and affected >= 0 else len(scored)
