@@ -1,8 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 
 export type Theme = 'light' | 'dark';
 
+export interface ThemeTransitionOrigin {
+  x: number;
+  y: number;
+}
+
+export type ThemeTransitionSource = ThemeTransitionOrigin | HTMLElement | null | undefined;
+
+interface ViewTransitionLike {
+  ready?: Promise<unknown>;
+  finished?: Promise<unknown>;
+}
+
+type StartViewTransitionFn = (updateCallback: () => void | Promise<void>) => ViewTransitionLike;
+
 export const THEME_STORAGE_KEY = 'faro:theme';
+export const THEME_TRANSITION_DURATION_MS = 550;
 
 const listeners = new Set<(theme: Theme) => void>();
 
@@ -43,8 +59,123 @@ export function applyTheme(theme: Theme): void {
   document.documentElement.style.colorScheme = theme;
 }
 
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Reactively subscribes to `(prefers-reduced-motion: reduce)`. */
+export function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(prefersReducedMotion);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined;
+    }
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = () => setReduced(media.matches);
+    onChange();
+    if (typeof media.addEventListener === 'function') {
+      media.addEventListener('change', onChange);
+      return () => media.removeEventListener('change', onChange);
+    }
+    return undefined;
+  }, []);
+
+  return reduced;
+}
+
 function notifyTheme(theme: Theme): void {
   listeners.forEach((listener) => listener(theme));
+}
+
+function resolveOriginCoords(origin?: ThemeTransitionSource): ThemeTransitionOrigin {
+  if (origin && typeof HTMLElement !== 'undefined' && origin instanceof HTMLElement) {
+    const rect = origin.getBoundingClientRect();
+    if (rect.width > 0 || rect.height > 0) {
+      return {
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      };
+    }
+  }
+  if (origin && typeof origin === 'object' && 'x' in origin && 'y' in origin) {
+    return { x: origin.x, y: origin.y };
+  }
+  if (typeof window !== 'undefined') {
+    return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+  }
+  return { x: 0, y: 0 };
+}
+
+function commitThemeImmediate(next: Theme): void {
+  applyTheme(next);
+  writeStoredTheme(next);
+  notifyTheme(next);
+}
+
+/**
+ * Applies and persists `next`, expanding a circular View Transition reveal from
+ * `origin` when the browser supports `document.startViewTransition` and reduced
+ * motion is not requested. Falls back to an instant switch otherwise.
+ */
+export function transitionTheme(next: Theme, origin?: ThemeTransitionSource): void {
+  if (typeof document === 'undefined') {
+    commitThemeImmediate(next);
+    return;
+  }
+
+  const startViewTransition = (
+    document as Document & { startViewTransition?: StartViewTransitionFn }
+  ).startViewTransition;
+
+  const currentAttr = document.documentElement.dataset.theme;
+  if (
+    typeof startViewTransition !== 'function' ||
+    prefersReducedMotion() ||
+    currentAttr === next
+  ) {
+    commitThemeImmediate(next);
+    return;
+  }
+
+  const { x, y } = resolveOriginCoords(origin);
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 0;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 0;
+  const endRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
+
+  const transition = startViewTransition.call(document, () => {
+    applyTheme(next);
+    writeStoredTheme(next);
+    flushSync(() => {
+      notifyTheme(next);
+    });
+  });
+
+  if (transition?.ready && typeof transition.ready.then === 'function') {
+    transition.ready
+      .then(() => {
+        if (typeof document.documentElement.animate !== 'function') return;
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: THEME_TRANSITION_DURATION_MS,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        );
+      })
+      .catch(() => {
+        /* transition aborted or skipped */
+      });
+  }
 }
 
 export function useTheme() {
@@ -61,16 +192,17 @@ export function useTheme() {
     };
   }, []);
 
-  const setTheme = useCallback((next: Theme) => {
-    applyTheme(next);
-    writeStoredTheme(next);
-    notifyTheme(next);
+  const setTheme = useCallback((next: Theme, origin?: ThemeTransitionSource) => {
+    transitionTheme(next, origin);
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    const next: Theme = theme === 'dark' ? 'light' : 'dark';
-    setTheme(next);
-  }, [theme, setTheme]);
+  const toggleTheme = useCallback(
+    (origin?: ThemeTransitionSource) => {
+      const next: Theme = theme === 'dark' ? 'light' : 'dark';
+      setTheme(next, origin);
+    },
+    [theme, setTheme],
+  );
 
   return { theme, setTheme, toggleTheme };
 }
