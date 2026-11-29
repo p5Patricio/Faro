@@ -15,7 +15,7 @@ REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$REPO/ops/linux/systemd"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 SERVICES=(faro-api.service faro-ui.service)
-TIMERS=(faro-daily-cycle.timer faro-weekly-retrain.timer faro-fundamentals.timer faro-finance-bot.timer faro-backup.timer)
+TIMERS=(faro-daily-cycle.timer faro-weekly-retrain.timer faro-fundamentals.timer faro-news.timer faro-finance-bot.timer faro-backup.timer)
 
 case "${1:-}" in
   --status)

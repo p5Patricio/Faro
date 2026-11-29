@@ -1,0 +1,10 @@
+[Unit]
+Description=Faro hourly news ingestion
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python -m ops.ingest_news
+StandardOutput=append:@REPO@/logs/faro-news.log
+StandardError=append:@REPO@/logs/faro-news.log

@@ -33,6 +33,16 @@ agents (Gemini 4 Neon for design/logic, Gemini 4 Hydrogen for mechanical sweeps)
   pequeño la función o qué es: https://www.reactbits.dev/micro/warm-tooltip"
 - S9 Charts: "un punto muy importante en el que si quiero poner mucha atención es en el tema de las
   gráficas ... usaremos esta la herramienta de esta pagina: https://rosencharts.com/"
+- S10 Full width: "los elementos y componentes de la página están distribuidos Solo en el centro de la
+  página. Y no estamos aprovechando todo el espacio ... hay que optimizar el espacio, utilizarlo al máximo
+  para mostrar la información relevante en todas las secciones de la página."
+- S11 Magic Bento on the home dashboard: "https://www.reactbits.dev/components/magic-bento?demo=basic&clickEffect=false&spotlightRadius=120&enableSpotlight=false&preset=quiet"
+- S12 Background: "https://www.reactbits.dev/c/backgrounds/sliced-waves?speed=0.1&color1=ffffff Lo único
+  que tenemos que ajustar son los colores entre el tema claro y el tema obscuro."
+- S13 Theme transition: "que el cambio entre tema claro y obscuro no sea instantáneo como un flash, sino
+  que el cambio inicia desde el switch del tema y se vaya expandiendo hacia el resto de la página."
+- S14 (derived from S1 "noticias que están sucediendo en tiempo real"): news are ingested only weekly
+  today; add a frequent news ingestion job (assumption: hourly) and list it in /api/system/jobs.
 - Constraints (AGENTS.md): UI copy in neutral Mexican Spanish ("tú", no voseo); code in English; money
   never as float; no personal data in the public repo; every new library checked with `npm run build`
   (Vite 8 Rolldown CJS interop).
@@ -48,6 +58,9 @@ agents (Gemini 4 Neon for design/logic, Gemini 4 Hydrogen for mechanical sweeps)
 | T5 Telegram page with svgl logo | S6 | delegated (Neon) | done | 3faa6fe (5-telegram) + fbb0c3f (3-endpoints) |
 | T6 Charts migration to Rosen Charts in detail pages | S9 | delegated (Neon A + Hydrogen B, parallel) | done | 8e3cf5a (claude/ui-redesign-6-charts) |
 | T7 Light-theme sweep of hard-coded colors (~320 classes, canvas colors) | S3 | delegated (Hydrogen) | done | 9752cc1 (claude/ui-redesign-7-light-theme) |
+| T8 Full-width layout of every page except home (grids adapt to wide screens) | S10 | delegated (Hydrogen) | pending | |
+| T9 Shell full width + SlicedWaves background + circular theme transition + home Magic Bento | S10-S13 | delegated (Neon) | pending | |
+| T10 Hourly news ingestion job (systemd timer) + jobs list | S14 | delegated (Neon) | pending | |
 
 ## Log
 
@@ -105,3 +118,17 @@ agents (Gemini 4 Neon for design/logic, Gemini 4 Hydrogen for mechanical sweeps)
   curve, Patrimonio/Categorías charts, buy/sell markers, real wheel zoom. Follow-ups: heatmap sector headers
   not visible, menu button tooltip, blank space in some home cards, faint "ACCIONES" chip. Push/PRs pending
   user approval (auto-mode denied push).
+- L7 (2026-11-28, user, verbatim): "Vale, el diseño está muchísimo mejor ahora. Ya también guardé la apiquí
+  de FinnHub pero necesito que me des los pasos para obtener el Banxico Token. Adicionalmente veo un punto en
+  el diseño, que no me termina de comprenser. Y es que los elementos y componentes de la página están
+  distribuidos Solo en el centro de la página. Y no estamos aprovechando todo el espacio que tengo como te
+  paso en esta captura. Si te das cuenta los laterales están completamente vacíos, no hay nada ahí, entonces
+  hay que optimizar el espacio, utilizarlo al máximo para mostrar la información relevante en todas las
+  secciones de la página. / Adicionalmente al dashboard principal quiero agregarle este componente.
+  https://www.reactbits.dev/components/magic-bento?demo=basic&clickEffect=false&spotlightRadius=120&enableSpotlight=false&preset=quiet
+  / Y también quiero agregar este fondo: https://www.reactbits.dev/c/backgrounds/sliced-waves?speed=0.1&color1=ffffff
+  Lo único que tenemos que ajustar son los colores entre el tema claro y el tema obscuro. De hecho, también
+  quisiera que el cambio entre tema claro y obscuro no sea instantáneo como un flash, sino que el cambio
+  inicia desde el switch del tema y se vaya expandiendo hacia el resto de la página. / Puedes utilizar de
+  nuevo agentes de antigravity."
+  Cause of S10: ui/src/app/AppShell.tsx wraps header and main in `max-w-6xl`.
