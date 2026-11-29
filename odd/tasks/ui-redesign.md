@@ -58,9 +58,9 @@ agents (Gemini 4 Neon for design/logic, Gemini 4 Hydrogen for mechanical sweeps)
 | T5 Telegram page with svgl logo | S6 | delegated (Neon) | done | 3faa6fe (5-telegram) + fbb0c3f (3-endpoints) |
 | T6 Charts migration to Rosen Charts in detail pages | S9 | delegated (Neon A + Hydrogen B, parallel) | done | 8e3cf5a (claude/ui-redesign-6-charts) |
 | T7 Light-theme sweep of hard-coded colors (~320 classes, canvas colors) | S3 | delegated (Hydrogen) | done | 9752cc1 (claude/ui-redesign-7-light-theme) |
-| T8 Full-width layout of every page except home (grids adapt to wide screens) | S10 | delegated (Hydrogen) | pending | |
-| T9 Shell full width + SlicedWaves background + circular theme transition + home Magic Bento | S10-S13 | delegated (Neon) | pending | |
-| T10 Hourly news ingestion job (systemd timer) + jobs list | S14 | delegated (Neon) | pending | |
+| T8 Full-width layout of every page except home (grids adapt to wide screens) | S10 | delegated (Hydrogen) | done (PR #40) | 4b8c94e (claude/ui-redesign-8-full-width) |
+| T9 Shell full width + SlicedWaves background + circular theme transition + home Magic Bento | S10-S13 | delegated (Neon) | done (PR #39) | fcf8af6 (claude/ui-redesign-9-home-effects) |
+| T10 Hourly news ingestion job (systemd timer) + jobs list | S14 | delegated (Neon) | done (PR #41) | d1be210 (claude/ui-redesign-10-news-job) |
 
 ## Log
 
@@ -132,3 +132,4 @@ agents (Gemini 4 Neon for design/logic, Gemini 4 Hydrogen for mechanical sweeps)
   inicia desde el switch del tema y se vaya expandiendo hacia el resto de la página. / Puedes utilizar de
   nuevo agentes de antigravity."
   Cause of S10: ui/src/app/AppShell.tsx wraps header and main in `max-w-6xl`.
+- L8 (2026-11-29) T8-T10 and polish completed and merged in PRs #39-#42: PR #39 (T9, Magic Bento, Sliced Waves background, circular theme transition), PR #40 (T8, full-width detail pages), PR #41 (T10, hourly news ingestion systemd timer + dashboard job listing), and PR #42 (polish home masonry, heatmap sectors, menu tooltip and contrast). Full UI suite: lint clean, 167 tests passed, build clean.
