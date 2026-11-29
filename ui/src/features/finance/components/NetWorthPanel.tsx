@@ -44,72 +44,74 @@ export function NetWorthPanel({ snapshots, loading, error, onSaved }: NetWorthPa
       ) : loading && snapshots.length === 0 ? (
         <SkeletonLines rows={4} />
       ) : (
-        <div className="space-y-5">
-          {snapshots.length === 0 ? (
-            <EmptyState
-              icon={<IconBuildingBank aria-hidden="true" size={24} stroke={1.75} />}
-              title="Todavía no registraste tu patrimonio"
-              hint="Carga tu primer corte de activos y pasivos con el formulario de abajo."
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.3fr_1fr]">
-              <div className="rounded-2xl border border-hairline bg-surface p-5">
-                <h3 className="text-[13px] font-semibold tracking-wide text-ink-secondary">
-                  Tendencia · últimos {snapshots.length} {snapshots.length === 1 ? 'corte' : 'cortes'}
-                </h3>
-                {/* Snapshot totals are sums of BASE amounts, whatever currencies the items are in. */}
-                <div className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
-                  <div>
-                    <p className="text-xs text-ink-muted">Patrimonio neto</p>
-                    <p className="font-display mt-1 text-[28px] leading-none tabular-nums text-ink">
-                      {formatCents(latest.net_worth_cents, BASE_CURRENCY)}
-                    </p>
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start">
+          <div>
+            {snapshots.length === 0 ? (
+              <EmptyState
+                icon={<IconBuildingBank aria-hidden="true" size={24} stroke={1.75} />}
+                title="Todavía no registraste tu patrimonio"
+                hint="Carga tu primer corte de activos y pasivos con el formulario de abajo."
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.3fr_1fr] xl:grid-cols-1 2xl:grid-cols-[1.2fr_1fr]">
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                  <h3 className="text-[13px] font-semibold tracking-wide text-ink-secondary">
+                    Tendencia · últimos {snapshots.length} {snapshots.length === 1 ? 'corte' : 'cortes'}
+                  </h3>
+                  {/* Snapshot totals are sums of BASE amounts, whatever currencies the items are in. */}
+                  <div className="mt-3 flex flex-wrap gap-x-8 gap-y-3">
+                    <div>
+                      <p className="text-xs text-ink-muted">Patrimonio neto</p>
+                      <p className="font-display mt-1 text-[28px] leading-none tabular-nums text-ink">
+                        {formatCents(latest.net_worth_cents, BASE_CURRENCY)}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-ink-muted">Activos líquidos</p>
+                      <p className="font-display mt-1 text-[28px] leading-none tabular-nums text-ink">
+                        {liquidityUnclassified || latest.liquid_assets_cents == null
+                          ? 'Sin clasificar'
+                          : formatCents(latest.liquid_assets_cents, BASE_CURRENCY)}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-xs text-ink-muted">Activos líquidos</p>
-                    <p className="font-display mt-1 text-[28px] leading-none tabular-nums text-ink">
-                      {liquidityUnclassified || latest.liquid_assets_cents == null
-                        ? 'Sin clasificar'
-                        : formatCents(latest.liquid_assets_cents, BASE_CURRENCY)}
+                  {liquidityUnclassified ? (
+                    <p className="mt-3 flex items-start gap-2 text-[13px] text-ink-secondary">
+                      <IconInfoCircle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0" />
+                      <span className="max-w-[70ch]">{liquidityNotice(latest)}</span>
                     </p>
+                  ) : null}
+                  {delta != null && previous ? (
+                    <p
+                      className={cn(
+                        'mt-1 text-[13px] font-medium',
+                        delta >= 0 ? 'text-status-good' : 'text-status-critical',
+                      )}
+                    >
+                      {delta >= 0 ? '↑' : '↓'} {formatCents(Math.abs(delta), BASE_CURRENCY)} vs.{' '}
+                      {formatMonthName(previous.snapshot_date)}
+                    </p>
+                  ) : null}
+                  <div className="mt-4">
+                    <NetWorthSparkline snapshots={snapshots} />
                   </div>
                 </div>
-                {liquidityUnclassified ? (
-                  <p className="mt-3 flex items-start gap-2 text-[13px] text-ink-secondary">
-                    <IconInfoCircle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0" />
-                    <span>{liquidityNotice(latest)}</span>
-                  </p>
-                ) : null}
-                {delta != null && previous ? (
-                  <p
-                    className={cn(
-                      'mt-1 text-[13px] font-medium',
-                      delta >= 0 ? 'text-status-good' : 'text-status-critical',
-                    )}
-                  >
-                    {delta >= 0 ? '↑' : '↓'} {formatCents(Math.abs(delta), BASE_CURRENCY)} vs.{' '}
-                    {formatMonthName(previous.snapshot_date)}
-                  </p>
-                ) : null}
-                <div className="mt-4">
-                  <NetWorthSparkline snapshots={snapshots} />
+
+                <div className="rounded-2xl border border-hairline bg-surface p-5">
+                  <h3 className="text-[13px] font-semibold tracking-wide text-ink-secondary">
+                    Corte del {formatShortDate(latest.snapshot_date)}
+                  </h3>
+                  <div className="mt-3 flex flex-col">
+                    {latest.items.map((item, index) => (
+                      <NetWorthItemRow key={`${item.label}-${index}`} item={item} />
+                    ))}
+                  </div>
                 </div>
               </div>
+            )}
+          </div>
 
-              <div className="rounded-2xl border border-hairline bg-surface p-5">
-                <h3 className="text-[13px] font-semibold tracking-wide text-ink-secondary">
-                  Corte del {formatShortDate(latest.snapshot_date)}
-                </h3>
-                <div className="mt-3 flex flex-col">
-                  {latest.items.map((item, index) => (
-                    <NetWorthItemRow key={`${item.label}-${index}`} item={item} />
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="border-t border-hairline/60 pt-4">
+          <div className="border-t border-hairline/60 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
             <NetWorthForm onSaved={onSaved} />
           </div>
         </div>
@@ -303,7 +305,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
       <div className="space-y-2">
         {items.map((item) => (
           <div key={item.key} className="space-y-2 rounded-lg border border-hairline p-2">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_auto_auto_auto_auto]">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_auto_auto_auto_auto] xl:grid-cols-3">
               <select
                 value={item.is_asset ? 'asset' : 'liability'}
                 onChange={(event) => updateItem(item.key, { is_asset: event.target.value === 'asset' })}
@@ -317,7 +319,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
                 placeholder="Concepto (ej. Cuenta de ahorro)"
                 value={item.label}
                 onChange={(event) => updateItem(item.key, { label: event.target.value })}
-                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40"
+                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 xl:col-span-2"
               />
               <input
                 type="text"
@@ -329,7 +331,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
                     ...(item.liquid_touched ? {} : { is_liquid: defaultIsLiquid(event.target.value) }),
                   })
                 }
-                className="h-9 w-28 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40"
+                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 sm:w-28 xl:w-full"
               />
               <input
                 type="number"
@@ -337,29 +339,31 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
                 placeholder="Monto"
                 value={item.amount}
                 onChange={(event) => updateItem(item.key, { amount: event.target.value })}
-                className="h-9 w-28 rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40"
+                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40 sm:w-28 xl:w-full"
               />
-              <select
-                aria-label="Moneda"
-                value={item.currency}
-                onChange={(event) => updateItem(item.key, { currency: event.target.value })}
-                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40"
-              >
-                {SELECTABLE_CURRENCIES.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-              <IconButton
-                onClick={() => removeItem(item.key)}
-                disabled={items.length <= 1}
-                className="h-9 w-auto rounded-lg border border-hairline bg-transparent px-2 text-ink-muted hover:border-hairline hover:bg-surface-2 hover:text-ink disabled:opacity-40"
-                aria-label="Quitar concepto"
-                tooltip="Quitar concepto de la lista"
-                side="top"
-                icon={<IconTrash aria-hidden="true" size={16} stroke={1.75} />}
-              />
+              <div className="flex items-center gap-2">
+                <select
+                  aria-label="Moneda"
+                  value={item.currency}
+                  onChange={(event) => updateItem(item.key, { currency: event.target.value })}
+                  className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40"
+                >
+                  {SELECTABLE_CURRENCIES.map((code) => (
+                    <option key={code} value={code}>
+                      {code}
+                    </option>
+                  ))}
+                </select>
+                <IconButton
+                  onClick={() => removeItem(item.key)}
+                  disabled={items.length <= 1}
+                  className="h-9 w-auto rounded-lg border border-hairline bg-transparent px-2 text-ink-muted hover:border-hairline hover:bg-surface-2 hover:text-ink disabled:opacity-40"
+                  aria-label="Quitar concepto"
+                  tooltip="Quitar concepto de la lista"
+                  side="top"
+                  icon={<IconTrash aria-hidden="true" size={16} stroke={1.75} />}
+                />
+              </div>
             </div>
             {item.is_asset ? (
               <label className="flex items-start gap-2 text-xs text-ink-muted">

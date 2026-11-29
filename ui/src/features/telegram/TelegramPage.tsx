@@ -273,7 +273,7 @@ export function TelegramPage() {
 
           <div className="min-w-0">
             <p className="font-semibold text-ink">El bot de Telegram no está configurado</p>
-            <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+            <p className="mt-1 max-w-[70ch] text-xs leading-relaxed text-ink-secondary">
               Define <code className="rounded bg-inset px-1.5 py-0.5 font-mono text-ink">TELEGRAM_BOT_TOKEN</code>{' '}
               (y <code className="rounded bg-inset px-1.5 py-0.5 font-mono text-ink">TELEGRAM_CHAT_ID</code>)
               en tu archivo <code className="rounded bg-inset px-1.5 py-0.5 font-mono text-ink">.env</code>{' '}
@@ -325,6 +325,7 @@ export function TelegramPage() {
         </div>
       ) : null}
 
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
       {/* (a) Estado */}
       <section
         aria-labelledby="telegram-status-heading"
@@ -342,7 +343,7 @@ export function TelegramPage() {
         </div>
 
         {statusLoading && !status ? (
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
             {[0, 1, 2, 3].map((slot) => (
               <div
                 key={slot}
@@ -351,7 +352,7 @@ export function TelegramPage() {
             ))}
           </div>
         ) : status ? (
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
             <div className="rounded-lg border border-hairline/60 bg-surface-2/60 p-4">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-ink-muted">Configuración</span>
@@ -696,7 +697,9 @@ export function TelegramPage() {
           </ul>
         )}
       </section>
+      </div>
 
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:items-start">
       {/* (c) Notificaciones recientes */}
       <section
         aria-labelledby="telegram-recent-heading"
@@ -814,6 +817,7 @@ export function TelegramPage() {
 
       {/* (d) Cómo usar el bot */}
       <TelegramHelpCard />
+      </div>
     </div>
   );
 }

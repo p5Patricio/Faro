@@ -141,9 +141,9 @@ function LoadingState() {
   return (
     <div className="space-y-3" role="status" aria-live="polite">
       <span className="sr-only">Cargando datos macroeconómicos…</span>
-      <SkeletonLines rows={2} className="max-w-xs" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, index) => (
+      <SkeletonLines rows={2} className="w-48" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" aria-hidden="true">
+        {Array.from({ length: 5 }, (_, index) => (
           <div key={index} className="h-32 rounded-lg border border-hairline/60 bg-inset" />
         ))}
       </div>
@@ -188,7 +188,7 @@ export function MacroOverview() {
               <h3 id={`macro-section-${section.key}`} className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
                 {section.label}
               </h3>
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                 {section.items.map((item) => (
                   <MacroCard key={item.series_id} item={item} />
                 ))}

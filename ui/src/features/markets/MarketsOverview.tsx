@@ -88,10 +88,10 @@ function LoadingState() {
   return (
     <div className="space-y-3" role="status" aria-live="polite">
       <span className="sr-only">Cargando panorama de mercados…</span>
-      <SkeletonLines rows={2} className="max-w-xs" />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div key={index} className="h-28 rounded-lg border border-hairline/60 bg-inset" />
+      <SkeletonLines rows={2} className="w-48" />
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4" aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="h-48 rounded-lg border border-hairline/60 bg-inset" />
         ))}
       </div>
     </div>
@@ -140,18 +140,24 @@ export function MarketsOverview() {
             </div>
           ) : null}
 
-          {groups.map((group) => (
-            <section key={group.key} aria-labelledby={`markets-group-${group.key}`} className="space-y-2">
-              <h3 id={`markets-group-${group.key}`} className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
-                {group.label}
-              </h3>
-              <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {group.items.map((item) => (
-                  <MarketCard key={item.ticker} item={item} />
-                ))}
-              </ul>
-            </section>
-          ))}
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+            {groups.map((group) => (
+              <section
+                key={group.key}
+                aria-labelledby={`markets-group-${group.key}`}
+                className="flex flex-col gap-2.5 rounded-xl border border-hairline/50 bg-surface-2/25 p-3.5"
+              >
+                <h3 id={`markets-group-${group.key}`} className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                  {group.label}
+                </h3>
+                <ul className="grid grid-cols-1 gap-3">
+                  {group.items.map((item) => (
+                    <MarketCard key={item.ticker} item={item} />
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
 
           <p className="text-xs text-ink-muted">Información con fines informativos; no es asesoría de inversión.</p>
         </div>
