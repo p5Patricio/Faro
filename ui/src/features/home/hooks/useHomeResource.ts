@@ -18,9 +18,10 @@ export function useHomeResource<T>(
   path: string,
   errorMessage: string,
   params?: Record<string, string | number>,
+  enabled: boolean = true,
 ): HomeResourceState<T> {
   const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
   const latestRequest = useRef(0);
   const paramsKey = JSON.stringify(params ?? null);
@@ -30,7 +31,8 @@ export function useHomeResource<T>(
     setLoading(true);
     setError(null);
     try {
-      const parsedParams = paramsKey === 'null' ? undefined : (JSON.parse(paramsKey) as Record<string, string | number>);
+      const parsedParams =
+        paramsKey === 'null' ? undefined : (JSON.parse(paramsKey) as Record<string, string | number>);
       const url = `${API_BASE_URL}${path}`;
       const response = parsedParams ? await axios.get<T>(url, { params: parsedParams }) : await axios.get<T>(url);
       if (requestId !== latestRequest.current) return;
@@ -47,6 +49,7 @@ export function useHomeResource<T>(
   }, [path, paramsKey, errorMessage]);
 
   useEffect(() => {
+    if (!enabled) return undefined;
     const requests = latestRequest;
     let disposed = false;
     queueMicrotask(() => {
@@ -56,7 +59,7 @@ export function useHomeResource<T>(
       disposed = true;
       requests.current += 1;
     };
-  }, [refetch]);
+  }, [refetch, enabled]);
 
   return { data, loading, error, refetch };
 }

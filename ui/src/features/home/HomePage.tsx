@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import SplitText from '../../components/reactbits/SplitText.tsx';
+import { HomeBentoSummary } from './components/HomeBentoSummary.tsx';
 import {
   CryptoSummaryCard,
   FinanceSummaryCard,
@@ -11,39 +12,57 @@ import {
 } from './components/HomeCards.tsx';
 import { NextAnalysisBanner } from './components/NextAnalysisBanner.tsx';
 import { formatSpanishFullDate } from './format.ts';
+import { useHomeDashboardData } from './hooks/useHomeDashboardData.ts';
 
 export function HomePage() {
   const formattedDate = useMemo(() => formatSpanishFullDate(), []);
+  const dashboard = useHomeDashboardData();
 
   return (
     <div className="space-y-5">
-      <header className="rounded-xl border border-hairline/70 bg-surface p-5 md:p-6">
-        <SplitText
-          text="¡Hola, Patricio!"
-          tag="h1"
-          splitType="chars"
-          trigger="load"
-          effect="rise"
-          from={{ opacity: 0, y: 12 }}
-          to={{ opacity: 1, y: 0 }}
-          delay={25}
-          duration={0.5}
-          textAlign="left"
-          className="font-display text-2xl font-semibold tracking-tight text-ink md:text-3xl"
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12 xl:items-stretch">
+        <header className="flex flex-col justify-between rounded-xl border border-hairline/70 bg-surface/90 p-5 backdrop-blur-sm md:p-6 xl:col-span-4">
+          <div>
+            <SplitText
+              text="¡Hola, Patricio!"
+              tag="h1"
+              splitType="chars"
+              trigger="load"
+              effect="rise"
+              from={{ opacity: 0, y: 12 }}
+              to={{ opacity: 1, y: 0 }}
+              delay={25}
+              duration={0.5}
+              textAlign="left"
+              className="font-display text-2xl font-semibold tracking-tight text-ink md:text-3xl"
+            />
+            <p className="mt-1 text-sm text-ink-secondary">{formattedDate}</p>
+          </div>
+          <p className="mt-3 text-xs text-ink-muted">
+            Panorama operativo de tus finanzas, portafolio, señales y noticias del mercado.
+          </p>
+        </header>
+
+        <NextAnalysisBanner
+          resource={dashboard.jobs}
+          nowMs={dashboard.nowMs}
+          className="xl:col-span-8"
         />
-        <p className="mt-1 text-sm text-ink-secondary">{formattedDate}</p>
-      </header>
+      </div>
 
-      <NextAnalysisBanner />
+      <HomeBentoSummary data={dashboard} />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        <FinanceSummaryCard />
-        <PortfolioSummaryCard />
-        <MarketsTodayCard />
-        <SignalsSummaryCard className="md:col-span-2 xl:col-span-2" />
-        <CryptoSummaryCard />
-        <NewsSummaryCard className="md:col-span-2 xl:col-span-2" />
-        <TelegramStatusCard className="md:col-span-2 xl:col-span-1" />
+      <div className="grid grid-flow-dense grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <FinanceSummaryCard resource={dashboard.finance} />
+        <PortfolioSummaryCard resource={dashboard.positions} />
+        <MarketsTodayCard resource={dashboard.markets} />
+        <CryptoSummaryCard resource={dashboard.crypto} />
+        <SignalsSummaryCard resource={dashboard.signals} className="md:col-span-2" />
+        <NewsSummaryCard resource={dashboard.news} className="md:col-span-2" />
+        <TelegramStatusCard
+          resource={dashboard.telegram}
+          className="md:col-span-2 xl:col-span-1 2xl:col-span-4"
+        />
       </div>
     </div>
   );

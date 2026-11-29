@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import App from '../App.tsx';
 import { THEME_STORAGE_KEY } from '../lib/theme.ts';
@@ -38,21 +38,50 @@ vi.mock('gsap', () => {
   };
 });
 
+function setStartViewTransition(fn: ((cb: () => void) => { ready: Promise<void> }) | undefined) {
+  Object.defineProperty(document, 'startViewTransition', {
+    value: fn,
+    configurable: true,
+    writable: true,
+  });
+}
+
 describe('AppShell, routing, and theme', () => {
+  const originalStartViewTransitionDescriptor = Object.getOwnPropertyDescriptor(document, 'startViewTransition');
+
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     window.localStorage.clear();
     delete document.documentElement.dataset.theme;
     document.documentElement.style.colorScheme = '';
+    setStartViewTransition(undefined);
     window.history.pushState({}, '', '/');
 
     vi.mocked(axios.get).mockResolvedValue({ data: { items: [] } });
   });
 
-  it('renders the home dashboard greeting on "/"', () => {
+  afterEach(() => {
+    if (originalStartViewTransitionDescriptor) {
+      Object.defineProperty(document, 'startViewTransition', originalStartViewTransitionDescriptor);
+    } else {
+      Reflect.deleteProperty(document, 'startViewTransition');
+    }
+    vi.restoreAllMocks();
+  });
+
+  it('renders the home dashboard greeting, fluid shell, and SlicedWaves background on "/"', () => {
     render(<App />);
 
     expect(screen.getByRole('heading', { name: '¡Hola, Patricio!', level: 1 })).toBeInTheDocument();
+
+    const main = screen.getByRole('main', { name: 'Contenido principal' });
+    expect(main).toHaveClass('w-full');
+    expect(main).not.toHaveClass('max-w-6xl');
+
+    const bg = screen.getByTestId('sliced-waves-bg');
+    expect(bg).toHaveAttribute('aria-hidden', 'true');
+    expect(bg).toHaveClass('pointer-events-none', '-z-10');
   });
 
   it('navigates via StaggeredMenu to "Finanzas", renders the finance view, and updates the URL', async () => {
@@ -72,7 +101,7 @@ describe('AppShell, routing, and theme', () => {
     expect(screen.getByRole('button', { name: 'Nueva transacción' })).toBeInTheDocument();
   });
 
-  it('toggles data-theme and persists faro:theme when clicking the theme switch', async () => {
+  it('toggles data-theme and persists faro:theme when startViewTransition is absent', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -91,6 +120,24 @@ describe('AppShell, routing, and theme', () => {
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
+  });
+
+  it('invokes startViewTransition and persists faro:theme when toggling the switch', async () => {
+    const startViewTransitionMock = vi.fn((cb: () => void) => {
+      cb();
+      return { ready: Promise.resolve() };
+    });
+    setStartViewTransition(startViewTransitionMock);
+
+    const user = userEvent.setup();
+    render(<App />);
+
+    const themeSwitch = screen.getByRole('switch', { name: 'Cambiar a tema claro' });
+    await user.click(themeSwitch);
+
+    expect(startViewTransitionMock).toHaveBeenCalledTimes(1);
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 
   it('redirects unknown routes to "/"', async () => {
