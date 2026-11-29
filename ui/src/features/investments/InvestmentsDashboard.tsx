@@ -76,22 +76,26 @@ export function InvestmentsDashboard() {
     <div className="space-y-4">
       <p className="flex items-start gap-2 rounded-lg border border-hairline/70 bg-surface px-3 py-2 text-xs text-ink-muted">
         <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
-        {data.disclaimer}
+        <span className="max-w-[70ch]">{data.disclaimer}</span>
       </p>
       <PositionsPanel positions={data.positions} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Registrar operación" icon={<IconBriefcase aria-hidden="true" size={16} stroke={1.75} />}>
-          {data.accounts.length ? (
-            <OperationForm accounts={data.accounts} onSaved={() => void load()} />
-          ) : (
-            <p className="text-sm text-ink-muted">Primero crea una cuenta (casa de bolsa, exchange o banco).</p>
-          )}
-          <AccountForm onSaved={() => void load()} />
-        </Panel>
-        <WorksheetPanel worksheet={data.worksheet} accounts={data.accounts} year={year} onYearChange={setYear} />
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start">
+        <div className="space-y-4">
+          <ConstanciasPanel year={year} />
+          <OperationsPanel operations={data.operations} accounts={data.accounts} />
+        </div>
+        <div className="space-y-4">
+          <Panel title="Registrar operación" icon={<IconBriefcase aria-hidden="true" size={16} stroke={1.75} />}>
+            {data.accounts.length ? (
+              <OperationForm accounts={data.accounts} onSaved={() => void load()} />
+            ) : (
+              <p className="text-sm text-ink-muted">Primero crea una cuenta (casa de bolsa, exchange o banco).</p>
+            )}
+            <AccountForm onSaved={() => void load()} />
+          </Panel>
+          <WorksheetPanel worksheet={data.worksheet} accounts={data.accounts} year={year} onYearChange={setYear} />
+        </div>
       </div>
-      <ConstanciasPanel year={year} />
-      <OperationsPanel operations={data.operations} accounts={data.accounts} />
     </div>
   );
 }
@@ -344,7 +348,7 @@ function WorksheetPanel({
       }
     >
       <label htmlFor={`${idPrefix}-year`} className={LABEL_CLASS}>Año</label>
-      <select id={`${idPrefix}-year`} value={year} onChange={(e) => onYearChange(Number(e.target.value))} className={`${FIELD_CLASS} max-w-32`}>
+      <select id={`${idPrefix}-year`} value={year} onChange={(e) => onYearChange(Number(e.target.value))} className={`${FIELD_CLASS} w-32`}>
         {[currentYear, currentYear - 1, currentYear - 2].map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
       {worksheet.summary.length === 0 ? (
