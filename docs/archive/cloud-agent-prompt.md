@@ -1,3 +1,7 @@
+> **Documento histórico (octubre de 2026).** Es el prompt con el que se arrancó la sesión de auditoría, investigación y expansión
+> (fases 0 a 4). Varias cosas que dice ya no son ciertas (p. ej. que `AGENTS.md` está desactualizado o que no hay datos reales).
+> **No lo uses como instrucciones.** Lo vigente está en `AGENTS.md`, `docs/ROADMAP.md` y `odd/tasks/`.
+
 # Prompt para Claude Code en la nube (Faro)
 
 Cómo usarlo: abre una sesión de Claude Code en la nube sobre el repositorio `p5Patricio/faro` (rama `main`), pega todo lo que está debajo de la línea y deja que trabaje por fases. Si el entorno permite configurar el acceso a internet, ábrelo para las fases 2 y 3 (investigación); si no, el agente debe decirlo y no inventar. Variables opcionales (`BANXICO_TOKEN`, `FINNHUB_API_KEY`) solo sirven para que el agente verifique esas fuentes; sin ellas trabaja con datos de muestra.
