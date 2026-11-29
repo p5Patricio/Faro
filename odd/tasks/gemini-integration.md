@@ -35,7 +35,7 @@ Writers: Antigravity Gemini 4 Neon (logic) / Hydrogen (mechanical), verified by 
 
 | ID | Specs | Route | Status | Commit/PR |
 |---|---|---|---|---|
-| G1 Foundation: brain/llm client (interactions + decisions), budget guard, migration 0019 (llm_calls, llm_outputs), requirements | S1, S2 | delegated (Neon) | in progress | |
+| G1 Foundation: brain/llm client (interactions + decisions), budget guard, migration 0019 (llm_calls, llm_outputs), requirements | S1, S2 | delegated (Neon) | done (PR #43, migration not applied) | claude/gemini-1-foundation |
 | G2 Hourly headline sentiment with Decision 1 in ops/ingest_news | S3 | delegated | pending | |
 | G3 News digest (3.8 Flash, every 2 h) + API + home card | S4 | delegated | pending | |
 | G4 Daily analysis (Hydrogen) + API + home card | S5 | delegated | pending | |
@@ -58,3 +58,5 @@ Writers: Antigravity Gemini 4 Neon (logic) / Hydrogen (mechanical), verified by 
   gemini-3.8-flash, gemini-3.6-flash, gemini-3.5-flash-lite, gemini-decision-1. Decision 1: 4 headlines
   (EN + ES) in one request, 1.87 s, 437 input tokens, correct labels with calibrated probabilities.
   Interactions structured JSON on gemini-3.5-flash-lite: valid, 6.6 s. Neon/Argon/Carbon: paid only.
+- L4 (2026-11-28) G1 verified: 1007 backend tests, migration 0019 idempotent with before/after header. PR #43.
+  Blocked: G2-G4 build on unmerged PRs #39-#42 (home, news job); migration 0019 needs user OK + backup.

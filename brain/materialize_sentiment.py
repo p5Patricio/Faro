@@ -158,11 +158,20 @@ def _score_pending_headlines(
     scorer: Callable[[list[str]], list[dict[str, Any]]] | None,
 ) -> int:
     """Score every stored headline for `asset_id` that has no
-    `sentiment_score` yet, and persist the result. `scorer` is forwarded
-    to `brain.sentiment_factors.score_headlines` unchanged -- `None` here
-    means "use the real, lazily-loaded FinBERT pipeline" (production
-    default); tests always inject a fake. Returns the number of headlines
-    scored (0 when there was nothing pending)."""
+    `sentiment_score`/`sentiment_label` yet, and persist the result. `scorer`
+    is forwarded to `brain.sentiment_factors.score_headlines` unchanged --
+    `None` here means "use the real, lazily-loaded FinBERT pipeline"
+    (production default); tests always inject a fake. Returns the number of
+    headlines scored (0 when there was nothing pending).
+
+    Note: hourly `ops/ingest_news.py` scores headlines first with Gemini
+    Decision 1 (`P(positive) - P(negative)` in `[-1, 1]`, which can be
+    non-zero for neutral headlines, whereas FinBERT collapses Neutral to
+    exact `0.0` and Positive/Negative to `±confidence`). Both paths enforce
+    fill-only-NULL semantics via `get_unscored_headline_ids` and
+    `update_sentiment_scores`, so this weekly FinBERT fallback never
+    overwrites Gemini scores and `sentiment_v1` ML features remain unchanged.
+    """
     pending = news_repository.get_unscored_headline_ids(asset_id)
     if pending.empty:
         return 0
