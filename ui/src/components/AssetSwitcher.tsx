@@ -86,7 +86,7 @@ export function AssetSwitcher({ assets, selectedTicker, onSelect, memory }: Asse
                 {selected?.ticker ?? 'Elige un activo'}
               </span>
               {selected?.asset_class ? (
-                <span className="rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-ink-secondary">
+                <span className="rounded border border-hairline bg-surface px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-ink">
                   {classLabel(selected.asset_class)}
                 </span>
               ) : null}
@@ -277,7 +277,7 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
                       {isSelected ? (
                         <IconCheck aria-hidden="true" size={14} stroke={1.75} className="shrink-0 text-beam" />
                       ) : null}
-                      <span className="shrink-0 rounded bg-hairline/50 px-1.5 py-0.5 text-xs uppercase tracking-wide text-ink-muted">
+                      <span className="shrink-0 rounded border border-hairline bg-surface-2 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wide text-ink">
                         {classLabel(asset.asset_class)}
                       </span>
                       <IconButton

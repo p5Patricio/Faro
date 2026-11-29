@@ -74,9 +74,9 @@ export function InvestmentsDashboard() {
 
   return (
     <div className="space-y-4">
-      <p className="flex items-start gap-2 rounded-lg border border-hairline/70 bg-surface px-3 py-2 text-xs text-ink-muted">
+      <p className="flex w-full items-start gap-2 rounded-lg border border-hairline/70 bg-surface px-3 py-2 text-xs text-ink-muted">
         <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
-        <span className="max-w-[70ch]">{data.disclaimer}</span>
+        <span className="max-w-[90ch]">{data.disclaimer}</span>
       </p>
       <PositionsPanel positions={data.positions} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start">
