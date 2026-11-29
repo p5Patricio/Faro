@@ -46,18 +46,23 @@ export function CfdiPanel() {
 
   return (
     <Panel title="Facturas (CFDI)" icon={<IconReceipt aria-hidden="true" size={16} stroke={1.75} />}>
-      <XmlImportForm label="Facturas CFDI 4.0 (XML descargados del SAT)" upload={putCfdi} onDone={() => void load()} />
-      <div className="mt-4 border-t border-hairline/50 pt-4">
-        <label htmlFor={yearSelectId} className="block text-xs font-medium text-ink-muted">Año</label>
-        <select
-          id={yearSelectId}
-          value={year}
-          onChange={(event) => setYear(Number(event.target.value))}
-          className="mt-1.5 h-11 w-full max-w-32 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink outline-none transition focus:border-cobalt/50"
-        >
-          {[currentYear, currentYear - 1, currentYear - 2].map((option) => <option key={option} value={option}>{option}</option>)}
-        </select>
-        <div className="mt-4">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[340px_minmax(0,1fr)] xl:items-start">
+        <div className="space-y-4">
+          <XmlImportForm label="Facturas CFDI 4.0 (XML descargados del SAT)" upload={putCfdi} onDone={() => void load()} />
+          <div className="border-t border-hairline/50 pt-4">
+            <label htmlFor={yearSelectId} className="block text-xs font-medium text-ink-muted">Año</label>
+            <select
+              id={yearSelectId}
+              value={year}
+              onChange={(event) => setYear(Number(event.target.value))}
+              className="mt-1.5 h-11 w-36 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink outline-none transition focus:border-cobalt/50"
+            >
+              {[currentYear, currentYear - 1, currentYear - 2].map((option) => <option key={option} value={option}>{option}</option>)}
+            </select>
+          </div>
+        </div>
+
+        <div className="border-t border-hairline/50 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
           {error ? (
             <EmptyState variant="error" title="Facturas no disponibles" hint={error} onRetry={() => void load()} />
           ) : !data ? (
@@ -76,7 +81,7 @@ function CfdiResult({ data }: { data: CfdiYear }) {
   return (
     <div className="space-y-5">
       {cashCount > 0 ? (
-        <p role="note" className="rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-ink">
+        <p role="note" className="max-w-[70ch] rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-ink">
           {cashCount === 1 ? '1 factura de gastos personales indica' : `${cashCount} facturas de gastos personales indican`} pago en
           efectivo. Los gastos médicos pagados en efectivo pueden no ser deducibles; confírmalo con tu contador.
         </p>
@@ -85,7 +90,7 @@ function CfdiResult({ data }: { data: CfdiYear }) {
       {data.documents.length === 0 ? (
         <p className="text-sm text-ink-muted">Aún no hay facturas importadas para {data.year}.</p>
       ) : (
-        <>
+        <div className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] 2xl:items-start">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="mb-2 text-left text-xs font-medium text-ink-muted">Gastos personales por uso del CFDI</caption>
@@ -147,10 +152,10 @@ function CfdiResult({ data }: { data: CfdiYear }) {
               </tbody>
             </table>
           </div>
-        </>
+        </div>
       )}
 
-      <p className="flex items-start gap-2 text-xs text-ink-muted">
+      <p className="flex max-w-[70ch] items-start gap-2 text-xs text-ink-muted">
         <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
         {data.disclaimer}
       </p>

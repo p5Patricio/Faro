@@ -612,7 +612,7 @@ export function MarketsPage() {
   let tabContent: ReactNode;
   if (activeTab === 'resumen') {
     tabContent = (
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.5fr_1fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
         {priceChart}
         <div className="space-y-5">
           <ModelPanel analysis={analysis} />
@@ -645,7 +645,7 @@ export function MarketsPage() {
     );
   } else {
     tabContent = (
-      <div className="space-y-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:items-start">
         <PredictionHistoryPanel rows={predictionHistory} failed={failedSections.has('history')} />
         <FeedbackQualityPanel report={feedbackSummary} failed={failedSections.has('feedback')} />
       </div>
@@ -705,8 +705,9 @@ export function MarketsPage() {
 
       <SourceRibbon source={analysisResponse?.source} />
 
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="w-full sm:max-w-sm">
+          <div className="w-full shrink-0 sm:w-80">
             {assets.length > 0 ? (
               <AssetSwitcher
                 assets={assets}
@@ -720,15 +721,18 @@ export function MarketsPage() {
               </p>
             )}
           </div>
-          <span className="text-xs text-ink-muted">{assets.length} activos</span>
+          <span className="shrink-0 text-xs text-ink-muted">{assets.length} activos</span>
         </div>
 
-        <Watchlist
-          assets={assets}
-          selectedTicker={selectedTicker}
-          onSelect={setSelectedTicker}
-          memory={assetMemory}
-        />
+        <div className="min-w-0 flex-1">
+          <Watchlist
+            assets={assets}
+            selectedTicker={selectedTicker}
+            onSelect={setSelectedTicker}
+            memory={assetMemory}
+          />
+        </div>
+      </div>
 
         {error ? (
           <div className="rounded-lg border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm text-ink">
@@ -797,16 +801,16 @@ function DashboardSkeleton() {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Cargando panel">
       <section className="rounded-lg border border-hairline/70 bg-surface p-5">
-        <SkeletonLines rows={2} className="max-w-xs" />
+        <SkeletonLines rows={2} className="w-64" />
         <div className="mt-4 flex flex-wrap gap-6">
           <SkeletonLines rows={2} className="w-24" />
           <SkeletonLines rows={2} className="w-24" />
           <SkeletonLines rows={2} className="w-24" />
         </div>
       </section>
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1.4fr_0.8fr]">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="rounded-lg border border-hairline/70 bg-surface p-4">
-          <SkeletonLines rows={1} className="mb-4 max-w-[120px]" />
+          <SkeletonLines rows={1} className="mb-4 w-28" />
           <div className="h-[420px] rounded-lg border border-hairline/60 bg-inset" />
         </section>
         <div className="space-y-5">
@@ -1199,7 +1203,7 @@ function DecisionHero({
 
   return (
     <section className={`rounded-lg border p-5 ${tone.surface}`}>
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_260px]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_260px] xl:grid-cols-[minmax(0,1fr)_300px]">
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <div className={`flex h-12 w-12 items-center justify-center rounded-lg ${tone.iconBg}`}>
@@ -1241,17 +1245,18 @@ function DecisionHero({
             />
           </div>
 
-          <ConfidenceGauge
-            label="Confianza"
-            value={analysis?.confidence ?? null}
-            threshold={minConfidence}
-            tone={gaugeTone}
-            className="max-w-md"
-          />
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <ConfidenceGauge
+              label="Confianza"
+              value={analysis?.confidence ?? null}
+              threshold={minConfidence}
+              tone={gaugeTone}
+            />
 
-          <div className="max-w-md">
-            <p className="mb-1.5 text-xs text-ink-muted">Distribución del modelo</p>
-            <ProbabilityBar probabilities={analysis?.probabilities} />
+            <div>
+              <p className="mb-1.5 text-xs text-ink-muted">Distribución del modelo</p>
+              <ProbabilityBar probabilities={analysis?.probabilities} />
+            </div>
           </div>
 
           {signalHistory.length > 0 ? <SignalSparkline signals={signalHistory} /> : null}
@@ -1338,7 +1343,7 @@ function RiskAdjustmentNotice({
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="text-sm font-medium text-cobalt">{title}</p>
-          <p className="mt-1 text-sm text-cobalt/70">{detail}</p>
+          <p className="mt-1 max-w-[70ch] text-sm text-cobalt/70">{detail}</p>
         </div>
         <span className="shrink-0 rounded-md bg-inset px-2 py-1 text-xs text-cobalt">
           {userProfile ? `Perfil ${profileName ?? 'usuario'}` : 'Politica global'}
@@ -1551,8 +1556,8 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
           command="py -3.14 -m brain.run_retraining_job --tickers <TICKER>"
         />
       ) : (
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-[320px_minmax(0,1fr)] xl:items-start">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-2">
             <SmallMetric label="Retorno" value={formatPercent(latest.metrics?.total_return)} />
             <SmallMetric label="Drawdown" value={formatPercent(latest.metrics?.max_drawdown)} />
             <SmallMetric label={<InfoLabel label="Profit factor" hint="Ganancia bruta ÷ pérdida bruta. > 1 = estrategia rentable." />} value={formatNumber(latest.metrics?.profit_factor)} />
@@ -1568,7 +1573,7 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
                 key: 'modelo',
                 header: 'Modelo',
                 render: (row) => (
-                  <span className="block max-w-[220px] truncate text-ink">
+                  <span className="whitespace-nowrap text-ink">
                     {row.model?.name ?? 'Modelo'}:{row.model?.version ?? row.name ?? 'N/D'}
                   </span>
                 ),
@@ -1661,63 +1666,69 @@ function PaperTradingPanel({
             <SmallMetric label="Exposicion" value={formatPercent(metrics?.average_abs_exposure)} />
           </div>
 
-          <div className="rounded-lg border border-hairline/70 p-3">
-            <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h3 className="text-sm font-medium text-ink">Curva de equity</h3>
-                <p className="text-xs text-ink-muted">
-                  {formatCount(metrics?.signal_count)} senales, {formatCount(metrics?.active_signal_count)} activas
-                </p>
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start">
+            <div className="rounded-lg border border-hairline/70 p-3">
+              <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h3 className="text-sm font-medium text-ink">Curva de equity</h3>
+                  <p className="text-xs text-ink-muted">
+                    {formatCount(metrics?.signal_count)} senales, {formatCount(metrics?.active_signal_count)} activas
+                  </p>
+                </div>
+                <span className="text-xs text-ink-muted">Costo {formatNumber((metrics?.fee_bps ?? 0) + (metrics?.slippage_bps ?? 0))} bps</span>
               </div>
-              <span className="text-xs text-ink-muted">Costo {formatNumber((metrics?.fee_bps ?? 0) + (metrics?.slippage_bps ?? 0))} bps</span>
+              <Suspense fallback={<ChartLoadingState height={260} />}>
+                <EquityCurveChart data={paper.timeline} />
+              </Suspense>
             </div>
-            <Suspense fallback={<ChartLoadingState height={260} />}>
-              <EquityCurveChart data={paper.timeline} />
-            </Suspense>
+
+            <PaperTradingRunsPanel rows={runs} />
           </div>
 
-          {recentTrades.length > 0 ? (
-            <div>
-              <h3 className="mb-2 text-sm font-medium text-ink">Operaciones recientes</h3>
-              <DataTable
-                ariaLabel="Operaciones recientes de paper trading"
-                rows={recentTrades}
-                getRowKey={(row, i) => `trade-${row.timestamp ?? i}`}
-                columns={[
-                  { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
-                  { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{row.action ?? 'HOLD'}</span> },
-                  { key: 'delta', header: 'Delta', numeric: true, priority: 'secondary', render: (row) => formatPercent(row.exposure_delta) },
-                  { key: 'costo', header: 'Costo', numeric: true, render: (row) => formatBasisPoints(row.cost) },
-                  { key: 'equity', header: 'Equity', numeric: true, render: (row) => formatCurrencyOrNA(row.equity) },
-                ]}
-              />
-            </div>
-          ) : null}
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
+            {recentTrades.length > 0 ? (
+              <div>
+                <h3 className="mb-2 text-sm font-medium text-ink">Operaciones recientes</h3>
+                <DataTable
+                  ariaLabel="Operaciones recientes de paper trading"
+                  rows={recentTrades}
+                  getRowKey={(row, i) => `trade-${row.timestamp ?? i}`}
+                  columns={[
+                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
+                    { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{row.action ?? 'HOLD'}</span> },
+                    { key: 'delta', header: 'Delta', numeric: true, priority: 'secondary', render: (row) => formatPercent(row.exposure_delta) },
+                    { key: 'costo', header: 'Costo', numeric: true, render: (row) => formatBasisPoints(row.cost) },
+                    { key: 'equity', header: 'Equity', numeric: true, render: (row) => formatCurrencyOrNA(row.equity) },
+                  ]}
+                />
+              </div>
+            ) : null}
 
-          {recentSignals.length === 0 ? (
-            <EmptyState
-              icon={<IconActivity aria-hidden="true" size={24} stroke={1.75} />}
-              title="Sin señales simuladas"
-            />
-          ) : (
-            <div>
-              <h3 className="mb-2 text-sm font-medium text-ink">Señales recientes</h3>
-              <DataTable
-                ariaLabel="Señales recientes de paper trading"
-                rows={recentSignals}
-                getRowKey={(row, i) => `signal-${row.timestamp ?? i}`}
-                columns={[
-                  { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
-                  { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{row.action ?? 'HOLD'}</span> },
-                  { key: 'precio', header: 'Precio', numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.price) },
-                  { key: 'posicion', header: 'Posición', render: (row) => row.position_state ?? 'FLAT' },
-                  { key: 'equity', header: 'Equity', numeric: true, render: (row) => formatCurrencyOrNA(row.equity) },
-                ]}
-              />
-            </div>
-          )}
-
-          <PaperTradingRunsPanel rows={runs} />
+            {recentSignals.length === 0 ? (
+              <div className={recentTrades.length === 0 ? 'xl:col-span-2' : undefined}>
+                <EmptyState
+                  icon={<IconActivity aria-hidden="true" size={24} stroke={1.75} />}
+                  title="Sin señales simuladas"
+                />
+              </div>
+            ) : (
+              <div className={recentTrades.length === 0 ? 'xl:col-span-2' : undefined}>
+                <h3 className="mb-2 text-sm font-medium text-ink">Señales recientes</h3>
+                <DataTable
+                  ariaLabel="Señales recientes de paper trading"
+                  rows={recentSignals}
+                  getRowKey={(row, i) => `signal-${row.timestamp ?? i}`}
+                  columns={[
+                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
+                    { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{row.action ?? 'HOLD'}</span> },
+                    { key: 'precio', header: 'Precio', numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.price) },
+                    { key: 'posicion', header: 'Posición', render: (row) => row.position_state ?? 'FLAT' },
+                    { key: 'equity', header: 'Equity', numeric: true, render: (row) => formatCurrencyOrNA(row.equity) },
+                  ]}
+                />
+              </div>
+            )}
+          </div>
         </div>
       )}
     </section>
@@ -1755,7 +1766,7 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
               key: 'modelo',
               header: 'Modelo',
               render: (row) => (
-                <span className="block max-w-[220px] truncate text-ink">
+                <span className="whitespace-nowrap text-ink">
                   {row.model?.name ?? row.params?.model_name ?? 'Modelo'}:
                   {row.model?.version ?? row.params?.model_version ?? row.name ?? 'N/D'}
                 </span>
@@ -1807,7 +1818,7 @@ function FeedbackQualityPanel({
         />
       ) : (
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
             <SmallMetric label="Acierto" value={formatPercent(summary.accuracy)} />
             <SmallMetric label="Confianza" value={formatPercent(summary.mean_confidence)} />
             <SmallMetric label="Retorno medio" value={formatPercent(summary.mean_outcome_return)} />
@@ -1873,7 +1884,7 @@ function PredictionHistoryPanel({
               key: 'modelo',
               header: 'Modelo',
               render: (row) => (
-                <span className="block max-w-[200px] truncate text-ink">
+                <span className="whitespace-nowrap text-ink">
                   {row.model?.name ?? 'Modelo'}:{row.model?.version ?? 'N/D'}
                 </span>
               ),
