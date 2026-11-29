@@ -144,6 +144,7 @@ class DashboardRepository(LocalPostgresRepository):
             "daily_cycle": None,
             "weekly_retrain": None,
             "fundamental_ingestion": None,
+            "news_ingestion": None,
             "telegram_bot_sync": None,
             # ops/backup_db.py writes only to local disk, never to Postgres.
             "daily_backup": None,
@@ -161,6 +162,10 @@ class DashboardRepository(LocalPostgresRepository):
                 "SELECT max(coalesce(finished_at, started_at)) AS last_run_at "
                 "FROM ingestion_runs WHERE source = %s",
                 ("sec_edgar",),
+            )
+        if self.relation_exists("news_headlines"):
+            last_runs["news_ingestion"] = self._max_timestamp(
+                "SELECT max(ingested_at) AS last_run_at FROM news_headlines"
             )
         if self.relation_exists("finance_sync_batches"):
             last_runs["telegram_bot_sync"] = self._max_timestamp(
