@@ -140,22 +140,23 @@ export function MarketsOverview() {
             </div>
           ) : null}
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          <div className="columns-1 gap-5 md:columns-2 xl:columns-3 2xl:columns-4">
             {groups.map((group) => (
-              <section
-                key={group.key}
-                aria-labelledby={`markets-group-${group.key}`}
-                className="flex flex-col gap-2.5 rounded-xl border border-hairline/50 bg-surface-2/25 p-3.5"
-              >
-                <h3 id={`markets-group-${group.key}`} className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
-                  {group.label}
-                </h3>
-                <ul className="grid grid-cols-1 gap-3">
-                  {group.items.map((item) => (
-                    <MarketCard key={item.ticker} item={item} />
-                  ))}
-                </ul>
-              </section>
+              <div key={group.key} className="mb-5 break-inside-avoid">
+                <section
+                  aria-labelledby={`markets-group-${group.key}`}
+                  className="flex flex-col gap-2.5 rounded-xl border border-hairline/50 bg-surface-2/25 p-3.5"
+                >
+                  <h3 id={`markets-group-${group.key}`} className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                    {group.label}
+                  </h3>
+                  <ul className="grid grid-cols-1 gap-3">
+                    {group.items.map((item) => (
+                      <MarketCard key={item.ticker} item={item} />
+                    ))}
+                  </ul>
+                </section>
+              </div>
             ))}
           </div>
 

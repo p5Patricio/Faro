@@ -228,7 +228,7 @@ export function PortfolioSummaryCard({
         </dl>
 
         {topFive.length > 0 ? (
-          <div className="flex flex-col items-center gap-3 sm:flex-row">
+          <div className="flex flex-col items-center gap-3 @[360px]:flex-row">
             <DonutChart
               data={topFive}
               colors={PORTFOLIO_SLICE_COLORS}
@@ -390,7 +390,7 @@ export function SignalsSummaryCard({
       }
     >
       {!emptyReason && data ? (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="space-y-4">
           <SignalList
             heading="Acciones con futuro"
             items={(data.promising ?? []).slice(0, 5)}
@@ -557,7 +557,7 @@ export function NewsSummaryCard({
             />
           ) : null}
 
-          <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+          <ul className="space-y-2">
             {(data.items ?? []).slice(0, 8).map((item, index) => {
               const chip = sentimentMeta(item.sentiment_label);
               const href = safeExternalUrl(item.url);
@@ -709,7 +709,7 @@ export function TelegramStatusCard({
     >
       {data ? (
         <div className="space-y-3">
-          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-2">
             <div className="flex items-center justify-between rounded-lg border border-hairline/50 bg-surface-2/60 px-3 py-2 text-xs">
               <dt className="text-ink-muted">Configurado</dt>
               <dd className={`font-semibold ${data.configured ? 'text-status-good' : 'text-status-warning'}`}>

@@ -4,7 +4,7 @@ import { IconMenu2, IconMoon, IconSun, IconX } from '@tabler/icons-react';
 import SlicedWaves from '../components/reactbits/SlicedWaves.tsx';
 import SquishSwitch from '../components/reactbits/SquishSwitch.tsx';
 import StaggeredMenu, { type StaggeredMenuItem } from '../components/reactbits/StaggeredMenu.tsx';
-import WarmTooltip, { WarmTooltipGroup } from '../components/reactbits/WarmTooltip.tsx';
+import WarmTooltip, { WarmTooltipGroup, type WarmTooltipGroupHandle } from '../components/reactbits/WarmTooltip.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { readCssColor, usePrefersReducedMotion, useTheme, type Theme } from '../lib/theme.ts';
 
@@ -47,16 +47,18 @@ export function AppShell() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const themeSwitchRef = useRef<HTMLSpanElement>(null);
+  const tooltipGroupRef = useRef<WarmTooltipGroupHandle>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   const isLight = theme === 'light';
   const themeActionLabel = isLight ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro';
   const menuActionLabel = menuOpen ? 'Cerrar menú de navegación' : 'Abrir menú de navegación';
+  const menuTooltip = menuOpen ? 'Cerrar menú' : 'Abrir menú';
   const wavePalette = useMemo(() => resolveWavePalette(theme), [theme]);
 
   return (
-    <WarmTooltipGroup>
+    <WarmTooltipGroup ref={tooltipGroupRef} delay={150}>
       <div className="relative isolate min-h-screen bg-canvas text-ink">
         <div
           aria-hidden="true"
@@ -93,10 +95,13 @@ export function AppShell() {
               <IconButton
                 ref={menuButtonRef}
                 aria-label={menuActionLabel}
-                tooltip={menuOpen ? 'Cerrar menú' : 'Abrir menú de navegación'}
+                tooltip={menuTooltip}
                 aria-expanded={menuOpen}
                 aria-controls="staggered-menu-panel"
-                onClick={() => setMenuOpen((prev) => !prev)}
+                onClick={() => {
+                  tooltipGroupRef.current?.reset();
+                  setMenuOpen((prev) => !prev);
+                }}
                 icon={
                   menuOpen ? (
                     <IconX aria-hidden="true" size={18} stroke={1.75} />
