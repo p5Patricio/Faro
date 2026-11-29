@@ -2,38 +2,47 @@ import { useEffect, useMemo, useState } from 'react';
 import { IconAlertTriangle, IconClock, IconRefresh } from '@tabler/icons-react';
 import Counter from '../../../components/reactbits/Counter.tsx';
 import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
+import { cn } from '../../../lib/cn.ts';
 import { formatRelativeTimeEs, splitCountdown } from '../format.ts';
-import { useHomeResource } from '../hooks/useHomeResource.ts';
-import type { ScheduledJob, SystemJobsResponse } from '../types.ts';
+import { pickSoonestJob } from '../hooks/useHomeDashboardData.ts';
+import { useHomeResource, type HomeResourceState } from '../hooks/useHomeResource.ts';
+import type { SystemJobsResponse } from '../types.ts';
 
-function pickSoonestJob(jobs: ScheduledJob[]): { soonest: ScheduledJob | null; others: ScheduledJob[] } {
-  if (jobs.length === 0) return { soonest: null, others: [] };
-  const sorted = [...jobs].sort((a, b) => {
-    const ta = Date.parse(a.next_run_at);
-    const tb = Date.parse(b.next_run_at);
-    const safeA = Number.isNaN(ta) ? Number.POSITIVE_INFINITY : ta;
-    const safeB = Number.isNaN(tb) ? Number.POSITIVE_INFINITY : tb;
-    return safeA - safeB;
-  });
-  return { soonest: sorted[0] ?? null, others: sorted.slice(1) };
+export interface NextAnalysisBannerProps {
+  resource?: HomeResourceState<SystemJobsResponse>;
+  nowMs?: number;
+  className?: string;
+  id?: string;
 }
 
 /**
  * Scheduled-analysis countdown panel (S5): shows the soonest `next_run_at` job
  * with a live hh:mm:ss React Bits Counter and lists remaining jobs compactly.
  */
-export function NextAnalysisBanner() {
-  const { data, loading, error, refetch } = useHomeResource<SystemJobsResponse>(
+export function NextAnalysisBanner({
+  resource,
+  nowMs: externalNowMs,
+  className,
+  id = 'next-analysis',
+}: NextAnalysisBannerProps = {}) {
+  const internalResource = useHomeResource<SystemJobsResponse>(
     '/system/jobs',
     'No se pudo consultar el calendario de tareas programadas.',
+    undefined,
+    !resource,
   );
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const { data, loading, error, refetch } = resource ?? internalResource;
+
+  const [localNowMs, setLocalNowMs] = useState(() => Date.now());
+  const usesExternalClock = typeof externalNowMs === 'number';
 
   useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
+    if (usesExternalClock) return undefined;
+    const timerId = window.setInterval(() => setLocalNowMs(Date.now()), 1000);
+    return () => window.clearInterval(timerId);
+  }, [usesExternalClock]);
 
+  const nowMs = usesExternalClock ? externalNowMs : localNowMs;
   const { soonest, others } = useMemo(() => pickSoonestJob(data?.jobs ?? []), [data?.jobs]);
   const countdown = useMemo(() => splitCountdown(soonest?.next_run_at, nowMs), [soonest?.next_run_at, nowMs]);
 
@@ -41,8 +50,12 @@ export function NextAnalysisBanner() {
 
   return (
     <section
+      id={id}
       aria-label="Próximo análisis programado"
-      className="rounded-xl border border-hairline/70 bg-surface p-4 md:p-5"
+      className={cn(
+        'flex flex-col justify-between rounded-xl border border-hairline/70 bg-surface/90 p-4 backdrop-blur-sm md:p-5',
+        className,
+      )}
     >
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3">
@@ -145,7 +158,7 @@ export function NextAnalysisBanner() {
       </div>
 
       {!error && !loading && others.length > 0 ? (
-        <ul className="mt-4 grid grid-cols-1 gap-2 border-t border-hairline/50 pt-3 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-4 grid grid-cols-1 gap-2 border-t border-hairline/50 pt-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {others.map((job) => (
             <li
               key={job.key}
