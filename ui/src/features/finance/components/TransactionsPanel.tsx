@@ -107,7 +107,7 @@ export function TransactionsPanel({
           hint="Usa “+ Nueva transacción” para empezar a registrar tus finanzas."
         />
       ) : (
-        <div className="max-h-[420px] overflow-auto rounded-xl border border-hairline [overflow-anchor:none]">
+        <div className="max-h-[420px] overflow-auto rounded-xl border border-hairline [overflow-anchor:none] xl:max-h-[65vh]">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Movimientos del mes</caption>
             <thead className="finance-tx-thead">

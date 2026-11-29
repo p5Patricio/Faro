@@ -25,39 +25,43 @@ interface GoalsPanelProps {
 export function GoalsPanel({ goals, emergencyFund, loading, error, onChanged }: GoalsPanelProps) {
   return (
     <Panel title="Metas y fondo de emergencia" icon={<IconTarget aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
-      {error ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudieron cargar las metas"
-        />
-      ) : loading && goals.length === 0 ? (
-        <SkeletonLines rows={4} />
-      ) : (
-        <div className="flex flex-col">
-          <div className="border-b border-hairline/60 py-3.5 last:border-b-0">
-            <EmergencyFundRow emergencyFund={emergencyFund} />
-          </div>
-          {goals.length === 0 ? (
-            <div className="py-3.5">
-              <EmptyState
-                icon={<IconTarget aria-hidden="true" size={24} stroke={1.75} />}
-                title="Sin metas registradas"
-                hint="Crea tu primera meta con el formulario de abajo."
-              />
-            </div>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)] xl:items-start">
+        <div>
+          {error ? (
+            <EmptyState
+              variant="error"
+              icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
+              title="No se pudieron cargar las metas"
+            />
+          ) : loading && goals.length === 0 ? (
+            <SkeletonLines rows={4} />
           ) : (
-            goals.map((goal) => (
-              <div key={goal.id} className="border-b border-hairline/60 py-3.5 last:border-b-0">
-                <GoalCard goal={goal} onChanged={onChanged} />
+            <div className="flex flex-col">
+              <div className="border-b border-hairline/60 py-3.5 last:border-b-0">
+                <EmergencyFundRow emergencyFund={emergencyFund} />
               </div>
-            ))
+              {goals.length === 0 ? (
+                <div className="py-3.5">
+                  <EmptyState
+                    icon={<IconTarget aria-hidden="true" size={24} stroke={1.75} />}
+                    title="Sin metas registradas"
+                    hint="Crea tu primera meta con el formulario de abajo."
+                  />
+                </div>
+              ) : (
+                goals.map((goal) => (
+                  <div key={goal.id} className="border-b border-hairline/60 py-3.5 last:border-b-0">
+                    <GoalCard goal={goal} onChanged={onChanged} />
+                  </div>
+                ))
+              )}
+            </div>
           )}
         </div>
-      )}
 
-      <div className="mt-2 border-t border-hairline/60 pt-4">
-        <GoalForm onSaved={onChanged} />
+        <div className="border-t border-hairline/60 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+          <GoalForm onSaved={onChanged} />
+        </div>
       </div>
     </Panel>
   );
@@ -272,7 +276,7 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-2">
       <label className="block text-xs text-ink-muted sm:col-span-2">
         Nombre
         <input
@@ -330,7 +334,7 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
         />
       </label>
 
-      <label className="block text-xs text-ink-muted sm:col-span-3">
+      <label className="block text-xs text-ink-muted sm:col-span-3 xl:col-span-2">
         Para qué es (opcional)
         <input
           type="text"
@@ -343,12 +347,12 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex h-9 items-center justify-center rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-3"
+        className="inline-flex h-9 items-center justify-center rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-3 xl:col-span-2"
       >
         {saving ? 'Guardando' : 'Crear meta'}
       </button>
 
-      {status ? <p className="text-xs text-ink-muted sm:col-span-3">{status}</p> : null}
+      {status ? <p className="text-xs text-ink-muted sm:col-span-3 xl:col-span-2">{status}</p> : null}
     </form>
   );
 }

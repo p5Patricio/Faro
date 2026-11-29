@@ -75,43 +75,47 @@ export function RecurringBillsPanel({
 
   return (
     <Panel title="Pagos recurrentes" icon={<IconRepeat aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
-      {error ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudieron cargar los pagos recurrentes"
-        />
-      ) : loading && bills.length === 0 ? (
-        <SkeletonTable rows={4} />
-      ) : bills.length === 0 ? (
-        <EmptyState
-          icon={<IconRepeat aria-hidden="true" size={24} stroke={1.75} />}
-          title="Sin pagos recurrentes registrados"
-          hint="Agrega tus suscripciones y pagos fijos con el formulario de abajo."
-        />
-      ) : (
-        <div className="flex flex-col">
-          {bills.map((bill) => (
-            <BillRow
-              key={bill.id}
-              bill={bill}
-              category={bill.category_id ? categoryById.get(bill.category_id) : undefined}
-              busy={busyId === bill.id}
-              onMarkPaid={() => settle(bill, 'paid')}
-              onSkip={() => settle(bill, 'skipped')}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)] xl:items-start">
+        <div>
+          {error ? (
+            <EmptyState
+              variant="error"
+              icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
+              title="No se pudieron cargar los pagos recurrentes"
             />
-          ))}
+          ) : loading && bills.length === 0 ? (
+            <SkeletonTable rows={4} />
+          ) : bills.length === 0 ? (
+            <EmptyState
+              icon={<IconRepeat aria-hidden="true" size={24} stroke={1.75} />}
+              title="Sin pagos recurrentes registrados"
+              hint="Agrega tus suscripciones y pagos fijos con el formulario de abajo."
+            />
+          ) : (
+            <div className="flex flex-col">
+              {bills.map((bill) => (
+                <BillRow
+                  key={bill.id}
+                  bill={bill}
+                  category={bill.category_id ? categoryById.get(bill.category_id) : undefined}
+                  busy={busyId === bill.id}
+                  onMarkPaid={() => settle(bill, 'paid')}
+                  onSkip={() => settle(bill, 'skipped')}
+                />
+              ))}
+            </div>
+          )}
+
+          {actionError ? (
+            <p role="alert" className="mt-3 text-xs text-status-critical">
+              {actionError}
+            </p>
+          ) : null}
         </div>
-      )}
 
-      {actionError ? (
-        <p role="alert" className="mt-3 text-xs text-status-critical">
-          {actionError}
-        </p>
-      ) : null}
-
-      <div className="mt-5 border-t border-hairline/60 pt-4">
-        <RecurringBillForm categories={categories} accounts={accounts} onSaved={onChanged} />
+        <div className="border-t border-hairline/60 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+          <RecurringBillForm categories={categories} accounts={accounts} onSaved={onChanged} />
+        </div>
       </div>
     </Panel>
   );
@@ -280,7 +284,7 @@ function RecurringBillForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-2">
       <label className="block text-xs text-ink-muted sm:col-span-2">
         Nombre
         <input
@@ -396,7 +400,7 @@ function RecurringBillForm({
         Activo
       </label>
 
-      <label className="block text-xs text-ink-muted sm:col-span-3">
+      <label className="block text-xs text-ink-muted sm:col-span-3 xl:col-span-2">
         Notas (opcional)
         <input
           type="text"
@@ -409,12 +413,12 @@ function RecurringBillForm({
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex h-9 items-center justify-center rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-3"
+        className="inline-flex h-9 items-center justify-center rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-3 xl:col-span-2"
       >
         {saving ? 'Guardando' : 'Guardar pago recurrente'}
       </button>
 
-      {status ? <p className="text-xs text-ink-muted sm:col-span-3">{status}</p> : null}
+      {status ? <p className="text-xs text-ink-muted sm:col-span-3 xl:col-span-2">{status}</p> : null}
     </form>
   );
 }

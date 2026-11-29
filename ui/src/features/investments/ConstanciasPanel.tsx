@@ -115,65 +115,67 @@ function ConstanciasResult({ data }: { data: RetentionsYear }) {
         </ul>
       ) : null}
 
-      {data.documents.length === 0 ? (
-        <p className="text-sm text-ink-muted">Aún no hay constancias importadas para {data.year}.</p>
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Constancias importadas de {data.year}</caption>
-            <thead className="text-left text-xs text-ink-muted">
-              <tr>
-                <th scope="col" className={TH_CLASS}>Concepto</th>
-                <th scope="col" className={TH_CLASS}>Periodo</th>
-                <th scope="col" className={TH_CLASS}>RFC del emisor</th>
-                <th scope="col" className={`${TH_CLASS} text-right`}>Operación</th>
-                <th scope="col" className="py-2 text-right font-medium">Retenido</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.documents.map((document) => (
-                <tr key={document.uuid} className="border-t border-hairline/50">
-                  <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">
-                    {DOCUMENT_CONCEPT_LABELS[document.concept] ?? 'Otro'}
-                  </th>
-                  <td className="py-2 pr-3 text-ink-secondary">{periodLabel(document.month_start, document.month_end, document.year)}</td>
-                  <td className="py-2 pr-3 text-ink-secondary">{document.emitter_rfc ?? '—'}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{formatCents(document.operation_cents)}</td>
-                  <td className="py-2 text-right tabular-nums">{formatCents(document.withheld_cents)}</td>
+      <div className="grid grid-cols-1 gap-5 2xl:grid-cols-2 2xl:items-start">
+        {data.documents.length === 0 ? (
+          <p className="text-sm text-ink-muted">Aún no hay constancias importadas para {data.year}.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Constancias importadas de {data.year}</caption>
+              <thead className="text-left text-xs text-ink-muted">
+                <tr>
+                  <th scope="col" className={TH_CLASS}>Concepto</th>
+                  <th scope="col" className={TH_CLASS}>Periodo</th>
+                  <th scope="col" className={TH_CLASS}>RFC del emisor</th>
+                  <th scope="col" className={`${TH_CLASS} text-right`}>Operación</th>
+                  <th scope="col" className="py-2 text-right font-medium">Retenido</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {data.documents.map((document) => (
+                  <tr key={document.uuid} className="border-t border-hairline/50">
+                    <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">
+                      {DOCUMENT_CONCEPT_LABELS[document.concept] ?? 'Otro'}
+                    </th>
+                    <td className="py-2 pr-3 text-ink-secondary">{periodLabel(document.month_start, document.month_end, document.year)}</td>
+                    <td className="py-2 pr-3 text-ink-secondary">{document.emitter_rfc ?? '—'}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatCents(document.operation_cents)}</td>
+                    <td className="py-2 text-right tabular-nums">{formatCents(document.withheld_cents)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      {data.reconciliation.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="mb-2 text-left text-xs font-medium text-ink-muted">Constancias contra tu libro de inversiones</caption>
-            <thead className="text-left text-xs text-ink-muted">
-              <tr>
-                <th scope="col" className={TH_CLASS}>Concepto</th>
-                <th scope="col" className={`${TH_CLASS} text-right`}>Constancia</th>
-                <th scope="col" className={`${TH_CLASS} text-right`}>Tu libro</th>
-                <th scope="col" className={`${TH_CLASS} text-right`}>Diferencia</th>
-                <th scope="col" className="py-2 font-medium">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.reconciliation.map((row) => (
-                <tr key={row.concept} className="border-t border-hairline/50">
-                  <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">{RECONCILIATION_LABELS[row.concept]}</th>
-                  <td className="py-2 pr-3 text-right tabular-nums">{formatCents(row.constancia_cents)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{formatCents(row.ledger_cents)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{formatSignedCents(row.difference_cents)}</td>
-                  <td className="py-2"><Badge tone={STATUS_BADGES[row.status].tone}>{STATUS_BADGES[row.status].label}</Badge></td>
+        {data.reconciliation.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="mb-2 text-left text-xs font-medium text-ink-muted">Constancias contra tu libro de inversiones</caption>
+              <thead className="text-left text-xs text-ink-muted">
+                <tr>
+                  <th scope="col" className={TH_CLASS}>Concepto</th>
+                  <th scope="col" className={`${TH_CLASS} text-right`}>Constancia</th>
+                  <th scope="col" className={`${TH_CLASS} text-right`}>Tu libro</th>
+                  <th scope="col" className={`${TH_CLASS} text-right`}>Diferencia</th>
+                  <th scope="col" className="py-2 font-medium">Estado</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
+              </thead>
+              <tbody>
+                {data.reconciliation.map((row) => (
+                  <tr key={row.concept} className="border-t border-hairline/50">
+                    <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">{RECONCILIATION_LABELS[row.concept]}</th>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatCents(row.constancia_cents)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatCents(row.ledger_cents)}</td>
+                    <td className="py-2 pr-3 text-right tabular-nums">{formatSignedCents(row.difference_cents)}</td>
+                    <td className="py-2"><Badge tone={STATUS_BADGES[row.status].tone}>{STATUS_BADGES[row.status].label}</Badge></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
+      </div>
 
       {extras.length > 0 ? (
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_auto] sm:justify-start">
