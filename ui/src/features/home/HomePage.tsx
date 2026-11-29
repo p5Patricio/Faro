@@ -52,17 +52,28 @@ export function HomePage() {
 
       <HomeBentoSummary data={dashboard} />
 
-      <div className="grid grid-flow-dense grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-        <FinanceSummaryCard resource={dashboard.finance} />
-        <PortfolioSummaryCard resource={dashboard.positions} />
-        <MarketsTodayCard resource={dashboard.markets} />
-        <CryptoSummaryCard resource={dashboard.crypto} />
-        <SignalsSummaryCard resource={dashboard.signals} className="md:col-span-2" />
-        <NewsSummaryCard resource={dashboard.news} className="md:col-span-2" />
-        <TelegramStatusCard
-          resource={dashboard.telegram}
-          className="md:col-span-2 xl:col-span-1 2xl:col-span-4"
-        />
+      <div className="columns-1 gap-4 md:columns-2 xl:columns-3 2xl:columns-4">
+        <div className="mb-4 break-inside-avoid">
+          <FinanceSummaryCard resource={dashboard.finance} />
+        </div>
+        <div className="mb-4 break-inside-avoid">
+          <PortfolioSummaryCard resource={dashboard.positions} />
+        </div>
+        <div className="mb-4 break-inside-avoid">
+          <SignalsSummaryCard resource={dashboard.signals} />
+        </div>
+        <div className="mb-4 break-inside-avoid">
+          <CryptoSummaryCard resource={dashboard.crypto} />
+        </div>
+        <div className="mb-4 break-inside-avoid">
+          <NewsSummaryCard resource={dashboard.news} />
+        </div>
+        <div className="mb-4 break-inside-avoid">
+          <MarketsTodayCard resource={dashboard.markets} />
+        </div>
+        <div className="mb-4 break-inside-avoid">
+          <TelegramStatusCard resource={dashboard.telegram} />
+        </div>
       </div>
     </div>
   );

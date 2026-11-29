@@ -46,6 +46,9 @@ const SHOW_LABEL_MIN_WIDTH_PCT = 4.2;
 const SHOW_LABEL_MIN_HEIGHT_PCT = 3.8;
 const SHOW_SUBLABEL_MIN_WIDTH_PCT = 5.5;
 const SHOW_SUBLABEL_MIN_HEIGHT_PCT = 6.2;
+const SHOW_GROUP_HEADER_MIN_WIDTH_PCT = 7.5;
+const SHOW_GROUP_HEADER_MIN_HEIGHT_PCT = 9.0;
+const GROUP_HEADER_HEIGHT_PCT = 3.4;
 
 export function TreemapChart<TMeta = unknown>({
   groups,
@@ -56,7 +59,7 @@ export function TreemapChart<TMeta = unknown>({
 }: TreemapChartProps<TMeta>) {
   const [activeTileId, setActiveTileId] = useState<string | null>(null);
 
-  const leaves = useMemo(() => {
+  const { groupNodes, leaves } = useMemo(() => {
     const cleanGroups = groups
       .map((group) => ({
         name: group.name,
@@ -64,7 +67,12 @@ export function TreemapChart<TMeta = unknown>({
       }))
       .filter((group) => group.children.length > 0);
 
-    if (cleanGroups.length === 0) return [] as HierarchyRectangularNode<TreemapNodeDatum<TMeta>>[];
+    if (cleanGroups.length === 0) {
+      return {
+        groupNodes: [] as HierarchyRectangularNode<TreemapNodeDatum<TMeta>>[],
+        leaves: [] as HierarchyRectangularNode<TreemapNodeDatum<TMeta>>[],
+      };
+    }
 
     const rootDatum: TreemapNodeDatum<TMeta> = {
       name: 'root',
@@ -78,11 +86,22 @@ export function TreemapChart<TMeta = unknown>({
     const layoutRoot = treemap<TreemapNodeDatum<TMeta>>()
       .tile(treemapSquarify)
       .size([100, 100])
-      .paddingInner(0.35)
-      .paddingOuter(0.75)
+      .paddingOuter((node) => (node.depth === 0 ? 0.5 : 0.3))
+      .paddingTop((node) => {
+        if (node.depth === 0) return 0.5;
+        const width = node.x1 - node.x0;
+        const height = node.y1 - node.y0;
+        return width >= SHOW_GROUP_HEADER_MIN_WIDTH_PCT && height >= SHOW_GROUP_HEADER_MIN_HEIGHT_PCT
+          ? GROUP_HEADER_HEIGHT_PCT
+          : 0.3;
+      })
+      .paddingInner((node) => (node.depth === 0 ? 0.65 : 0.25))
       .round(false)(root);
 
-    return layoutRoot.leaves();
+    return {
+      groupNodes: layoutRoot.children ?? [],
+      leaves: layoutRoot.leaves(),
+    };
   }, [groups]);
 
   if (leaves.length === 0) return null;
@@ -98,11 +117,44 @@ export function TreemapChart<TMeta = unknown>({
       className={cn('relative w-full overflow-hidden rounded-xl border border-hairline/60 bg-inset', heightClassName, className)}
       onMouseLeave={() => setActiveTileId(null)}
     >
+      {groupNodes.map((groupNode) => {
+        if (isLeafDatum(groupNode.data)) return null;
+        const width = groupNode.x1 - groupNode.x0;
+        const height = groupNode.y1 - groupNode.y0;
+        if (width <= 0 || height <= 0) return null;
+        const showHeader =
+          width >= SHOW_GROUP_HEADER_MIN_WIDTH_PCT && height >= SHOW_GROUP_HEADER_MIN_HEIGHT_PCT;
+
+        return (
+          <div
+            key={groupNode.data.name}
+            data-treemap-group={groupNode.data.name}
+            className="pointer-events-none absolute overflow-hidden rounded-lg border border-hairline bg-surface/80"
+            style={{
+              left: `${groupNode.x0}%`,
+              top: `${groupNode.y0}%`,
+              width: `${width}%`,
+              height: `${height}%`,
+            }}
+          >
+            {showHeader ? (
+              <div
+                className="flex items-center px-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-secondary"
+                style={{ height: `${(GROUP_HEADER_HEIGHT_PCT / height) * 100}%` }}
+              >
+                <span className="min-w-0 truncate">{groupNode.data.name}</span>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+
       {leaves.map((node) => {
         if (!isLeafDatum(node.data)) return null;
         const leaf = node.data;
         const width = node.x1 - node.x0;
         const height = node.y1 - node.y0;
+        if (width <= 0 || height <= 0) return null;
         const showLabel = width >= SHOW_LABEL_MIN_WIDTH_PCT && height >= SHOW_LABEL_MIN_HEIGHT_PCT;
         const showSublabel =
           Boolean(leaf.sublabel) && width >= SHOW_SUBLABEL_MIN_WIDTH_PCT && height >= SHOW_SUBLABEL_MIN_HEIGHT_PCT;
