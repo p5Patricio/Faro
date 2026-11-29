@@ -139,6 +139,14 @@ def test_system_jobs_next_run_at_for_fixed_now(
     app.dependency_overrides[get_now] = lambda: fixed_now
 
     bot_finished = datetime(2026, 11, 28, 6, 45, tzinfo=MEXICO_TZ)
+    news_ingested = datetime(2026, 11, 28, 6, 6, tzinfo=MEXICO_TZ)
+    aapl = _insert_asset(db_connection, "AAPL", "Apple", "stock")
+    db_connection.execute("DELETE FROM news_headlines")
+    db_connection.execute(
+        "INSERT INTO news_headlines (asset_id, source, headline, published_at, ingested_at) "
+        "VALUES (%s, 'finnhub', 'News tick', %s, %s)",
+        (aapl, news_ingested - timedelta(minutes=10), news_ingested),
+    )
     db_connection.execute(
         "INSERT INTO finance_sync_batches (source, status, started_at, finished_at) "
         "VALUES ('telegram', 'ok', %s, %s)",
@@ -149,10 +157,29 @@ def test_system_jobs_next_run_at_for_fixed_now(
     assert jobs["daily_cycle"]["next_run_at"] == "2026-11-29T06:20:00-06:00"
     assert jobs["weekly_retrain"]["next_run_at"] == "2026-11-29T06:40:00-06:00"
     assert jobs["fundamental_ingestion"]["next_run_at"] == "2026-11-30T05:40:00-06:00"
+    assert jobs["news_ingestion"]["next_run_at"] == "2026-11-28T07:05:00-06:00"
     assert jobs["telegram_bot_sync"]["next_run_at"] == "2026-11-28T07:15:00-06:00"
     assert jobs["daily_backup"]["next_run_at"] == "2026-11-28T21:00:00-06:00"
     assert jobs["daily_backup"]["last_run_at"] is None
+    assert datetime.fromisoformat(jobs["news_ingestion"]["last_run_at"]) == news_ingested
     assert datetime.fromisoformat(jobs["telegram_bot_sync"]["last_run_at"]) == bot_finished
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "expected_next"),
+    [
+        (5, 0, "2026-11-28T06:05:00-06:00"),
+        (10, 20, "2026-11-28T11:05:00-06:00"),
+        (23, 30, "2026-11-29T06:05:00-06:00"),
+    ],
+    ids=["before_window", "inside_window", "after_window"],
+)
+def test_system_jobs_hourly_news_next_run_at(
+    client: TestClient, hour: int, minute: int, expected_next: str
+) -> None:
+    app.dependency_overrides[get_now] = lambda: datetime(2026, 11, 28, hour, minute, tzinfo=MEXICO_TZ)
+    jobs = {job["key"]: job for job in client.get("/api/system/jobs").json()["jobs"]}
+    assert jobs["news_ingestion"]["next_run_at"] == expected_next
 
 
 def test_telegram_status_never_contains_token_and_503_when_db_down(
