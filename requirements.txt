@@ -17,6 +17,7 @@ requests==2.33.1
 psycopg[binary]==3.3.4
 psycopg-pool==3.3.1
 PyPortfolioOpt==1.6.0
+google-genai==3.6.1
 
 # FinBERT sentiment scoring (brain/sentiment_factors.py). Heavy and OPTIONAL
 # for the test suite: transformers/torch are imported lazily, inside
