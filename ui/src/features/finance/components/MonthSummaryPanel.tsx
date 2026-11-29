@@ -82,49 +82,53 @@ export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanel
         </p>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline md:grid-cols-5">
-        <StatTile label="Ingresos" value={formatCents(summary.income_cents, BASE_CURRENCY)} />
-        <StatTile
-          label="Gastos"
-          value={formatCents(summary.spending_cents, BASE_CURRENCY)}
-          hint="Sin contar lo ahorrado"
-        />
-        <StatTile
-          label="Ahorrado"
-          value={formatCents(summary.saved_cents, BASE_CURRENCY)}
-          hint="Ahorro e inversión"
-        />
-        {/* The sign and the icon carry the direction; the colour only reinforces it. */}
-        <StatTile
-          label="Sin gastar"
-          value={formatSignedCents(summary.net_cents, BASE_CURRENCY)}
-          hint={notSpent.hint}
-          icon={notSpent.icon}
-          valueClassName={notSpent.className}
-        />
-        <StatTile
-          label="Tasa de ahorro"
-          value={`${summary.savings_rate_pct.toFixed(0)}%`}
-          hint="Ahorrado entre ingresos"
-          className="col-span-2 md:col-span-1"
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] xl:items-start">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline md:grid-cols-5 xl:grid-cols-2">
+            <StatTile label="Ingresos" value={formatCents(summary.income_cents, BASE_CURRENCY)} />
+            <StatTile
+              label="Gastos"
+              value={formatCents(summary.spending_cents, BASE_CURRENCY)}
+              hint="Sin contar lo ahorrado"
+            />
+            <StatTile
+              label="Ahorrado"
+              value={formatCents(summary.saved_cents, BASE_CURRENCY)}
+              hint="Ahorro e inversión"
+            />
+            {/* The sign and the icon carry the direction; the colour only reinforces it. */}
+            <StatTile
+              label="Sin gastar"
+              value={formatSignedCents(summary.net_cents, BASE_CURRENCY)}
+              hint={notSpent.hint}
+              icon={notSpent.icon}
+              valueClassName={notSpent.className}
+            />
+            <StatTile
+              label="Tasa de ahorro"
+              value={`${summary.savings_rate_pct.toFixed(0)}%`}
+              hint="Ahorrado entre ingresos"
+              className="col-span-2 md:col-span-1 xl:col-span-2"
+            />
+          </div>
+
+          {uncategorizedCents > 0 ? (
+            <p className="flex max-w-[70ch] items-start gap-2 text-xs text-ink-muted">
+              <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
+              <span>
+                {formatCents(uncategorizedCents, BASE_CURRENCY)} de tus gastos no tienen categoría: cuentan como gasto,
+                pero no entran en ninguna barra del reparto 50/30/20.
+              </span>
+            </p>
+          ) : null}
+        </div>
+
+        <BudgetFlowDiagram
+          buckets={summary.buckets}
+          incomeCents={summary.income_cents}
+          dataSufficient={summary.data_sufficient}
         />
       </div>
-
-      {uncategorizedCents > 0 ? (
-        <p className="flex items-start gap-2 text-xs text-ink-muted">
-          <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
-          <span>
-            {formatCents(uncategorizedCents, BASE_CURRENCY)} de tus gastos no tienen categoría: cuentan como gasto,
-            pero no entran en ninguna barra del reparto 50/30/20.
-          </span>
-        </p>
-      ) : null}
-
-      <BudgetFlowDiagram
-        buckets={summary.buckets}
-        incomeCents={summary.income_cents}
-        dataSufficient={summary.data_sufficient}
-      />
     </div>
   );
 }

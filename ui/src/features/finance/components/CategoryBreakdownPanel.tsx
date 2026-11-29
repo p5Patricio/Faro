@@ -114,38 +114,42 @@ export function CategoryBreakdownPanel({
 
   return (
     <Panel title="Categorías y presupuesto" icon={<IconListCheck aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
-      {error ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudo cargar el desglose por categoría"
-        />
-      ) : loading && breakdown.length === 0 ? (
-        <SkeletonTable rows={4} />
-      ) : breakdown.length === 0 ? (
-        <EmptyState
-          icon={<IconListCheck aria-hidden="true" size={24} stroke={1.75} />}
-          title="Sin gastos ni presupuestos este mes"
-          hint="Registra gastos para ver su desglose por categoría, o define un límite con el formulario de abajo."
-        />
-      ) : (
-        <div className="flex flex-col">
-          <HorizontalBarChart
-            data={chartData}
-            ariaLabel={`Gasto por categoría del mes ${month}`}
-            formatTick={(cents) => formatCents(Math.round(cents), BASE_CURRENCY)}
-          />
-          <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5 text-sm">
-            <span className="font-medium text-ink">
-              Total de gastos del mes <span className="text-xs font-normal text-ink-muted">(incluye lo ahorrado)</span>
-            </span>
-            <span className="font-semibold tabular-nums text-ink">{formatCents(totalCents, BASE_CURRENCY)}</span>
-          </div>
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,1fr)] xl:items-start">
+        <div>
+          {error ? (
+            <EmptyState
+              variant="error"
+              icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
+              title="No se pudo cargar el desglose por categoría"
+            />
+          ) : loading && breakdown.length === 0 ? (
+            <SkeletonTable rows={4} />
+          ) : breakdown.length === 0 ? (
+            <EmptyState
+              icon={<IconListCheck aria-hidden="true" size={24} stroke={1.75} />}
+              title="Sin gastos ni presupuestos este mes"
+              hint="Registra gastos para ver su desglose por categoría, o define un límite con el formulario de abajo."
+            />
+          ) : (
+            <div className="flex flex-col">
+              <HorizontalBarChart
+                data={chartData}
+                ariaLabel={`Gasto por categoría del mes ${month}`}
+                formatTick={(cents) => formatCents(Math.round(cents), BASE_CURRENCY)}
+              />
+              <div className="flex items-baseline justify-between gap-3 border-t border-hairline pt-2.5 text-sm">
+                <span className="font-medium text-ink">
+                  Total de gastos del mes <span className="text-xs font-normal text-ink-muted">(incluye lo ahorrado)</span>
+                </span>
+                <span className="font-semibold tabular-nums text-ink">{formatCents(totalCents, BASE_CURRENCY)}</span>
+              </div>
+            </div>
+          )}
         </div>
-      )}
 
-      <div className="mt-5 border-t border-hairline/60 pt-4">
-        <BudgetForm categories={categories} month={month} onSaved={onSaved} />
+        <div className="border-t border-hairline/60 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
+          <BudgetForm categories={categories} month={month} onSaved={onSaved} />
+        </div>
       </div>
     </Panel>
   );
@@ -192,7 +196,7 @@ function BudgetForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:items-end">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:items-end xl:grid-cols-2">
       <label className="block text-xs text-ink-muted sm:col-span-2">
         Categoría
         <select
@@ -252,12 +256,12 @@ function BudgetForm({
       <button
         type="submit"
         disabled={saving}
-        className="inline-flex h-9 items-center justify-center rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-5"
+        className="inline-flex h-9 items-center justify-center rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-5 xl:col-span-2"
       >
         {saving ? 'Guardando' : 'Guardar presupuesto'}
       </button>
 
-      {status ? <p className="text-xs text-ink-muted sm:col-span-5">{status}</p> : null}
+      {status ? <p className="text-xs text-ink-muted sm:col-span-5 xl:col-span-2">{status}</p> : null}
     </form>
   );
 }

@@ -54,7 +54,7 @@ export function TelegramHelpCard() {
           <h2 id="telegram-help-heading" className="text-base font-semibold text-ink">
             Cómo usar el bot
           </h2>
-          <p className="mt-1 text-sm text-ink-secondary">
+          <p className="mt-1 max-w-[70ch] text-sm text-ink-secondary">
             Envía mensajes de texto libre desde el chat autorizado (sin comandos con diagonal). El bot
             consulta los mensajes pendientes en cada sincronización programada y responde con{' '}
             <code className="rounded bg-inset px-1.5 py-0.5 font-mono text-xs text-ink">OK</code> solo

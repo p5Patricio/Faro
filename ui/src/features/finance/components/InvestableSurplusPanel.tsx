@@ -65,7 +65,7 @@ export function InvestableSurplusPanel({
 
       <HistoryNote history={history} />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-2xl border border-hairline bg-surface p-5">
           <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold tracking-wide text-ink-secondary">
             <IconRepeat aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
@@ -138,68 +138,68 @@ export function InvestableSurplusPanel({
             </>
           )}
         </div>
-      </div>
 
-      <div className="rounded-2xl border border-hairline bg-surface p-5">
-        <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold tracking-wide text-ink-secondary">
-          <IconCompass aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
-          Flujo de caja a 30 días
-        </h2>
-        {!cashFlowForecast.data_sufficient ? (
-          <EmptyState
-            icon={<IconCompass aria-hidden="true" size={24} stroke={1.75} />}
-            title="Todavía no hay nada que proyectar"
-            hint={`No hay pagos por vencer en los próximos ${cashFlowForecast.horizon_days} días ni ingresos de meses anteriores con los que proyectar.`}
-          />
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <ForecastStat label="Horizonte" value={`${cashFlowForecast.horizon_days} días`} />
-              <ForecastStat
-                label="Ingreso esperado (estimado)"
-                value={
-                  cashFlowForecast.expected_income_cents != null
-                    ? formatCents(cashFlowForecast.expected_income_cents, BASE_CURRENCY)
-                    : 'Sin historial'
-                }
-              />
-              <ForecastStat
-                label="Pagos comprometidos"
-                value={formatCents(cashFlowForecast.committed_bills_cents, BASE_CURRENCY)}
-              />
-              <ForecastStat
-                label="Neto proyectado"
-                value={
-                  cashFlowForecast.projected_net_cents != null
-                    ? formatSignedCents(cashFlowForecast.projected_net_cents, BASE_CURRENCY)
-                    : 'Sin historial'
-                }
-                valueClassName={
-                  cashFlowForecast.projected_net_cents == null
-                    ? undefined
-                    : cashFlowForecast.projected_net_cents >= 0
-                      ? 'text-status-good'
-                      : 'text-status-critical'
-                }
-              />
-            </div>
-            {!cashFlowForecast.income_data_sufficient ? (
-              <p className="mt-3 flex items-start gap-1.5 text-xs text-ink-muted">
-                <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
-                Todavía no hay un mes anterior con ingresos registrados, así que no se proyecta un ingreso ni un
-                neto. Los pagos comprometidos sí se muestran.
-              </p>
-            ) : null}
-            {cashFlowForecast.overdue_bills_count > 0 ? (
-              <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-status-critical">
-                <IconAlertTriangle aria-hidden="true" size={14} stroke={1.75} className="shrink-0" />
-                Incluye {formatCents(cashFlowForecast.overdue_bills_cents, BASE_CURRENCY)} de{' '}
-                {cashFlowForecast.overdue_bills_count} pago
-                {cashFlowForecast.overdue_bills_count === 1 ? ' vencido' : 's vencidos'}
-              </p>
-            ) : null}
-          </>
-        )}
+        <div className="rounded-2xl border border-hairline bg-surface p-5 md:col-span-2 xl:col-span-1">
+          <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold tracking-wide text-ink-secondary">
+            <IconCompass aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
+            Flujo de caja a 30 días
+          </h2>
+          {!cashFlowForecast.data_sufficient ? (
+            <EmptyState
+              icon={<IconCompass aria-hidden="true" size={24} stroke={1.75} />}
+              title="Todavía no hay nada que proyectar"
+              hint={`No hay pagos por vencer en los próximos ${cashFlowForecast.horizon_days} días ni ingresos de meses anteriores con los que proyectar.`}
+            />
+          ) : (
+            <>
+              <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 xl:grid-cols-2">
+                <ForecastStat label="Horizonte" value={`${cashFlowForecast.horizon_days} días`} />
+                <ForecastStat
+                  label="Ingreso esperado (estimado)"
+                  value={
+                    cashFlowForecast.expected_income_cents != null
+                      ? formatCents(cashFlowForecast.expected_income_cents, BASE_CURRENCY)
+                      : 'Sin historial'
+                  }
+                />
+                <ForecastStat
+                  label="Pagos comprometidos"
+                  value={formatCents(cashFlowForecast.committed_bills_cents, BASE_CURRENCY)}
+                />
+                <ForecastStat
+                  label="Neto proyectado"
+                  value={
+                    cashFlowForecast.projected_net_cents != null
+                      ? formatSignedCents(cashFlowForecast.projected_net_cents, BASE_CURRENCY)
+                      : 'Sin historial'
+                  }
+                  valueClassName={
+                    cashFlowForecast.projected_net_cents == null
+                      ? undefined
+                      : cashFlowForecast.projected_net_cents >= 0
+                        ? 'text-status-good'
+                        : 'text-status-critical'
+                  }
+                />
+              </div>
+              {!cashFlowForecast.income_data_sufficient ? (
+                <p className="mt-3 flex max-w-[70ch] items-start gap-1.5 text-xs text-ink-muted">
+                  <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
+                  Todavía no hay un mes anterior con ingresos registrados, así que no se proyecta un ingreso ni un
+                  neto. Los pagos comprometidos sí se muestran.
+                </p>
+              ) : null}
+              {cashFlowForecast.overdue_bills_count > 0 ? (
+                <p className="mt-3 flex items-center gap-1.5 text-xs font-medium text-status-critical">
+                  <IconAlertTriangle aria-hidden="true" size={14} stroke={1.75} className="shrink-0" />
+                  Incluye {formatCents(cashFlowForecast.overdue_bills_cents, BASE_CURRENCY)} de{' '}
+                  {cashFlowForecast.overdue_bills_count} pago
+                  {cashFlowForecast.overdue_bills_count === 1 ? ' vencido' : 's vencidos'}
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -286,11 +286,11 @@ function InsightCard({
       )}
     >
       <p className="relative text-[11px] font-semibold uppercase tracking-wider text-beam">Excedente invertible</p>
-      <p className="font-display relative mt-2.5 max-w-[34ch] text-[26px] leading-[1.28] text-cream">{sentence}</p>
+      <p className="font-display relative mt-2.5 max-w-[70ch] text-[26px] leading-[1.28] text-cream">{sentence}</p>
       {followUp ? (
-        <p className="relative mt-3 max-w-[46ch] text-[13px] leading-relaxed text-ink-secondary">{followUp}</p>
+        <p className="relative mt-3 max-w-[70ch] text-[13px] leading-relaxed text-ink-secondary">{followUp}</p>
       ) : null}
-      {basis ? <p className="relative mt-2 max-w-[46ch] text-xs leading-relaxed text-ink-muted">{basis}</p> : null}
+      {basis ? <p className="relative mt-2 max-w-[70ch] text-xs leading-relaxed text-ink-muted">{basis}</p> : null}
     </div>
   );
 }
