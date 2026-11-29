@@ -43,7 +43,7 @@ export function DashboardCard({
     <section
       aria-label={title}
       className={cn(
-        'flex flex-col rounded-xl border border-hairline/70 bg-surface/90 p-4 backdrop-blur-sm md:p-5',
+        '@container flex flex-col rounded-xl border border-hairline/70 bg-surface/90 p-4 backdrop-blur-sm md:p-5',
         className,
       )}
     >

@@ -140,6 +140,21 @@ describe('AppShell, routing, and theme', () => {
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
   });
 
+  it('shows WarmTooltip "Abrir menú" when closed and "Cerrar menú" when open on hover', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const openButton = screen.getByRole('button', { name: 'Abrir menú de navegación' });
+    await user.hover(openButton);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Abrir menú');
+
+    await user.click(openButton);
+    const closeButton = screen.getByRole('button', { name: 'Cerrar menú de navegación' });
+    await user.unhover(closeButton);
+    await user.hover(closeButton);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Cerrar menú');
+  });
+
   it('redirects unknown routes to "/"', async () => {
     window.history.pushState({}, '', '/ruta-desconocida');
     render(<App />);

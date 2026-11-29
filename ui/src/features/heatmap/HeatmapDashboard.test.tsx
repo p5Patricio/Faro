@@ -68,6 +68,7 @@ describe('HeatmapDashboard', () => {
     expect(screen.getByRole('button', { name: 'MSFT · Microsoft Corp. · -0.87%' })).toBeInTheDocument();
     expect(screen.getByText('AAPL')).toBeInTheDocument();
     expect(screen.getByText('+1.23%')).toBeInTheDocument();
+    expect(screen.getByText('Information Technology')).toBeInTheDocument();
     expect(screen.getByText('2 tickers')).toBeInTheDocument();
     expect(screen.getByText('-6%')).toBeInTheDocument();
     expect(screen.getByText('+6%')).toBeInTheDocument();
