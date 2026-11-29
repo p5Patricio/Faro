@@ -228,6 +228,24 @@ describe('HomePage', () => {
     for (const route of ['/finanzas', '/inversiones', '/panorama', '/mercados', '/macro', '/mapa-de-calor', '/telegram']) {
       expect(hrefs).toContain(route);
     }
+
+    const bento = screen.getByRole('region', { name: 'Resumen' });
+    expect(within(bento).getByText('Ahorro neto (mes)')).toBeInTheDocument();
+    expect(within(bento).getByText('Costo base portafolio')).toBeInTheDocument();
+    expect(within(bento).getByText('Señales del modelo')).toBeInTheDocument();
+    expect(within(bento).getByText('Bitcoin (1d)')).toBeInTheDocument();
+    expect(within(bento).getByText('Sentimiento noticias')).toBeInTheDocument();
+    expect(within(bento).getByText('Próxima tarea')).toBeInTheDocument();
+
+    expect(within(bento).getByText(/28,000/)).toBeInTheDocument();
+    expect(within(bento).getByText(/105,000/)).toBeInTheDocument();
+    expect(within(bento).getByText('1 con futuro · 1 a descartar')).toBeInTheDocument();
+    expect(within(bento).getByText('+2.45%')).toBeInTheDocument();
+    expect(within(bento).getByText('+4')).toBeInTheDocument();
+    expect(within(bento).getByText('Sincronización del bot')).toBeInTheDocument();
+
+    // Shared data hook: exactly one GET per endpoint (8 total), no duplicate fetches for bento tiles.
+    expect(vi.mocked(axios.get)).toHaveBeenCalledTimes(8);
   });
 
   it('shows the API reason when data_sufficient is false and isolates a failing card', async () => {

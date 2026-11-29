@@ -27,7 +27,7 @@ import {
   safeExternalUrl,
   toneTextClass,
 } from '../format.ts';
-import { useHomeResource } from '../hooks/useHomeResource.ts';
+import { useHomeResource, type HomeResourceState } from '../hooks/useHomeResource.ts';
 import type {
   DashboardCryptoResponse,
   DashboardSignalItem,
@@ -53,14 +53,22 @@ function isHistoryMonthArray(value: HomeFinanceSummaryResponse['history']): valu
   return Array.isArray(value);
 }
 
-export function FinanceSummaryCard() {
+export function FinanceSummaryCard({
+  resource,
+  className,
+}: {
+  resource?: HomeResourceState<HomeFinanceSummaryResponse>;
+  className?: string;
+} = {}) {
   const currentMonth = useMemo(() => formatMonth(), []);
   const params = useMemo(() => ({ month: currentMonth }), [currentMonth]);
-  const { data, loading, error, refetch } = useHomeResource<HomeFinanceSummaryResponse>(
+  const internal = useHomeResource<HomeFinanceSummaryResponse>(
     '/finance/summary',
     'No se pudo cargar el resumen financiero.',
     params,
+    !resource,
   );
+  const { data, loading, error, refetch } = resource ?? internal;
 
   const summary = data?.monthly_summary;
   const insufficient =
@@ -107,6 +115,7 @@ export function FinanceSummaryCard() {
       error={error}
       onRetry={() => void refetch()}
       emptyReason={emptyReason}
+      className={className}
     >
       {!emptyReason && summary ? (
         <div className="space-y-4">
@@ -153,11 +162,20 @@ export function FinanceSummaryCard() {
   );
 }
 
-export function PortfolioSummaryCard() {
-  const { data, loading, error, refetch } = useHomeResource<HomePositionsResponse>(
+export function PortfolioSummaryCard({
+  resource,
+  className,
+}: {
+  resource?: HomeResourceState<HomePositionsResponse>;
+  className?: string;
+} = {}) {
+  const internal = useHomeResource<HomePositionsResponse>(
     '/investments/positions',
     'No se pudo cargar tu portafolio de inversiones.',
+    undefined,
+    !resource,
   );
+  const { data, loading, error, refetch } = resource ?? internal;
 
   const positions = useMemo(() => data?.positions ?? [], [data?.positions]);
   const insufficient = !loading && !error && (!data || data.data_sufficient === false || positions.length === 0);
@@ -193,6 +211,7 @@ export function PortfolioSummaryCard() {
       error={error}
       onRetry={() => void refetch()}
       emptyReason={emptyReason}
+      className={className}
     >
       <div className="space-y-3">
         <dl className="grid grid-cols-2 gap-2.5">
@@ -331,13 +350,21 @@ function SignalList({
   );
 }
 
-export function SignalsSummaryCard({ className }: { className?: string }) {
+export function SignalsSummaryCard({
+  resource,
+  className,
+}: {
+  resource?: HomeResourceState<DashboardSignalsResponse>;
+  className?: string;
+} = {}) {
   const params = useMemo(() => ({ limit: 5 }), []);
-  const { data, loading, error, refetch } = useHomeResource<DashboardSignalsResponse>(
+  const internal = useHomeResource<DashboardSignalsResponse>(
     '/dashboard/signals',
     'No se pudieron cargar las señales de acciones.',
     params,
+    !resource,
   );
+  const { data, loading, error, refetch } = resource ?? internal;
 
   const insufficient = !loading && !error && (!data || !data.data_sufficient);
   const emptyReason = insufficient ? (data?.reason ?? 'Aún no hay predicciones disponibles.') : null;
@@ -382,11 +409,20 @@ export function SignalsSummaryCard({ className }: { className?: string }) {
   );
 }
 
-export function CryptoSummaryCard() {
-  const { data, loading, error, refetch } = useHomeResource<DashboardCryptoResponse>(
+export function CryptoSummaryCard({
+  resource,
+  className,
+}: {
+  resource?: HomeResourceState<DashboardCryptoResponse>;
+  className?: string;
+} = {}) {
+  const internal = useHomeResource<DashboardCryptoResponse>(
     '/dashboard/crypto',
     'No se pudieron cargar las criptomonedas.',
+    undefined,
+    !resource,
   );
+  const { data, loading, error, refetch } = resource ?? internal;
 
   const insufficient = !loading && !error && (!data || !data.data_sufficient);
   const emptyReason = insufficient ? (data?.reason ?? 'Aún no hay precios de criptomonedas disponibles.') : null;
@@ -401,6 +437,7 @@ export function CryptoSummaryCard() {
       error={error}
       onRetry={() => void refetch()}
       emptyReason={emptyReason}
+      className={className}
     >
       {!emptyReason && data ? (
         <ul className="space-y-2.5">
@@ -464,13 +501,21 @@ function sentimentMeta(label: string | null): { text: string; className: string 
   return { text: 'Sin dato', className: 'bg-surface-2 text-ink-muted' };
 }
 
-export function NewsSummaryCard({ className }: { className?: string }) {
+export function NewsSummaryCard({
+  resource,
+  className,
+}: {
+  resource?: HomeResourceState<NewsResponse>;
+  className?: string;
+} = {}) {
   const params = useMemo(() => ({ limit: 8 }), []);
-  const { data, loading, error, refetch } = useHomeResource<NewsResponse>(
+  const internal = useHomeResource<NewsResponse>(
     '/news',
     'No se pudieron cargar las noticias y el análisis de sentimiento.',
     params,
+    !resource,
   );
+  const { data, loading, error, refetch } = resource ?? internal;
 
   const insufficient = !loading && !error && (!data || !data.data_sufficient);
   const emptyReason = insufficient
@@ -512,12 +557,15 @@ export function NewsSummaryCard({ className }: { className?: string }) {
             />
           ) : null}
 
-          <ul className="divide-y divide-hairline/50">
+          <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             {(data.items ?? []).slice(0, 8).map((item, index) => {
               const chip = sentimentMeta(item.sentiment_label);
               const href = safeExternalUrl(item.url);
               return (
-                <li key={`${item.ticker}-${item.published_at ?? index}`} className="py-2 first:pt-0 last:pb-0">
+                <li
+                  key={`${item.ticker}-${item.published_at ?? index}`}
+                  className="rounded-lg border border-hairline/40 bg-surface-2/45 px-3 py-2"
+                >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       {href ? (
@@ -552,11 +600,20 @@ export function NewsSummaryCard({ className }: { className?: string }) {
   );
 }
 
-export function MarketsTodayCard() {
-  const { data, loading, error, refetch } = useHomeResource<HomeMarketsOverviewResponse>(
+export function MarketsTodayCard({
+  resource,
+  className,
+}: {
+  resource?: HomeResourceState<HomeMarketsOverviewResponse>;
+  className?: string;
+} = {}) {
+  const internal = useHomeResource<HomeMarketsOverviewResponse>(
     '/markets/overview',
     'No se pudo cargar el panorama de mercados.',
+    undefined,
+    !resource,
   );
+  const { data, loading, error, refetch } = resource ?? internal;
 
   const indexItems = useMemo(() => {
     const groups = data?.groups ?? [];
@@ -578,6 +635,7 @@ export function MarketsTodayCard() {
       error={error}
       onRetry={() => void refetch()}
       emptyReason={emptyReason}
+      className={className}
       headerBadge={
         data?.is_demo ? (
           <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-status-warning">
@@ -620,11 +678,20 @@ export function MarketsTodayCard() {
   );
 }
 
-export function TelegramStatusCard({ className }: { className?: string }) {
-  const { data, loading, error, refetch } = useHomeResource<TelegramStatusResponse>(
+export function TelegramStatusCard({
+  resource,
+  className,
+}: {
+  resource?: HomeResourceState<TelegramStatusResponse>;
+  className?: string;
+} = {}) {
+  const internal = useHomeResource<TelegramStatusResponse>(
     '/telegram/status',
     'No se pudo consultar el estado del bot de Telegram.',
+    undefined,
+    !resource,
   );
+  const { data, loading, error, refetch } = resource ?? internal;
 
   const emptyReason = !loading && !error && !data ? 'Sin información del bot de Telegram por ahora.' : null;
 
@@ -642,7 +709,7 @@ export function TelegramStatusCard({ className }: { className?: string }) {
     >
       {data ? (
         <div className="space-y-3">
-          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-1">
+          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
             <div className="flex items-center justify-between rounded-lg border border-hairline/50 bg-surface-2/60 px-3 py-2 text-xs">
               <dt className="text-ink-muted">Configurado</dt>
               <dd className={`font-semibold ${data.configured ? 'text-status-good' : 'text-status-warning'}`}>
