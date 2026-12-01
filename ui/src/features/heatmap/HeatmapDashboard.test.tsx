@@ -69,7 +69,9 @@ describe('HeatmapDashboard', () => {
     expect(screen.getByText('AAPL')).toBeInTheDocument();
     expect(screen.getByText('▲ +1.23%')).toBeInTheDocument();
     expect(screen.getByText('▼ -0.87%')).toBeInTheDocument();
-    expect(screen.getByText('Information Technology')).toBeInTheDocument();
+    // The sector is named twice: in its on-map header and in the always-visible summary.
+    expect(screen.getAllByText('Information Technology')).toHaveLength(2);
+    expect(within(screen.getByRole('list', { name: 'Resumen por sector' })).getByText('▲ +0.22%')).toBeInTheDocument();
     expect(screen.getByText('2 tickers')).toBeInTheDocument();
     expect(screen.getByText('-6%')).toBeInTheDocument();
     expect(screen.getByText('+6%')).toBeInTheDocument();

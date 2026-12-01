@@ -13,6 +13,7 @@ import { COLOR_DOMAIN_PCT, TILE_TEXT_COLOR, tileFillColor } from './heatmapColor
 import { formatChangePct, formatChangeWithMark, formatMarketCap, sectorName } from './heatmapFormat.ts';
 import { HeatmapTable } from './HeatmapTable.tsx';
 import { useHeatmap } from './hooks/useHeatmapApi.ts';
+import { SectorSummary } from './SectorSummary.tsx';
 import type { HeatmapMarket, HeatmapTile } from './types.ts';
 
 type HeatmapView = 'map' | 'table';
@@ -146,6 +147,7 @@ export function HeatmapDashboard() {
                 heightClassName="h-[460px] sm:h-[520px] lg:h-[min(78vh,760px)] 2xl:h-[min(82vh,880px)]"
                 renderTooltip={(leaf) => <HeatmapTooltip tile={leaf.meta} />}
               />
+              <SectorSummary tiles={tiles} />
             </div>
           ) : (
             <div role="tabpanel" id="heatmap-view-panel-table" aria-labelledby="heatmap-view-tab-table">
