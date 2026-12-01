@@ -10,8 +10,17 @@ import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { COLOR_DOMAIN_PCT, TILE_TEXT_COLOR, tileFillColor } from './heatmapColors.ts';
+import { formatChangePct, formatChangeWithMark, formatMarketCap, sectorName } from './heatmapFormat.ts';
+import { HeatmapTable } from './HeatmapTable.tsx';
 import { useHeatmap } from './hooks/useHeatmapApi.ts';
 import type { HeatmapMarket, HeatmapTile } from './types.ts';
+
+type HeatmapView = 'map' | 'table';
+
+const VIEW_OPTIONS: SegmentOption<HeatmapView>[] = [
+  { value: 'map', label: 'Mapa' },
+  { value: 'table', label: 'Tabla' },
+];
 
 const MARKET_OPTIONS: SegmentOption<HeatmapMarket>[] = [
   { value: 'us', label: 'EE. UU.' },
@@ -25,29 +34,10 @@ const MARKET_TITLES: Record<HeatmapMarket, string> = {
   ca: 'Canadá',
 };
 
-function formatChangePct(value: number): string {
-  const sign = value > 0 ? '+' : '';
-  return `${sign}${value.toFixed(2)}%`;
-}
-
-// Direction is also a symbol, not only green/red: the two hues are close in
-// luminance, so they are hard to tell apart with color-vision deficiency.
-function formatChangeWithMark(value: number): string {
-  const mark = value > 0 ? '▲ ' : value < 0 ? '▼ ' : '';
-  return `${mark}${formatChangePct(value)}`;
-}
-
-function formatMarketCap(value: number): string {
-  if (value >= 1e12) return `$${(value / 1e12).toFixed(2)}T`;
-  if (value >= 1e9) return `$${(value / 1e9).toFixed(1)}B`;
-  if (value >= 1e6) return `$${(value / 1e6).toFixed(0)}M`;
-  return `$${value.toFixed(0)}`;
-}
-
 function buildSectorGroups(tiles: HeatmapTile[]): TreemapGroupInput<HeatmapTile>[] {
   const bySector = new Map<string, TreemapLeafInput<HeatmapTile>[]>();
   for (const tile of tiles) {
-    const sector = tile.sector || 'Otros';
+    const sector = sectorName(tile);
     const changeText = formatChangePct(tile.change_pct);
     const leaf: TreemapLeafInput<HeatmapTile> = {
       id: tile.ticker,
@@ -94,6 +84,7 @@ function HeatmapTooltip({ tile }: { tile: HeatmapTile }) {
  */
 export function HeatmapDashboard() {
   const [market, setMarket] = useState<HeatmapMarket>('us');
+  const [view, setView] = useState<HeatmapView>('map');
   const { data: tiles, loading, error, refetch } = useHeatmap(market);
   const groups = useMemo(() => buildSectorGroups(tiles), [tiles]);
   const firstLoad = loading && tiles.length === 0;
@@ -112,6 +103,14 @@ export function HeatmapDashboard() {
             value={market}
             onChange={setMarket}
             options={MARKET_OPTIONS}
+            className="w-full sm:w-fit 2xl:w-full"
+          />
+          <SegmentedControl
+            label="Vista"
+            value={view}
+            onChange={setView}
+            options={VIEW_OPTIONS}
+            idPrefix="heatmap-view"
             className="w-full sm:w-fit 2xl:w-full"
           />
           {!firstLoad && allEstimated ? (
@@ -139,17 +138,26 @@ export function HeatmapDashboard() {
               icon={<IconLayoutGrid aria-hidden="true" size={24} stroke={1.75} />}
               title="Sin datos de mercado para mostrar."
             />
+          ) : view === 'map' ? (
+            <div role="tabpanel" id="heatmap-view-panel-map" aria-labelledby="heatmap-view-tab-map">
+              <TreemapChart
+                groups={groups}
+                ariaLabel={`Mapa de calor del mercado ${MARKET_TITLES[market]} con ${tiles.length} emisoras`}
+                heightClassName="h-[460px] sm:h-[520px] lg:h-[min(78vh,760px)] 2xl:h-[min(82vh,880px)]"
+                renderTooltip={(leaf) => <HeatmapTooltip tile={leaf.meta} />}
+              />
+            </div>
           ) : (
-            <TreemapChart
-              groups={groups}
-              ariaLabel={`Mapa de calor del mercado ${MARKET_TITLES[market]} con ${tiles.length} emisoras`}
-              heightClassName="h-[460px] sm:h-[520px] lg:h-[min(78vh,760px)] 2xl:h-[min(82vh,880px)]"
-              renderTooltip={(leaf) => <HeatmapTooltip tile={leaf.meta} />}
-            />
+            <div role="tabpanel" id="heatmap-view-panel-table" aria-labelledby="heatmap-view-tab-table">
+              <HeatmapTable
+                tiles={tiles}
+                ariaLabel={`Tabla del mercado ${MARKET_TITLES[market]} con ${tiles.length} emisoras, ordenada por capitalización`}
+              />
+            </div>
           )}
         </div>
 
-        {!firstLoad && tiles.length > 0 ? (
+        {!firstLoad && tiles.length > 0 && view === 'map' ? (
           <div className="flex items-center justify-center gap-2 text-[11px] tabular-nums text-ink-secondary 2xl:col-start-2 2xl:row-start-2 2xl:justify-start 2xl:rounded-lg 2xl:border 2xl:border-hairline/60 2xl:bg-inset 2xl:p-3">
             <span>-{COLOR_DOMAIN_PCT}%</span>
             <div

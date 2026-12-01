@@ -1,0 +1,50 @@
+import { useMemo } from 'react';
+import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { formatChangeWithMark, formatMarketCap, sectorName } from './heatmapFormat.ts';
+import type { HeatmapTile } from './types.ts';
+
+// Text on the table surface: status-good / status-critical pass 4.5:1 in both themes.
+function changeClass(value: number): string {
+  if (value > 0) return 'text-status-good';
+  if (value < 0) return 'text-status-critical';
+  return 'text-ink-secondary';
+}
+
+const COLUMNS: Column<HeatmapTile>[] = [
+  {
+    key: 'ticker',
+    header: 'Emisora',
+    render: (tile) => (
+      <>
+        <span className="font-semibold text-ink">{tile.ticker}</span>{' '}
+        <span className="text-ink-muted">{tile.name}</span>
+      </>
+    ),
+  },
+  { key: 'sector', header: 'Sector', priority: 'secondary', render: sectorName },
+  {
+    key: 'change',
+    header: 'Cambio',
+    numeric: true,
+    render: (tile) => <span className={changeClass(tile.change_pct)}>{formatChangeWithMark(tile.change_pct)}</span>,
+  },
+  {
+    key: 'cap',
+    header: 'Cap. de mercado',
+    numeric: true,
+    render: (tile) => `${formatMarketCap(tile.market_cap)}${tile.market_cap_estimated ? ' (estimada)' : ''}`,
+  },
+  {
+    key: 'price',
+    header: 'Precio',
+    numeric: true,
+    priority: 'secondary',
+    render: (tile) => `$${tile.price.toFixed(2)} ${tile.currency}`,
+  },
+];
+
+/** The heatmap's data as a real table: the keyboard and screen-reader path through the 100+ tiles. */
+export function HeatmapTable({ tiles, ariaLabel }: { tiles: HeatmapTile[]; ariaLabel: string }) {
+  const rows = useMemo(() => [...tiles].sort((a, b) => b.market_cap - a.market_cap), [tiles]);
+  return <DataTable columns={COLUMNS} rows={rows} getRowKey={(tile) => tile.ticker} ariaLabel={ariaLabel} />;
+}
