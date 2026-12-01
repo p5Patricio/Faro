@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
@@ -62,17 +62,32 @@ describe('HeatmapDashboard', () => {
     render(<HeatmapDashboard />);
 
     expect(
-      await screen.findByRole('img', { name: /Mapa de calor del mercado S&P 100, EE\. UU\. con 2 emisoras/ }),
+      await screen.findByRole('group', { name: /Mapa de calor del mercado S&P 100, EE\. UU\. con 2 emisoras/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'AAPL · Apple Inc. · +1.23%' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'MSFT · Microsoft Corp. · -0.87%' })).toBeInTheDocument();
     expect(screen.getByText('AAPL')).toBeInTheDocument();
     expect(screen.getByText('▲ +1.23%')).toBeInTheDocument();
     expect(screen.getByText('▼ -0.87%')).toBeInTheDocument();
-    expect(screen.getByText('Information Technology')).toBeInTheDocument();
+    // The sector is named twice: in its on-map header and in the always-visible summary.
+    expect(screen.getAllByText('Information Technology')).toHaveLength(2);
+    expect(within(screen.getByRole('list', { name: 'Resumen por sector' })).getByText('▲ +0.22%')).toBeInTheDocument();
     expect(screen.getByText('2 tickers')).toBeInTheDocument();
     expect(screen.getByText('-6%')).toBeInTheDocument();
     expect(screen.getByText('+6%')).toBeInTheDocument();
+  });
+
+  it('offers the same data as a table sorted by market cap, as the keyboard and screen-reader path', async () => {
+    const user = userEvent.setup();
+    render(<HeatmapDashboard />);
+
+    await user.click(await screen.findByRole('tab', { name: 'Tabla' }));
+
+    const table = await screen.findByRole('table', { name: /Tabla del mercado S&P 100, EE\. UU\. con 2 emisoras/ });
+    const [, first, second] = within(table).getAllByRole('row');
+    expect(first).toHaveTextContent(/^AAPL.*▲ \+1\.23%\$3\.00T/);
+    expect(second).toHaveTextContent(/^MSFT.*▼ -0\.87%\$2\.80T/);
+    expect(screen.queryByRole('group', { name: /Mapa de calor/ })).not.toBeInTheDocument();
   });
 
   it('requests the selected market and labels currency and estimated caps per tile on hover', async () => {
