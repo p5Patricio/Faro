@@ -9,7 +9,7 @@ import { Panel } from '../../components/ui/Panel.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
-import { useDocumentTheme, type Theme } from '../../lib/theme.ts';
+import { COLOR_DOMAIN_PCT, TILE_TEXT_COLOR, tileFillColor } from './heatmapColors.ts';
 import { useHeatmap } from './hooks/useHeatmapApi.ts';
 import type { HeatmapMarket, HeatmapTile } from './types.ts';
 
@@ -25,30 +25,16 @@ const MARKET_TITLES: Record<HeatmapMarket, string> = {
   ca: 'Canadá',
 };
 
-// Diverging negative -> neutral surface-2 -> positive scale keyed to
-// `change_pct` (green = up, red = down). Fixed +/-6% domain so an outlier
-// ticker on a volatile day does not wash out the rest of the map.
-const COLOR_DOMAIN_PCT = 6;
-
-function tileFillColor(changePct: number): string {
-  const ratio = Math.min(1, Math.abs(changePct) / COLOR_DOMAIN_PCT);
-  const weight = Math.round(ratio * 100);
-  if (weight === 0) return 'var(--color-surface-2)';
-  const statusToken = changePct > 0 ? 'var(--color-status-good)' : 'var(--color-status-critical)';
-  return `color-mix(in srgb, ${statusToken} ${weight}%, var(--color-surface-2))`;
-}
-
-function tileTextColor(changePct: number, theme: Theme): string {
-  const ratio = Math.min(1, Math.abs(changePct) / COLOR_DOMAIN_PCT);
-  if (theme === 'light' && ratio >= 0.45) {
-    return 'var(--color-surface)';
-  }
-  return 'var(--color-ink)';
-}
-
 function formatChangePct(value: number): string {
   const sign = value > 0 ? '+' : '';
   return `${sign}${value.toFixed(2)}%`;
+}
+
+// Direction is also a symbol, not only green/red: the two hues are close in
+// luminance, so they are hard to tell apart with color-vision deficiency.
+function formatChangeWithMark(value: number): string {
+  const mark = value > 0 ? '▲ ' : value < 0 ? '▼ ' : '';
+  return `${mark}${formatChangePct(value)}`;
 }
 
 function formatMarketCap(value: number): string {
@@ -58,7 +44,7 @@ function formatMarketCap(value: number): string {
   return `$${value.toFixed(0)}`;
 }
 
-function buildSectorGroups(tiles: HeatmapTile[], theme: Theme): TreemapGroupInput<HeatmapTile>[] {
+function buildSectorGroups(tiles: HeatmapTile[]): TreemapGroupInput<HeatmapTile>[] {
   const bySector = new Map<string, TreemapLeafInput<HeatmapTile>[]>();
   for (const tile of tiles) {
     const sector = tile.sector || 'Otros';
@@ -66,10 +52,10 @@ function buildSectorGroups(tiles: HeatmapTile[], theme: Theme): TreemapGroupInpu
     const leaf: TreemapLeafInput<HeatmapTile> = {
       id: tile.ticker,
       label: tile.ticker,
-      sublabel: changeText,
+      sublabel: formatChangeWithMark(tile.change_pct),
       value: tile.market_cap,
       color: tileFillColor(tile.change_pct),
-      textColor: tileTextColor(tile.change_pct, theme),
+      textColor: TILE_TEXT_COLOR,
       ariaLabel: `${tile.ticker} · ${tile.name} · ${changeText}`,
       meta: tile,
     };
@@ -108,9 +94,8 @@ function HeatmapTooltip({ tile }: { tile: HeatmapTile }) {
  */
 export function HeatmapDashboard() {
   const [market, setMarket] = useState<HeatmapMarket>('us');
-  const theme = useDocumentTheme();
   const { data: tiles, loading, error, refetch } = useHeatmap(market);
-  const groups = useMemo(() => buildSectorGroups(tiles, theme), [tiles, theme]);
+  const groups = useMemo(() => buildSectorGroups(tiles), [tiles]);
   const firstLoad = loading && tiles.length === 0;
   const allEstimated = tiles.length > 0 && tiles.every((tile) => tile.market_cap_estimated);
 
@@ -172,7 +157,7 @@ export function HeatmapDashboard() {
               className="h-2.5 w-36 rounded-full border border-hairline/60 2xl:flex-1"
               style={{
                 background:
-                  'linear-gradient(to right, var(--color-status-critical), var(--color-surface-2), var(--color-status-good))',
+                  'linear-gradient(to right, var(--color-heat-down), var(--color-surface-2), var(--color-heat-up))',
               }}
             />
             <span>+{COLOR_DOMAIN_PCT}%</span>
