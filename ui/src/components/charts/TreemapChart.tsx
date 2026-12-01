@@ -112,7 +112,7 @@ export function TreemapChart<TMeta = unknown>({
 
   return (
     <div
-      role="img"
+      role="group"
       aria-label={ariaLabel}
       className={cn('relative w-full overflow-hidden rounded-xl border border-hairline/60 bg-inset', heightClassName, className)}
       onMouseLeave={() => setActiveTileId(null)}
