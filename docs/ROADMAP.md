@@ -1,20 +1,22 @@
 # Roadmap de Faro
 
-Actualizado: 2026-10-26. Fuentes: `docs/audit/01-auditoria.md` (hallazgos), `docs/research/analisis-de-brechas.md` (funciones), `docs/sat/` (fiscal), `odd/tasks/faro-macro-finance-expansion.md` (plan previo, D1-D16).
+Actualizado: 2026-11-29. Fuentes: `docs/audit/01-auditoria.md` (hallazgos), `docs/research/analisis-de-brechas.md` (funciones), `docs/sat/` (fiscal), `odd/tasks/faro-macro-finance-expansion.md` (plan previo, D1-D16), `odd/tasks/ui-redesign.md` (rediseño UI), `odd/tasks/gemini-integration.md` (Gemini).
 
 Cada bloque es **un PR contra `main`** de unas 600 líneas como máximo (pruebas incluidas, nunca más pruebas que código). Valor y riesgo: A (alto), M (medio), B (bajo). Esfuerzo: S / M / L. 🧑 = requiere tu intervención.
 
-## Estado al 2026-10-26
+## Estado al 2026-11-29
 
-**Hecho y fusionado en `main`** (✅ en las tablas): B1 (#16), informes (#17), B2 (#18), B3 (#19), B4 (#20), B5 (#21, con interfaz en #28),
-B10 primera parte (#22), B16 (#27 backend y #28 interfaz), B21 (#23), y de la verificación fiscal: #24 (checksum de migraciones sin CRLF), #25
-(parámetros y calendario verificados) y #26 (catálogo CFDI oficial). Migraciones `0010`–`0018` aplicadas a la base real.
+**Hecho y fusionado en `main`** (✅ en las tablas):
+- Fase 5 previa: B1 (#16), informes (#17), B2 (#18), B3 (#19), B4 (#20), B5 (#21 backend, #28 interfaz), B10 primera parte (#22), B16 (#27 backend, #28 interfaz), B21 (#23), y verificación fiscal: #24 (checksum sin CRLF), #25 (parámetros y calendario), #26 (catálogo CFDI).
+- Handoff y correcciones: #29 (NaN en `/api/predictions` y formato de títulos), #30 (paquete de traspaso de máquina verificado y `AGENTS.md`).
+- Rediseño de interfaz (PRs #31–#42): AppShell con menú lateral (`StaggeredMenu`), rutas URL, temas claro y oscuro con `SquishSwitch` y transición circular, fondo `SlicedWaves`, layout de ancho completo, dashboard de inicio con saludo `SplitText`, `Magic Bento`, contador y tarjetas de resumen, gráficas Rosen Charts y velas estilizadas, iconos Tabler con `WarmTooltip`, página de control de Telegram con switches interactivos de reglas, endpoints de resumen `/api/dashboard/*`, `/api/news` y `/api/telegram/*`.
+- Infraestructura y respaldos (PR #38): ejecución en WSL (Ubuntu-24.04) con unidades y timers de usuario en systemd (`ops/linux/`), PostgreSQL 18 en puerto 5433 y respaldos cifrados con gpg AES-256 (B27 ✅).
+- Ingesta horaria de noticias (PR #41): job horario en systemd (`ops/ingest_news.py`, `faro-news.timer`) consultando Finnhub.
+- Integración de Gemini (PRs #43–#44): cliente con control de presupuestos diarios y límites RPM, migración `0019_llm.sql` (`llm_calls`, `llm_outputs`), endpoint `/api/ai/status`, y scoring horario de titulares con `gemini-decision-1` (datos públicos únicamente, D12 respetado).
 
-**Abierto**: #29 (corrección del `NaN` en `/api/predictions` y formato de títulos) y los PR de Dependabot #9–#11.
+**Abierto**: únicamente Dependabot #9–#11 (actualizaciones de dependencias sin fusionar; la #9 falla la integración continua).
 
-**Lo que sigue, en orden**: importadores de estados de cuenta de los dos bancos del usuario (B6) → valor de mercado y ganancia no
-realizada en posiciones (B25) → importador repetible de estados de cuenta de GBM (B26) → fase D (B7, B8, B12, B13, B14, B24) → fase E (B10
-segunda parte, B20) → fase F (B22, B23). Detalle y pendientes del usuario en `AGENTS.md`, secciones 9–11.
+**Lo que sigue, en orden**: importadores de estados de cuenta de los dos bancos del usuario (B6) → valor de mercado y ganancia no realizada en posiciones (B25, migración `0020`) → importador repetible de estados de cuenta de GBM (B26) → fase D (B7, B8, B12, B13, B14, B24) y seguimiento de Gemini (resumen de noticias, análisis diario, explicaciones) → fase E (B10 segunda parte, B20) → fase F (B22, B23). Detalle en `AGENTS.md`.
 
 ## Ahora (bloques de la fase 5)
 
@@ -39,9 +41,9 @@ segunda parte, B20) → fase F (B22, B23). Detalle y pendientes del usuario en `
 | B12 | Rendimiento TWR / XIRR y comparación contra referencias | S&P 500, IPC, CETES, inflación MX (series ya existen) | A | M | B | B2 | — |
 | B13 | Distribuciones FIBRA asistidas | Captura de aviso de derechos (resultado fiscal vs reembolso), sin scraping de BMV | A | S | B | B2 | — |
 | B14 | Cripto: posiciones y lotes | Cuentas de exchange como cuentas de inversión; importar/exportar CSV Koinly y CoinTracker; sin llaves en el repo | A | M | M | B2 | — |
-| B25 | Valor de mercado y ganancia no realizada en posiciones | **Mezcla** acordada: (A) agregar al recolector de Yahoo los tickers cotizados del usuario (hoy ninguno está en `assets`) y `MXN=X` para USD→MXN; (B) precio manual con fecha y fuente para los fondos sin cotización pública (migración `0019`, API, formulario) | A | M | B | B2 | — |
+| B25 | Valor de mercado y ganancia no realizada en posiciones | **Mezcla** acordada: (A) agregar al recolector de Yahoo los tickers cotizados del usuario (hoy ninguno está en `assets`) y `MXN=X` para USD→MXN; (B) precio manual con fecha y fuente para los fondos sin cotización pública (migración `0020`, API, formulario) | A | M | B | B2 | — |
 | B26 | Importador repetible de estados de cuenta de GBM | Parser de `pdftotext -raw` de los PDF mensuales: operaciones, dividendos, ISR y rendimiento de reportos; reemplaza los scripts de captura que no se conservaron | A | M | M | B2 | 🧑 Estados de cuenta faltantes (Smart Cash 2023–2025, octubre en adelante) |
-| B27 | Respaldos cifrados | `--encrypt` en `ops/backup_db.py` antes de que lleguen a la carpeta sincronizada con la nube | M | S | B | B4 | — |
+| B27 ✅ | **Respaldos cifrados** ([#38](https://github.com/p5Patricio/faro/pull/38)) | Cifrado gpg simétrico (AES-256) con `FARO_BACKUP_PASSPHRASE` en `ops/backup_db.py` antes de que el respaldo llegue a `FARO_BACKUP_DIR` | M | S | B | B4 | — |
 
 ## Después
 

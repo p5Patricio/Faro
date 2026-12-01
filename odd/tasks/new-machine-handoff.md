@@ -38,7 +38,7 @@ entry point) and everything pushed to GitHub so the repo can be cloned.
 - [x] T1 transfer tooling (delegated writer) — route: delegated; docs written in parallel by the parent
 - [x] T2 documentation
 - [x] T3 real bundle + restore verification
-- [ ] T4 PR (opened; waiting for the user to merge)
+- [x] T4 PR (merged in PR #30)
 
 ## Progress
 
@@ -54,3 +54,4 @@ entry point) and everything pushed to GitHub so the repo can be cloned.
   not run here, to avoid duplicating the live memory.
 - 2026-10-26: also added `cfdi_documents` and `retention_documents` to the JSON export in `ops/backup_db.py`; removed one real
   figure from `fiscal-documents-ui.md` (the repo is public). Full backend suite: 991 passed.
+- 2026-11-28: T4 PR merged (#30). Verified machine transfer bundle and documentation landed on main.

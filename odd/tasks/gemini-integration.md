@@ -35,8 +35,8 @@ Writers: Antigravity Gemini 4 Neon (logic) / Hydrogen (mechanical), verified by 
 
 | ID | Specs | Route | Status | Commit/PR |
 |---|---|---|---|---|
-| G1 Foundation: brain/llm client (interactions + decisions), budget guard, migration 0019 (llm_calls, llm_outputs), requirements | S1, S2 | delegated (Neon) | done (PR #43, migration not applied) | claude/gemini-1-foundation |
-| G2 Hourly headline sentiment with Decision 1 in ops/ingest_news | S3 | delegated | pending | |
+| G1 Foundation: brain/llm client (interactions + decisions), budget guard, migration 0019 (llm_calls, llm_outputs), requirements | S1, S2 | delegated (Neon) | done (PR #43; migration 0019 applied on the live DB, checked 2026-11-29) | claude/gemini-1-foundation |
+| G2 Hourly headline sentiment with Decision 1 in ops/ingest_news | S3 | delegated | done (PR #44) | claude/gemini-2-sentiment |
 | G3 News digest (3.8 Flash, every 2 h) + API + home card | S4 | delegated | pending | |
 | G4 Daily analysis (Hydrogen) + API + home card | S5 | delegated | pending | |
 | G5 "¿Por qué esta señal?" on Mercados | S6 | delegated | pending | |
@@ -60,3 +60,8 @@ Writers: Antigravity Gemini 4 Neon (logic) / Hydrogen (mechanical), verified by 
   Interactions structured JSON on gemini-3.5-flash-lite: valid, 6.6 s. Neon/Argon/Carbon: paid only.
 - L4 (2026-11-28) G1 verified: 1007 backend tests, migration 0019 idempotent with before/after header. PR #43.
   Blocked: G2-G4 build on unmerged PRs #39-#42 (home, news job); migration 0019 needs user OK + backup.
+- L5 (2026-11-29) G2 verified and merged in PR #44 (commit 502bf3d): scores unscored headlines newest-first
+  via Gemini Decision 1 in `ops/ingest_news.py`, throttled by RPM/RPD in `GeminiClient.decide`, with graceful
+  fallback on missing key or exceeded daily budget. FinBERT weekly job remains fallback. 5 tests in
+  `tests/test_llm_sentiment.py`; full backend suite 1,018 passed + 1 skipped on `main` (2026-11-29).
+- L6 (2026-11-29) Migration 0019 verified as applied on the live DB (read-only check). Next: G3.
