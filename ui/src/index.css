@@ -48,6 +48,12 @@
   --color-status-warning: #e0a336;
   --color-status-critical: #e0575a;
 
+  /* Heatmap ramp endpoints: shifted away from status-* so the single ink color
+     keeps >= 4.5:1 on every tile, also at 85% opacity (guarded by
+     features/heatmap/heatmapColors.test.ts). Dark mode: deeper than status-*. */
+  --color-heat-up: #206a40;
+  --color-heat-down: #9d3d3f;
+
   /* Fraunces, restrained: hero figures, insight sentence, section H1s only. */
   --font-display: 'Fraunces', Georgia, serif;
 }
@@ -86,6 +92,10 @@
   --color-status-good: #157a44;
   --color-status-warning: #9a6200;
   --color-status-critical: #c22d34;
+
+  /* Light mode: lighter than status-*, because the ink is dark here. */
+  --color-heat-up: #5ba27c;
+  --color-heat-down: #d7767b;
 }
 
 body {
