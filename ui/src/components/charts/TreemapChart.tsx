@@ -4,9 +4,10 @@
  * Reference: https://github.com/Filsommer/rosencharts/blob/main/treemap-charts/1_TreemapChart_DIV.tsx
  * Copyright (c) 2025 Filipe Sommer — MIT License
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from 'd3';
 import { cn } from '../../lib/cn.ts';
+import { GROUP_HEADER_PX, groupHeaderFits } from './treemapLayout.ts';
 
 export interface TreemapLeafInput<TMeta = unknown> {
   id: string;
@@ -46,9 +47,8 @@ const SHOW_LABEL_MIN_WIDTH_PCT = 4.2;
 const SHOW_LABEL_MIN_HEIGHT_PCT = 3.8;
 const SHOW_SUBLABEL_MIN_WIDTH_PCT = 5.5;
 const SHOW_SUBLABEL_MIN_HEIGHT_PCT = 6.2;
-const SHOW_GROUP_HEADER_MIN_WIDTH_PCT = 7.5;
-const SHOW_GROUP_HEADER_MIN_HEIGHT_PCT = 9.0;
-const GROUP_HEADER_HEIGHT_PCT = 3.4;
+// Used until the box is measured (and where there is no ResizeObserver, e.g. jsdom).
+const FALLBACK_SIZE = { width: 1000, height: 600 };
 
 export function TreemapChart<TMeta = unknown>({
   groups,
@@ -58,6 +58,19 @@ export function TreemapChart<TMeta = unknown>({
   className,
 }: TreemapChartProps<TMeta>) {
   const [activeTileId, setActiveTileId] = useState<string | null>(null);
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const [size, setSize] = useState(FALLBACK_SIZE);
+
+  // Pixel size of the chart: sector headers are fixed-height text, not a share of the box.
+  useEffect(() => {
+    if (!element || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width > 0 && height > 0) setSize({ width: Math.round(width), height: Math.round(height) });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [element]);
 
   const { groupNodes, leaves } = useMemo(() => {
     const cleanGroups = groups
@@ -89,11 +102,8 @@ export function TreemapChart<TMeta = unknown>({
       .paddingOuter((node) => (node.depth === 0 ? 0.5 : 0.3))
       .paddingTop((node) => {
         if (node.depth === 0) return 0.5;
-        const width = node.x1 - node.x0;
-        const height = node.y1 - node.y0;
-        return width >= SHOW_GROUP_HEADER_MIN_WIDTH_PCT && height >= SHOW_GROUP_HEADER_MIN_HEIGHT_PCT
-          ? GROUP_HEADER_HEIGHT_PCT
-          : 0.3;
+        const fits = groupHeaderFits(((node.x1 - node.x0) * size.width) / 100, ((node.y1 - node.y0) * size.height) / 100);
+        return fits ? (GROUP_HEADER_PX / size.height) * 100 : 0.3;
       })
       .paddingInner((node) => (node.depth === 0 ? 0.65 : 0.25))
       .round(false)(root);
@@ -102,7 +112,7 @@ export function TreemapChart<TMeta = unknown>({
       groupNodes: layoutRoot.children ?? [],
       leaves: layoutRoot.leaves(),
     };
-  }, [groups]);
+  }, [groups, size]);
 
   if (leaves.length === 0) return null;
 
@@ -112,6 +122,7 @@ export function TreemapChart<TMeta = unknown>({
 
   return (
     <div
+      ref={setElement}
       role="group"
       aria-label={ariaLabel}
       className={cn('relative w-full overflow-hidden rounded-xl border border-hairline/60 bg-inset', heightClassName, className)}
@@ -122,8 +133,7 @@ export function TreemapChart<TMeta = unknown>({
         const width = groupNode.x1 - groupNode.x0;
         const height = groupNode.y1 - groupNode.y0;
         if (width <= 0 || height <= 0) return null;
-        const showHeader =
-          width >= SHOW_GROUP_HEADER_MIN_WIDTH_PCT && height >= SHOW_GROUP_HEADER_MIN_HEIGHT_PCT;
+        const showHeader = groupHeaderFits((width * size.width) / 100, (height * size.height) / 100);
 
         return (
           <div
@@ -140,7 +150,7 @@ export function TreemapChart<TMeta = unknown>({
             {showHeader ? (
               <div
                 className="flex items-center px-1.5 text-[10px] font-semibold uppercase tracking-wide text-ink-secondary"
-                style={{ height: `${(GROUP_HEADER_HEIGHT_PCT / height) * 100}%` }}
+                style={{ height: GROUP_HEADER_PX }}
               >
                 <span className="min-w-0 truncate">{groupNode.data.name}</span>
               </div>
