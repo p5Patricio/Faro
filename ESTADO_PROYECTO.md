@@ -1,6 +1,6 @@
 # Estado del Proyecto
 
-Ultima revision operativa: 2026-10-26. Para el estado detallado, decisiones y pendientes, ver `AGENTS.md`.
+Ultima revision operativa: 2026-11-29. Para el estado detallado, decisiones y pendientes, ver `AGENTS.md`.
 
 Faro ya cuenta con una base funcional para investigar, entrenar, evaluar y monitorear modelos de decision de inversion. El sistema no promete precision perfecta ni debe operar capital real sin una etapa prolongada de validacion; esta construido para maximizar evidencia, trazabilidad y control de riesgo antes de tomar decisiones.
 
@@ -8,46 +8,45 @@ Faro ya cuenta con una base funcional para investigar, entrenar, evaluar y monit
 
 | Bloque | Estado |
 | --- | --- |
-| Persistencia | PostgreSQL local como unica fuente (Supabase eliminado por completo: base, auth y storage). Modelos `.joblib` en `models/` local. |
-| Ingestion de mercado | Jobs para descargar OHLCV, normalizar precios y cargar PostgreSQL local. Universo ampliado al S&P 100 (101 tickers) con snapshot fechado y disclosure de sesgo de supervivencia. |
+| Persistencia | PostgreSQL 18 local en puerto 5433 (WSL) como unica fuente (Supabase eliminado). Modelos `.joblib` en `models/` local. Migraciones de esquema `0001`–`0019` (proxima libre: `0020`). |
+| Ingestion de mercado | Jobs para descargar OHLCV, normalizar precios y cargar PostgreSQL local. Universo ampliado al S&P 100 (101 tickers) con snapshot fechado y disclosure de sesgo de supervivencia. Ingesta horaria de noticias desde Finnhub (`ops/ingest_news.py`). |
 | Datasets ML | Materializacion de features tecnicos y labels por activo. |
-| Entrenamiento | Modelos candidatos, evaluacion walk-forward, scopes global / por clase / por ticker, con topes medidos (`max_auto_targets`, `max_global_scope_assets`). |
+| Entrenamiento | Modelos candidatos, evaluacion walk-forward con embargo, scopes global / por clase / por ticker, con topes medidos (`max_auto_targets`, `max_global_scope_assets`). |
 | Promocion | Seleccion de candidatos y registro de `model_runs` versionados; no promueve por inercia ni sin mejorar al incumbente. |
 | Reentrenamiento | Job operativo para evaluar candidatos, promover modelos aprobados y normalizar el artefacto en `models/`. |
-| Inferencia | Job operativo para generar predicciones latest desde modelos promovidos. |
+| Inferencia | Job operativo para generar predicciones latest desde modelos promovidos. `/api/predictions` devuelve `null` sin evaluar (evita 500/CORS). |
 | Riesgo | Motor de riesgo con perfiles default, por clase de activo y por ticker (por scope, sin usuarios). |
 | Feedback | Evaluacion de predicciones previas contra retornos observados. |
-| Backtesting | Backtests persistidos y comparables por instrumento/modelo. |
+| Backtesting | Backtests persistidos y comparables por instrumento/modelo con linea base buy-and-hold y Sharpe anualizado. |
 | Paper trading | Simulaciones persistidas con curva de equity, eventos y comparativo. |
-| Salud operativa | Endpoint y panel para verificar API, base de datos, esquema requerido y alertas por activo. |
-| Endurecimiento API | CORS acotado (origenes explicitos, credenciales solo con lista explicita), rate limiting per-IP en `/api/*`, logging estructurado de fallos que caen a modo demo. |
-| Notificaciones | Bot de Telegram (long-polling) para fallo de job, cambio de senal, degradacion de modelo y datos vencidos, con cooldown y dedupe. Webhook generico opcional. |
-| Scheduler | `ops/run_local_scheduler` orquestado por el Programador de Tareas de Windows (reemplaza el GitHub Actions que corria contra Supabase). |
-| Analisis fundamental | Feature set opcional `fundamental_v1` (Piotroski F-Score, Altman Z-Score, Novy-Marx gross profitability) sobre hechos XBRL de SEC EDGAR, calculado punto-en-el-tiempo por `filed_date` (nunca `period_end`). Solo acciones; ingestion standalone y apagada por defecto (no enganchada al job diario). Ver [Analisis Fundamental](README.md#analisis-fundamental) en el README. |
+| Salud operativa | Endpoint y panel para verificar API, base de datos, esquema requerido y alertas por activo. Endpoints de resumen para home (`/api/dashboard/*`) y control de Telegram (`/api/telegram/*`). |
+| Endurecimiento API | CORS acotado (origenes explicitos, credenciales solo con lista explicita), rate limiting per-IP en `/api/*`, DNS-rebinding guard (filtro de `Host`), logging estructurado de fallos que caen a modo demo. |
+| Notificaciones | Bot de Telegram para fallo de job, cambio de senal, degradacion de modelo y datos vencidos, con cooldown y dedupe. Pagina interactiva en la UI para conmutar reglas (`PUT /api/telegram/rules/{rule_id}`). |
+| LLM / Gemini | Cliente Gemini (`brain/llm/`) con control de presupuestos diarios en hora Pacifico, limites RPM, persistencia en Postgres (`llm_calls`, `llm_outputs`), endpoint `/api/ai/status` y scoring horario de sentimiento en titulares con `gemini-decision-1`. Datos publicos unicamente (D12). |
+| Scheduler y Operacion | En WSL (Ubuntu-24.04) con unidades y timers de usuario de systemd (`ops/linux/install_systemd.sh`) con `Persistent=true` para recuperar corridas perdidas, keepalive en Windows (`ops/linux/wsl-keepalive.vbs`) y respaldos locales cifrados con gpg AES-256 (`ops/backup_db.py`). |
+| Analisis fundamental | Feature set opcional `fundamental_v1` (Piotroski F-Score, Altman Z-Score, Novy-Marx gross profitability) sobre hechos XBRL de SEC EDGAR, calculado punto-en-el-tiempo por `filed_date` (nunca `period_end`). Solo acciones; ingestion standalone semanal. |
 | SDD | OpenSpec para planificar mejoras profesionales por bloques; base compartida de inteligencia financiera archivada. |
-| Frontend | Consola React decision-first: switcher de activos con command palette, tabs de evidencia, gauge de confianza con umbral, distribucion de probabilidad, sparkline de senales, drawer de perfil de riesgo, tablas unificadas, estados vacios que ensenan, pasada de accesibilidad (WCAG 2.2), auto-refresh. |
-| Calidad | Suite backend contra PostgreSQL real (~980 tests). Frontend con vitest + testing-library (~150 tests). |
+| Frontend | Rediseño visual completo (PRs #31–#42): AppShell de ancho completo con menu lateral (`StaggeredMenu`), rutas URL, temas claro y oscuro con switch animado (`SquishSwitch`) y transicion circular, fondo `SlicedWaves`, dashboard de inicio con Magic Bento, saludo `SplitText`, contador y tarjetas resumen, graficas Rosen Charts y velas de TradingView estilizadas, iconos Tabler con `WarmTooltip`. |
+| Calidad | Suite backend contra PostgreSQL real (1,018 tests a 2026-11-29). Frontend con Vitest + Testing Library (172 tests; la integración continua aún no los ejecuta, solo lint y build). Lint y build limpios. |
 | Finanzas personales | Movimientos, presupuestos, patrimonio, pagos recurrentes y metas; bot de Telegram para gastos; sin modo demo (el libro personal nunca muestra datos sinteticos). |
 | Mercados y macro | Panorama de indices, divisas, materias primas y rendimientos; mapa de calor con capitalizacion real (EE. UU., Mexico, Canada); inflacion y tasas de EE. UU. y Mexico (nunca sinteticas). |
 | Inversiones | Libro con costo promedio por cuenta, comisiones en el costo, ganancias en MXN con tipo de cambio fechado, FIBRAs, intereses y dividendos; hojas de trabajo por ano para el contador. |
 | Fiscal Mexico | Parametros 2025/2026 y calendario verificados contra el texto oficial; catalogo CFDI del SAT; importadores de facturas CFDI 4.0 y de constancias (CFDI de Retenciones) con conciliacion contra el libro; interfaz en Finanzas y en Inversiones. |
-| Operacion | Respaldo diario (`pg_dump` + JSON) y paquete de traspaso entre computadoras; tareas programadas ocultas, que se ejecutan si se omiten y con bateria; API con proteccion de `Host`. |
 
 ## Flujo Operativo Recomendado
 
-1. Aplicar migraciones pendientes: `py -3.14 -m db.migrate`.
-2. Verificar el esquema con `py -3.14 -m collector.schema_check`.
-3. Cargar o actualizar historicos con `py -3.14 -m collector.run_market_data_job`.
+1. Aplicar migraciones pendientes: `py -3.14 -m db.migrate` o `python3 -m db.migrate`.
+2. Verificar el esquema con `python3 -m collector.schema_check`.
+3. Cargar o actualizar historicos con `python3 -m collector.run_market_data_job`.
 4. Entrenar y evaluar candidatos con validacion walk-forward.
 5. Promover solo modelos con evidencia out-of-sample superior a baselines.
-6. Ejecutar `py -3.14 -m brain.run_inference_job` para guardar predicciones.
-7. Ejecutar `py -3.14 -m brain.run_paper_trading_job` para medir comportamiento simulado.
-8. Revisar `/api/feedback/{ticker}`, `/api/paper-trading-runs/{ticker}` y `/api/health`.
-9. Reentrenar cuando el feedback muestre degradacion, bajo acierto o cambios de regimen.
+6. Ejecutar `python3 -m brain.run_inference_job` para guardar predicciones.
+7. Ejecutar `python3 -m brain.run_paper_trading_job` para medir comportamiento simulado.
+8. Ingestar y clasificar noticias: `python3 -m ops.ingest_news`.
+9. Revisar `/api/feedback/{ticker}`, `/api/paper-trading-runs/{ticker}`, `/api/health`, `/api/dashboard/signals` y `/api/ai/status`.
+10. Reentrenar cuando el feedback muestre degradacion, bajo acierto o cambios de regimen.
 
-En vez de correr los pasos sueltos, el ciclo diario/semanal se ejecuta con
-`py -3.14 -m ops.run_local_scheduler --job {full|full_retrain}` (registrado como
-tarea de Windows via `ops/register_local_jobs.ps1`).
+En vez de correr los pasos sueltos, la aplicacion siempre activa y los jobs programados corren supervisados por systemd en WSL (`ops/linux/install_systemd.sh`).
 
 ## Criterios Antes de Produccion Real
 
@@ -62,8 +61,8 @@ tarea de Windows via `ops/register_local_jobs.ps1`).
 ## Comandos de Verificacion
 
 ```bash
-py -3.14 -m collector.schema_check
-py -3.14 -m pytest -q
+python3 -m collector.schema_check
+python3 -m pytest -q
 cd ui && npm run lint && npm run build && npm test && npm audit
 ```
 
