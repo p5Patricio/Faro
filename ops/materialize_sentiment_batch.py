@@ -23,11 +23,8 @@ import argparse
 import json
 from pathlib import Path
 
-from dotenv import load_dotenv
-
-load_dotenv(override=True)
-
 import psycopg
+from dotenv import load_dotenv
 
 from brain.materialize_sentiment import (
     SentimentMaterializationConfig,
@@ -35,6 +32,8 @@ from brain.materialize_sentiment import (
 )
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
 from collector.news_repository import NewsRepository
+
+load_dotenv(override=True)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

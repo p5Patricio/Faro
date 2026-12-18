@@ -4,12 +4,16 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from brain.backtesting import BacktestConfig, run_prediction_backtest
-from brain.backtesting import run_confidence_threshold_sweep, run_walk_forward_model_backtest
+from brain.backtesting import (
+    BacktestConfig,
+    run_confidence_threshold_sweep,
+    run_prediction_backtest,
+    run_walk_forward_model_backtest,
+)
 from brain.candidate_matrix import run_candidate_matrix
 from brain.datasets import build_dataset_from_materialized, build_supervised_dataset
-from brain.feedback import analyze_prediction_feedback
 from brain.features import FEATURE_COLUMNS, FEATURE_COLUMNS_TECHNICAL_V2, build_features, feature_columns_for_set
+from brain.feedback import analyze_prediction_feedback
 from brain.inference import PredictionPolicy, predict_actions
 from brain.inference_job import (
     is_promoted_model_run,
@@ -22,13 +26,13 @@ from brain.labeling import BUY, HOLD, SELL, fixed_horizon_labels, triple_barrier
 from brain.materialize_fundamentals import FundamentalMaterializationConfig, materialize_asset_fundamentals
 from brain.models import available_model_names, create_model, walk_forward_evaluate
 from brain.promotion import build_promoted_training_frame, select_candidate
-from brain.risk import RiskPolicy, apply_risk_policy
 from brain.retraining_job import (
     RetrainingJobConfig,
     compare_candidate_to_incumbent,
     resolve_target_tickers,
     run_retraining_job,
 )
+from brain.risk import RiskPolicy, apply_risk_policy
 from brain.run_retraining_job import DEFAULT_UNIVERSE_FILE, load_universe_disclosure
 from brain.scoped_evaluation import AssetDataset, run_scoped_walk_forward_backtest, select_scope_datasets
 from brain.selection import PromotionCriteria, evaluate_promotion, rank_candidate_summaries, score_candidate

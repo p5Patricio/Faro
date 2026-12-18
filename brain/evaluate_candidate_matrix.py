@@ -14,7 +14,6 @@ from brain.scoped_evaluation import SCOPES
 from brain.selection import PromotionCriteria
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
 
-
 DEFAULT_CONFIDENCE_THRESHOLDS = "0.50,0.55,0.60,0.65,0.70,0.75"
 
 
@@ -30,10 +29,16 @@ def parse_args() -> argparse.Namespace:
         default=DEFAULT_CONFIDENCE_THRESHOLDS,
         help="Comma-separated confidence thresholds",
     )
-    parser.add_argument("--scopes", default="local,asset_class,global", help=f"Comma-separated scopes: {sorted(SCOPES)}")
+    parser.add_argument(
+        "--scopes", default="local,asset_class,global", help=f"Comma-separated scopes: {sorted(SCOPES)}"
+    )
     parser.add_argument("--splits", type=int, default=5)
     parser.add_argument("--test-size", type=int)
-    parser.add_argument("--embargo-rows", type=int, help="Rows skipped between target train and test. Defaults to horizon")
+    parser.add_argument(
+        "--embargo-rows",
+        type=int,
+        help="Rows skipped between target train and test. Defaults to horizon",
+    )
     parser.add_argument("--trade-stride", type=int, help="Evaluate one target trade every N rows. Defaults to horizon")
     parser.add_argument("--limit", type=int, help="Optional max number of materialized rows per asset")
     parser.add_argument("--min-rows", type=int, default=120, help="Minimum materialized rows required per asset")
@@ -47,7 +52,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-drawdown-floor", type=float, default=-0.25)
     parser.add_argument("--min-active-trades", type=int, default=20)
     parser.add_argument("--drawdown-penalty", type=float, default=1.0)
-    parser.add_argument("--include-details", action="store_true", help="Include fold and asset details for every candidate")
+    parser.add_argument(
+        "--include-details",
+        action="store_true",
+        help="Include fold and asset details for every candidate",
+    )
     parser.add_argument("--fail-fast", action="store_true", help="Stop on the first failed candidate")
     parser.add_argument("--out", help="Optional JSON report path")
     return parser.parse_args()

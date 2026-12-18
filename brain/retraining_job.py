@@ -13,7 +13,6 @@ from brain.inference_job import is_promoted_model_run, target_ticker_for_model_r
 from brain.models import available_model_names
 from brain.promotion import default_promotion_version, promote_candidate_from_report, select_candidate
 from brain.risk import RiskPolicy
-from brain.scoped_evaluation import SCOPES
 from brain.selection import PromotionCriteria
 from collector.local_repository import LocalPostgresRepository
 
@@ -295,7 +294,13 @@ def build_model_version(ticker: str) -> str:
     return f"auto_{safe_ticker}_{default_promotion_version()}"
 
 
-def build_artifact_path(ticker: str, candidate: dict[str, Any], report: dict[str, Any], model_version: str, model_dir: str) -> str:
+def build_artifact_path(
+    ticker: str,
+    candidate: dict[str, Any],
+    report: dict[str, Any],
+    model_version: str,
+    model_dir: str,
+) -> str:
     safe_ticker = ticker.upper().replace("-", "_").replace("/", "_")
     return str(
         Path(model_dir)

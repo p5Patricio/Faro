@@ -15,8 +15,6 @@ import json
 from pathlib import Path
 from typing import Any
 
-import pytest
-
 from collector.fundamentals import ALLOWED_TAGS, CONCEPT_CHAINS, parse_company_facts
 from collector.ingestion_audit import RepositoryIngestionRecorder
 from collector.providers.sec_edgar_client import SecEdgarClient, SecEdgarConfig, pad_cik

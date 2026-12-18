@@ -101,7 +101,9 @@ def test_get_finance_account_finds_a_retired_account_and_none_for_an_unknown_id(
 def test_get_finance_transaction_by_client_id_returns_the_stored_row_or_none(
     repository: LocalPostgresRepository, make_finance_account: MakeAccount
 ) -> None:
-    row = _transaction_row(make_finance_account("Cuenta USD de prueba", "USD"), _category_id(repository, "alimentacion"))
+    row = _transaction_row(
+        make_finance_account("Cuenta USD de prueba", "USD"), _category_id(repository, "alimentacion")
+    )
     repository.upsert_finance_transaction(row)
 
     stored = repository.get_finance_transaction_by_client_id(row["client_id"])
@@ -117,7 +119,9 @@ def test_get_finance_transaction_by_client_id_returns_the_stored_row_or_none(
 def test_upsert_finance_transaction_persists_rate_and_base_amount(
     repository: LocalPostgresRepository, make_finance_account: MakeAccount
 ) -> None:
-    row = _transaction_row(make_finance_account("Cuenta USD de prueba", "USD"), _category_id(repository, "alimentacion"))
+    row = _transaction_row(
+        make_finance_account("Cuenta USD de prueba", "USD"), _category_id(repository, "alimentacion")
+    )
 
     stored = repository.upsert_finance_transaction(row)
 
@@ -128,7 +132,9 @@ def test_upsert_finance_transaction_persists_rate_and_base_amount(
 def test_upsert_finance_transaction_edit_without_base_columns_leaves_them_untouched(
     repository: LocalPostgresRepository, make_finance_account: MakeAccount
 ) -> None:
-    row = _transaction_row(make_finance_account("Cuenta USD de prueba", "USD"), _category_id(repository, "alimentacion"))
+    row = _transaction_row(
+        make_finance_account("Cuenta USD de prueba", "USD"), _category_id(repository, "alimentacion")
+    )
     repository.upsert_finance_transaction(row)
 
     edit = {k: v for k, v in row.items() if k not in ("fx_rate_to_base", "amount_base_cents")}

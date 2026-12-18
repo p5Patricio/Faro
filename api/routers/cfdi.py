@@ -45,7 +45,10 @@ def get_cfdi_repository(
     except RuntimeError:
         raise unavailable from None
     if not ready:
-        raise HTTPException(status_code=503, detail="Las facturas no están disponibles: falta aplicar la migración 0017.")
+        raise HTTPException(
+            status_code=503,
+            detail="Las facturas no están disponibles: falta aplicar la migración 0017.",
+        )
     return cfdi
 
 

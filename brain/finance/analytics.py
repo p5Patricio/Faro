@@ -15,7 +15,6 @@ from typing import Any
 from brain.finance.currency import base_amount_cents
 from brain.finance.recurrence import occurrences_between
 
-
 # The book's 50/30/20 rule: every expense category is bucketed into exactly
 # one of these three, each with its own target percentage of income.
 BUCKET_TARGET_PERCENT: dict[str, int] = {
@@ -351,7 +350,9 @@ def compute_fire_number(net_worth_cents: int, avg_annual_expense_cents: int) -> 
     return {"target_cents": target_cents, "progress_pct": progress_pct}
 
 
-def compute_investable_surplus(monthly_summary: dict[str, Any], emergency_fund_status: dict[str, Any]) -> dict[str, Any]:
+def compute_investable_surplus(
+    monthly_summary: dict[str, Any], emergency_fund_status: dict[str, Any]
+) -> dict[str, Any]:
     """What the month left unspent, and how much of it is free to invest.
 
     Two separate figures, so the UI can tell the truth about each:

@@ -26,10 +26,16 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--label-method", choices=["fixed_horizon", "triple_barrier"], default="triple_barrier")
     parser.add_argument("--horizon", type=int, default=5)
     parser.add_argument("--model-name", choices=available_model_names(), default=DEFAULT_MODEL_NAME)
-    parser.add_argument("--scopes", default="local,asset_class,global", help=f"Comma-separated scopes: {sorted(SCOPES)}")
+    parser.add_argument(
+        "--scopes", default="local,asset_class,global", help=f"Comma-separated scopes: {sorted(SCOPES)}"
+    )
     parser.add_argument("--splits", type=int, default=5)
     parser.add_argument("--test-size", type=int)
-    parser.add_argument("--embargo-rows", type=int, help="Rows skipped between target train and test. Defaults to horizon")
+    parser.add_argument(
+        "--embargo-rows",
+        type=int,
+        help="Rows skipped between target train and test. Defaults to horizon",
+    )
     parser.add_argument("--trade-stride", type=int, help="Evaluate one target trade every N rows. Defaults to horizon")
     parser.add_argument("--limit", type=int, help="Optional max number of materialized rows per asset")
     parser.add_argument("--min-rows", type=int, default=120, help="Minimum materialized rows required per asset")

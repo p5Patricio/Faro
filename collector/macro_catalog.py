@@ -25,10 +25,22 @@ class MacroSeries:
 
 
 MACRO_SERIES: tuple[MacroSeries, ...] = (
-    MacroSeries("mx_inflation_yoy", "MX", "Inflación general (anual)", "monthly", "INEGI vía Banxico", "banxico", "SP30578"),
-    MacroSeries("mx_core_inflation_yoy", "MX", "Inflación subyacente (anual)", "monthly", "INEGI vía Banxico", "banxico", "SP74662"),
+    MacroSeries(
+        "mx_inflation_yoy", "MX", "Inflación general (anual)", "monthly", "INEGI vía Banxico", "banxico", "SP30578"
+    ),
+    MacroSeries(
+        "mx_core_inflation_yoy",
+        "MX",
+        "Inflación subyacente (anual)",
+        "monthly",
+        "INEGI vía Banxico",
+        "banxico",
+        "SP74662",
+    ),
     MacroSeries("us_cpi_yoy", "US", "Inflación general (anual)", "monthly", "BLS vía FRED", "fred", "CPIAUCNS", "yoy"),
-    MacroSeries("us_core_cpi_yoy", "US", "Inflación subyacente (anual)", "monthly", "BLS vía FRED", "fred", "CPILFENS", "yoy"),
+    MacroSeries(
+        "us_core_cpi_yoy", "US", "Inflación subyacente (anual)", "monthly", "BLS vía FRED", "fred", "CPILFENS", "yoy"
+    ),
     MacroSeries("mx_policy_rate", "MX", "Tasa objetivo de Banxico", "daily", "Banxico", "banxico", "SF61745"),
     MacroSeries("mx_tiie28", "MX", "TIIE a 28 días", "daily", "Banxico", "banxico", "SF43783"),
     MacroSeries("mx_cetes_28d", "MX", "Cetes a 28 días", "weekly", "Banxico", "banxico", "SF43936"),
@@ -36,7 +48,15 @@ MACRO_SERIES: tuple[MacroSeries, ...] = (
     MacroSeries("mx_cetes_182d", "MX", "Cetes a 182 días", "weekly", "Banxico", "banxico", "SF43942"),
     MacroSeries("mx_cetes_364d", "MX", "Cetes a 364 días", "weekly", "Banxico", "banxico", "SF43945"),
     MacroSeries("us_fed_funds", "US", "Tasa de fondos federales", "daily", "Reserva Federal vía FRED", "fred", "DFF"),
-    MacroSeries("us_breakeven_10y", "US", "Inflación implícita a 10 años", "daily", "Reserva Federal vía FRED", "fred", "T10YIE"),
+    MacroSeries(
+        "us_breakeven_10y",
+        "US",
+        "Inflación implícita a 10 años",
+        "daily",
+        "Reserva Federal vía FRED",
+        "fred",
+        "T10YIE",
+    ),
 )
 
 SERIES_BY_ID: dict[str, MacroSeries] = {series.id: series for series in MACRO_SERIES}

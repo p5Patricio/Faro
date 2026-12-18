@@ -21,7 +21,11 @@ def test_scheduled_run_takes_folder_and_pg_dump_from_the_environment(
     calls = {}
     monkeypatch.setattr(backup_db, "load_dotenv", lambda: None)
     monkeypatch.setattr(backup_db, "resolve_dsn", lambda: "postgresql://u@localhost/x")
-    monkeypatch.setattr(backup_db, "run_backup", lambda dsn, dest, **kw: calls.update(dest=dest, **kw) or {"status": "ok"})
+    monkeypatch.setattr(
+        backup_db,
+        "run_backup",
+        lambda dsn, dest, **kw: calls.update(dest=dest, **kw) or {"status": "ok"},
+    )
     monkeypatch.setenv("FARO_BACKUP_DIR", str(tmp_path))
     monkeypatch.setenv("PG_DUMP_PATH", r"C:\pg\bin\pg_dump.exe")
 
@@ -48,7 +52,11 @@ def test_prune_keeps_the_newest_backups_and_ignores_other_folders(tmp_path: Path
     removed = prune(tmp_path, keep=2)
 
     assert [path.name for path in removed] == ["faro-20261001-062000"]
-    assert sorted(path.name for path in tmp_path.iterdir()) == ["faro-20261002-062000", "faro-20261003-062000", "mis-fotos"]
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "faro-20261002-062000",
+        "faro-20261003-062000",
+        "mis-fotos",
+    ]
 
 
 def test_export_writes_existing_tables_with_exact_numerics(db_connection: psycopg.Connection, tmp_path: Path) -> None:
@@ -67,7 +75,9 @@ def test_a_failed_dump_is_reported_without_exporting(tmp_path: Path) -> None:
     def failing_runner(argv, **kwargs):
         return subprocess.CompletedProcess(argv, 1, stdout="", stderr="pg_dump: error: connection refused")
 
-    report = run_backup("postgresql://u:p@localhost/x", tmp_path, now=datetime(2026, 10, 3, 6, 20), runner=failing_runner)
+    report = run_backup(
+        "postgresql://u:p@localhost/x", tmp_path, now=datetime(2026, 10, 3, 6, 20), runner=failing_runner
+    )
 
     assert report["status"] == "failed" and report["reason"] == "pg_dump_failed"
     assert "json_rows" not in report

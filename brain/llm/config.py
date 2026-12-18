@@ -115,7 +115,7 @@ class GeminiConfig:
     window_timezone: str = BUDGET_TIMEZONE
 
     @classmethod
-    def from_env(cls, environ: Mapping[str, str] | None = None) -> "GeminiConfig":
+    def from_env(cls, environ: Mapping[str, str] | None = None) -> GeminiConfig:
         env = os.environ if environ is None else environ
         raw_key = env.get("GEMINI_API_KEY")
         api_key = raw_key.strip() if raw_key and raw_key.strip() else None

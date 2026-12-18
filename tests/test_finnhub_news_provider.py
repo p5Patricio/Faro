@@ -5,7 +5,7 @@ and no real network call is ever required for this file to pass."""
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 import requests
@@ -133,7 +133,7 @@ def test_fetch_company_news_parses_headlines():
     assert first.ticker == "ACME"
     assert first.source == "finnhub"
     assert first.headline == "Acme Corp beats Q4 earnings expectations"
-    assert first.published_at == datetime(2026, 1, 16, 0, 0, tzinfo=timezone.utc)
+    assert first.published_at == datetime(2026, 1, 16, 0, 0, tzinfo=UTC)
     assert first.summary == "Acme Corp reported..."
     assert first.url == "https://example.com/acme-earnings"
     assert first.external_id == "111"
@@ -160,7 +160,7 @@ def test_fetch_company_news_accepts_date_and_datetime_inputs():
     session = FakeSession([FakeResponse(status_code=200, payload=[])])
     provider = _provider(session)
 
-    provider.fetch_company_news("acme", date(2026, 1, 1), datetime(2026, 1, 31, 12, 0, tzinfo=timezone.utc))
+    provider.fetch_company_news("acme", date(2026, 1, 1), datetime(2026, 1, 31, 12, 0, tzinfo=UTC))
 
     sent = session.requests[0]
     assert sent["params"]["from"] == "2026-01-01"

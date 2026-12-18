@@ -20,13 +20,29 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Promote the best candidate matrix row into a versioned model run")
     parser.add_argument("--report", required=True, help="Candidate matrix JSON report path")
     parser.add_argument("--candidate-id", help="Specific candidate_id to promote. Defaults to the top passing rank")
-    parser.add_argument("--rank", type=int, default=1, help="Passing candidate rank to promote when no candidate-id is given")
-    parser.add_argument("--allow-failed", action="store_true", help="Allow promoting a candidate that failed promotion gates")
+    parser.add_argument(
+        "--rank",
+        type=int,
+        default=1,
+        help="Passing candidate rank to promote when no candidate-id is given",
+    )
+    parser.add_argument(
+        "--allow-failed",
+        action="store_true",
+        help="Allow promoting a candidate that failed promotion gates",
+    )
     parser.add_argument("--model-version", default=default_promotion_version())
-    parser.add_argument("--model-out", help="Optional artifact path. Defaults to models/<ticker>_<model>_<scope>_<version>.joblib")
+    parser.add_argument(
+        "--model-out",
+        help="Optional artifact path. Defaults to models/<ticker>_<model>_<scope>_<version>.joblib",
+    )
     parser.add_argument("--limit", type=int, help="Optional max number of materialized rows per asset")
     parser.add_argument("--min-rows", type=int, default=120, help="Minimum materialized rows required per asset")
-    parser.add_argument("--skip-prediction", action="store_true", help="Train and register only, without writing latest prediction")
+    parser.add_argument(
+        "--skip-prediction",
+        action="store_true",
+        help="Train and register only, without writing latest prediction",
+    )
     parser.add_argument("--latest-feature-limit", type=int, default=1)
     parser.add_argument("--min-confidence-to-trade", type=float, default=0.60)
     parser.add_argument("--max-position-size", type=float, default=0.10)

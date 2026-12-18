@@ -124,7 +124,13 @@ def test_a_liquid_foreign_asset_without_a_base_amount_contributes_nothing_but_is
 def test_no_flags_in_the_database_means_unknown_liquid_assets_not_zero() -> None:
     # A database without the column returns items with no `is_liquid` key at all.
     items = [
-        {"is_asset": True, "label": "Efectivo", "amount_cents": 700_000, "currency": "MXN", "amount_base_cents": 700_000},
+        {
+            "is_asset": True,
+            "label": "Efectivo",
+            "amount_cents": 700_000,
+            "currency": "MXN",
+            "amount_base_cents": 700_000,
+        },
         _liability("Tarjeta", 10_000),
     ]
 
@@ -141,7 +147,11 @@ def test_no_flags_in_the_database_means_unknown_liquid_assets_not_zero() -> None
 def test_a_snapshot_without_assets_has_zero_liquid_assets_and_nothing_unclassified() -> None:
     summary = summarize_net_worth_liquidity([_liability("Tarjeta", 10_000)], flags_available=True)
 
-    assert (summary["liquid_assets_cents"], summary["liquid_items_count"], summary["unclassified_items_count"]) == (0, 0, 0)
+    assert (
+        summary["liquid_assets_cents"],
+        summary["liquid_items_count"],
+        summary["unclassified_items_count"],
+    ) == (0, 0, 0)
 
 
 # -- is_liquidity_classified ----------------------------------------------------------

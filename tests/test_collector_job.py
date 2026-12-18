@@ -102,14 +102,25 @@ class FakeRepository:
         prices = prices.sort_values("timestamp", ascending=ascending).reset_index(drop=True)
         return prices.head(limit) if limit else prices
 
-    def upsert_features(self, asset_id: str, features: pd.DataFrame, feature_columns: list[str], feature_set: str, batch_size: int = 500) -> int:
+    def upsert_features(
+        self,
+        asset_id: str,
+        features: pd.DataFrame,
+        feature_columns: list[str],
+        feature_set: str,
+        batch_size: int = 500,
+    ) -> int:
         rows = len(features.dropna(subset=feature_columns))
         self.features_loaded.append({"asset_id": asset_id, "feature_set": feature_set, "rows": rows})
         return rows
 
-    def upsert_labels(self, asset_id: str, labels: pd.DataFrame, label_method: str, horizon: int, batch_size: int = 500) -> int:
+    def upsert_labels(
+        self, asset_id: str, labels: pd.DataFrame, label_method: str, horizon: int, batch_size: int = 500
+    ) -> int:
         rows = len(labels.dropna(subset=["label"]))
-        self.labels_loaded.append({"asset_id": asset_id, "label_method": label_method, "horizon": horizon, "rows": rows})
+        self.labels_loaded.append(
+            {"asset_id": asset_id, "label_method": label_method, "horizon": horizon, "rows": rows}
+        )
         return rows
 
 
@@ -194,7 +205,9 @@ def test_run_collection_fetches_and_upserts_each_asset() -> None:
 
 def test_filter_assets_matches_provider_or_stored_ticker() -> None:
     assets = [
-        AssetCollectionConfig(provider="fake", ticker="BTCUSDT", asset_ticker="BTC-USD", name="Bitcoin", asset_class="crypto"),
+        AssetCollectionConfig(
+            provider="fake", ticker="BTCUSDT", asset_ticker="BTC-USD", name="Bitcoin", asset_class="crypto"
+        ),
         AssetCollectionConfig(provider="fake", ticker="AAPL", asset_ticker="AAPL", name="Apple", asset_class="stock"),
     ]
 
@@ -237,7 +250,9 @@ def test_run_market_data_job_collects_market_instruments_but_never_materializes_
     repository = FakeRepository()
     assets = [
         AssetCollectionConfig(provider="fake", ticker="AAPL", asset_ticker="AAPL", name="Apple", asset_class="stock"),
-        AssetCollectionConfig(provider="fake", ticker="^GSPC", asset_ticker="^GSPC", name="S&P 500", asset_class="index"),
+        AssetCollectionConfig(
+            provider="fake", ticker="^GSPC", asset_ticker="^GSPC", name="S&P 500", asset_class="index"
+        ),
     ]
 
     result = run_market_data_job(
@@ -285,7 +300,9 @@ def test_run_market_data_job_skips_analyst_consensus_by_default() -> None:
     provider = FakeProvider()
     repository = FakeRepository()
     assets = [
-        AssetCollectionConfig(provider="fake", ticker="AAPL", asset_ticker="AAPL", name="Apple Inc.", asset_class="stock")
+        AssetCollectionConfig(
+            provider="fake", ticker="AAPL", asset_ticker="AAPL", name="Apple Inc.", asset_class="stock"
+        )
     ]
 
     result = run_market_data_job(
@@ -304,7 +321,9 @@ def test_run_market_data_job_collects_analyst_consensus_when_enabled() -> None:
     provider = FakeProvider()
     repository = FakeRepository()
     assets = [
-        AssetCollectionConfig(provider="fake", ticker="AAPL", asset_ticker="AAPL", name="Apple Inc.", asset_class="stock")
+        AssetCollectionConfig(
+            provider="fake", ticker="AAPL", asset_ticker="AAPL", name="Apple Inc.", asset_class="stock"
+        )
     ]
 
     result = run_market_data_job(
@@ -326,8 +345,12 @@ def test_run_market_data_job_records_analyst_consensus_errors_without_aborting_o
     provider = FakeProvider(fail_analyst_consensus=True)
     repository = FakeRepository()
     assets = [
-        AssetCollectionConfig(provider="fake", ticker="AAPL", asset_ticker="AAPL", name="Apple Inc.", asset_class="stock"),
-        AssetCollectionConfig(provider="fake", ticker="MSFT", asset_ticker="MSFT", name="Microsoft Corp.", asset_class="stock"),
+        AssetCollectionConfig(
+            provider="fake", ticker="AAPL", asset_ticker="AAPL", name="Apple Inc.", asset_class="stock"
+        ),
+        AssetCollectionConfig(
+            provider="fake", ticker="MSFT", asset_ticker="MSFT", name="Microsoft Corp.", asset_class="stock"
+        ),
     ]
 
     result = run_market_data_job(

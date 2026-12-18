@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
-
+from dataclasses import dataclass
 
 VALID_ENVIRONMENTS = {"development", "staging", "production", "test"}
 TRUTHY_VALUES = {"1", "true", "yes", "on"}
@@ -42,7 +41,7 @@ class AppConfig:
     trust_proxy: bool = False
 
     @classmethod
-    def from_env(cls) -> "AppConfig":
+    def from_env(cls) -> AppConfig:
         environment = normalize_environment(os.getenv("APP_ENV", "development"))
         return cls(
             environment=environment,

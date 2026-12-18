@@ -10,7 +10,6 @@ from brain.features import FEATURE_COLUMNS
 from brain.inference import PredictionPolicy, predict_actions
 from brain.models import DEFAULT_MODEL_NAME, create_model
 
-
 TRADE_ACTIONS = {"BUY", "SELL"}
 
 
