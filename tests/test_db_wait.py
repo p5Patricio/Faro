@@ -69,3 +69,5 @@ def test_every_database_unit_waits_for_postgresql_before_starting(unit: str) -> 
 
     assert "ExecStartPre=@REPO@/.venv/bin/python -m db.wait" in text
     assert "postgresql.service" not in text  # a user unit cannot order itself after a system unit
+    if "Type=oneshot" not in text:  # a long-running service keeps the 90 s default start timeout
+        assert "TimeoutStartSec=210" in text

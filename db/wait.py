@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         attempts = wait_for_db(LocalPostgresConfig.from_env().dsn, timeout=args.timeout)
-    except (DatabaseUnavailableError, RuntimeError) as error:
+    except (DatabaseUnavailableError, RuntimeError, psycopg.Error) as error:
         logger.error("%s", error)
         return 1
     logger.info("PostgreSQL ready after %d attempt(s)", attempts)
