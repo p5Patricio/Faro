@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from brain.paper_trading import PaperTradingConfig, run_paper_trading
+from brain.paper_trading import PaperTradingConfig, load_paper_trading_inputs, run_paper_trading
 from brain.paper_trading_job import run_paper_trading_job
 
 
@@ -94,8 +94,9 @@ def test_paper_trading_empty_predictions_returns_flat_metrics() -> None:
 
 
 class FakePaperTradingRepository:
-    def __init__(self, predictions: pd.DataFrame | None = None) -> None:
+    def __init__(self, predictions: pd.DataFrame | None = None, prices: pd.DataFrame | None = None) -> None:
         self.predictions = predictions if predictions is not None else _prediction_frame()
+        self.prices = prices if prices is not None else _price_frame()
         self.created_runs: list[dict] = []
         self.inserted_events: list[dict] = []
 
@@ -107,16 +108,14 @@ class FakePaperTradingRepository:
 
     def get_prediction_feedback(self, **kwargs) -> pd.DataFrame:
         self.feedback_kwargs = kwargs
-        return self.predictions
+        if self.predictions.empty:
+            return self.predictions
+        # Like the SQL: ORDER BY timestamp, then LIMIT (so ascending + limit keeps the OLDEST rows).
+        ordered = self.predictions.sort_values("timestamp", ascending=kwargs.get("ascending", True))
+        return ordered.head(kwargs["limit"]).reset_index(drop=True) if kwargs.get("limit") else ordered
 
     def get_prices(self, asset_id: str, limit: int | None = None, ascending: bool = True) -> pd.DataFrame:
-        frame = pd.DataFrame(
-            {
-                "timestamp": pd.date_range("2026-01-01", periods=3, freq="D", tz="UTC"),
-                "close": [100, 110, 121],
-            }
-        )
-        return frame.sort_values("timestamp", ascending=ascending).reset_index(drop=True)
+        return self.prices.sort_values("timestamp", ascending=ascending).head(limit).reset_index(drop=True)
 
     def create_paper_trading_run(self, **kwargs) -> str:
         self.created_runs.append(kwargs)
@@ -127,6 +126,21 @@ class FakePaperTradingRepository:
             {"paper_trading_run_id": paper_trading_run_id, "asset_id": asset_id, "rows": len(timeline)}
         )
         return len(timeline)
+
+
+def test_paper_trading_inputs_are_the_latest_window_not_the_oldest() -> None:
+    """A long price history must not push the prices years before the recent predictions."""
+    stamps = pd.date_range("2023-01-01", periods=1_500, freq="D", tz="UTC")
+    repository = FakePaperTradingRepository(
+        predictions=pd.DataFrame(
+            {"timestamp": stamps[-5:], "predicted_action": ["BUY", "HOLD", "HOLD", "SELL", "HOLD"], "confidence": [0.8] * 5}
+        ),
+        prices=pd.DataFrame({"timestamp": stamps, "close": range(1_500)}),
+    )
+
+    result = run_paper_trading(*load_paper_trading_inputs(repository, "asset-aapl", limit=5))
+
+    assert len(result.timeline) == 5
 
 
 def test_run_paper_trading_job_persists_selected_ticker() -> None:
@@ -157,6 +171,12 @@ def test_run_paper_trading_job_skips_empty_predictions_by_default() -> None:
     assert report["succeeded"] == 0
     assert report["skipped"] == [{"ticker": "AAPL", "asset_id": "asset-aapl", "reason": "no_predictions"}]
     assert repository.created_runs == []
+
+
+def _price_frame() -> pd.DataFrame:
+    return pd.DataFrame(
+        {"timestamp": pd.date_range("2026-01-01", periods=3, freq="D", tz="UTC"), "close": [100, 110, 121]}
+    )
 
 
 def _prediction_frame() -> pd.DataFrame:
