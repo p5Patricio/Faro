@@ -19,6 +19,7 @@ All notable project changes should be documented here.
 - Verified Mexico tax parameters and calendar (`config/tax/`) and the official CFDI catalog (`config/sat/`); research in `docs/sat/`.
 - Local database backup (`ops/backup_db`), daily backup task, and a verified machine-transfer bundle (`ops/transfer.py`, `ops/prepare_transfer.ps1`, PR #30).
 - `AGENTS.md` as the single entry point for agents, `docs/MIGRACION-NUEVA-PC.md`, `docs/env.template`, `docs/ROADMAP.md`.
+- Country flags in Panorama: each market group (EE.UU., México, Canadá, China y Hong Kong) shows its flag(s) beside the title, and currency pairs and US rates show the flags they link. SVG via `country-flag-icons` (MIT), not emoji, because Windows draws flag emoji as two letters.
 
 ### Changed
 

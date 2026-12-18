@@ -66,4 +66,27 @@ describe('MarketsOverview', () => {
     expect(screen.getByText(/^1 oct/i)).toBeInTheDocument();
     expect(screen.getByText('Información con fines informativos; no es asesoría de inversión.')).toBeInTheDocument();
   });
+
+  it('shows each market flag beside its group or currency pair, and none on global items', async () => {
+    const item = (ticker: string, name: string) => ({
+      ticker, name, last: 1, change_pct: 0, as_of: '2026-10-01', stale: false, currency: null, unit: 'points' as const,
+    });
+    const groups = [
+      { key: 'indices_cn', label: 'China y Hong Kong', items: [item('^HSI', 'Hang Seng')] },
+      { key: 'fx', label: 'Divisas', items: [item('MXN=X', 'USD/MXN')] },
+      { key: 'commodities', label: 'Materias primas', items: [item('GC=F', 'Oro')] },
+    ];
+    vi.mocked(axios.get).mockResolvedValue({ data: { ...OVERVIEW, is_demo: false, groups } });
+
+    render(<MarketsOverview />);
+
+    const flagsIn = (group: string) =>
+      Array.from(screen.getByRole('region', { name: group }).querySelectorAll('[data-flag]')).map((flag) =>
+        flag.getAttribute('data-flag'),
+      );
+    expect(await screen.findByRole('region', { name: 'China y Hong Kong' })).toBeInTheDocument();
+    expect(flagsIn('China y Hong Kong')).toEqual(['CN', 'HK']);
+    expect(flagsIn('Divisas')).toEqual(['US', 'MX']);
+    expect(flagsIn('Materias primas')).toEqual([]);
+  });
 });
