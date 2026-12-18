@@ -6,7 +6,7 @@ the 19 alpha factors) are pure functions of OHLCV prices, which every
 tracked asset class has. Companion to
 `brain/materialize_technical_alpha.py` (single-ticker only); mirrors
 `ops/materialize_fundamentals_batch.py`'s structure and defaults to
-`config/targets.core.json` (the full 103-asset universe: 2 crypto + 101
+`config/targets.core.json` (the full 106-asset universe: 5 crypto + 101
 stocks), not the stock-only `config/targets.stocks.json`.
 
 In-process, not subprocess-per-ticker (unlike ops/retrain_batched.py): this

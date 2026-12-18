@@ -19,6 +19,7 @@ All notable project changes should be documented here.
 - Verified Mexico tax parameters and calendar (`config/tax/`) and the official CFDI catalog (`config/sat/`); research in `docs/sat/`.
 - Local database backup (`ops/backup_db`), daily backup task, and a verified machine-transfer bundle (`ops/transfer.py`, `ops/prepare_transfer.ps1`, PR #30).
 - `AGENTS.md` as the single entry point for agents, `docs/MIGRACION-NUEVA-PC.md`, `docs/env.template`, `docs/ROADMAP.md`.
+- Three more tracked cryptocurrencies: BNB-USD, XRP-USD and SOL-USD (with BTC-USD and ETH-USD they are the five largest by market cap once stablecoins are left out, per CoinGecko on 2026-12-17). Yahoo Finance serves them; the daily cycle downloads their history, and they get model signals after the next weekly retrain (Sundays 06:40). The universe is now 106 assets: 5 crypto + 101 stocks.
 
 ### Changed
 
