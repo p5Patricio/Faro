@@ -7,7 +7,7 @@ scrubbed from every surface via the shared ``redact()`` helper (imported,
 never duplicated).
 
 This module runs one short GET per invocation -- it is launched periodically
-by Task Scheduler (see ``ops/finance_bot.py`` / ``ops/register_finance_bot.ps1``),
+by systemd (``faro-finance-bot.timer``; see ``ops/finance_bot.py``),
 not as a long-lived long-poll loop. It therefore never sends Telegram's
 ``timeout`` long-polling body parameter: that would make a single
 ``getUpdates`` call block on the wire for up to that many seconds waiting for

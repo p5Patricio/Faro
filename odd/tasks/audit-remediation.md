@@ -169,7 +169,7 @@ Outside the repository
 | B0.2 | S3, S4 | inline | done (unit test RED → GREEN; suite 1,038 passed) | see Log L5 |
 | B1.1 | S2 | 🧑 + inline | pending (user installs Python 3.14) | — |
 | B1.2 | S2, S4 | inline + Neon (mechanical lint) | done | 857c9e4 |
-| B1.3 | S3 | delegated (Neon, bulk deletions/docs) | pending | — |
+| B1.3 | S3 | delegated (Neon, bulk deletions/docs) | done | claude/remediation-b1-3 |
 | B1.4 | S2, S3 | inline | done (CI result on the PR) | ee8e866 |
 | B2.1 | S1 | delegated (Neon) | pending | — |
 | B2.2 | S1 | delegated (Neon) | pending | — |
@@ -224,4 +224,8 @@ Outside the repository
   `runtime.txt` removed. Job names kept so required checks do not change. Risk: item 5 (CI).
 - L7 (2026-12-18): a `git commit -a` in B0.2 swept the local `.atl/skill-registry.md` cache into the PR;
   reverted in c769ef1. Stage explicit paths only.
-- Next: B1.3 (WSL only, Neon). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L8 (2026-12-18): B1.3 by Neon on `claude/remediation-b1-3`: 14 `ops/*.ps1` removed,
+  `ops/linux/setup_wsl.sh` and `ops/linux/prepare_transfer.sh` added (executable, `bash -n` OK), Windows
+  wording replaced in docstrings/comments/docs (historical docs untouched). Checked by Claude: Python diff
+  is text-only, ruff clean, suite 1,038 passed. Risk: item 5 (setup scripts are not run in CI).
+- Next: B2.1 (remove the API demo fallback). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

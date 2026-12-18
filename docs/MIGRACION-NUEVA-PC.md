@@ -21,15 +21,15 @@ Contiene tu información financiera completa: trátalo como tal y bórralo de fo
 
 ## 1. En la computadora de origen: armar el paquete
 
-Desde la raíz del repositorio, en PowerShell normal (no administrador):
+Desde la raíz del repositorio, en la terminal de WSL:
 
-```powershell
-.\ops\prepare_transfer.ps1 -Destination C:\Traspaso-Faro
+```bash
+ops/linux/prepare_transfer.sh /mnt/c/Traspaso-Faro
 ```
 
 Hace, en este orden: respaldo nuevo de la base (`db/`) con su inventario `db/manifest.json`; copia de
 `models/`, `artifacts/`, `reports/` y `private/`; exportación de la memoria de Engram; y `SHA256SUMS.txt`
-con la huella de cada archivo. Es **repetible**: vuelve a correrlo justo antes del corte para llevarte los
+con la huella de cada archivo (formato estándar de `sha256sum`). Es **repetible**: vuelve a correrlo justo antes del corte para llevarte los
 últimos datos.
 
 ## 2. El día del corte (para no perder datos)
@@ -37,62 +37,53 @@ con la huella de cada archivo. Es **repetible**: vuelve a correrlo justo antes d
 La base de origen sigue cambiando (tareas diarias, el bot de Telegram, lo que captures). Para que nada se
 quede atrás:
 
-1. Detén los servicios en la computadora vieja:
-   - Si corría en WSL: `ops/linux/install_systemd.sh --remove` (o `systemctl --user stop faro-api faro-ui 'faro-*.timer'`).
-   - Si aún usaba tareas de Windows: `.\ops\run_local_app.ps1 -Stop`, deshabilita las tareas con
-     `Get-ScheduledTask -TaskPath '\Faro\' | Disable-ScheduledTask` y, desde PowerShell como administrador,
-     deshabilita `Faro\LocalAppServers`.
+1. Detén los servicios y timers de systemd en WSL:
+   `ops/linux/install_systemd.sh --remove` (o `systemctl --user stop faro-api faro-ui 'faro-*.timer'`).
 2. **Solo una computadora debe hablar con el bot de Telegram.** Si las dos lo consultan, los mensajes los
    recibe quien llegue primero y el gasto queda en la base equivocada.
-3. Corre otra vez `prepare_transfer.ps1`: ese es el paquete definitivo.
+3. Corre otra vez `ops/linux/prepare_transfer.sh /mnt/c/Traspaso-Faro`: ese es el paquete definitivo.
 
 ## 3. En la computadora nueva: instalar entorno WSL
 
 Faro corre dentro de **WSL (Ubuntu-24.04)**:
 
-1. Instala WSL y Ubuntu 24.04 desde PowerShell en Windows:
-   ```powershell
+1. Instala WSL y Ubuntu 24.04 desde tu terminal de Windows:
+   ```text
    wsl --install -d Ubuntu-24.04
    ```
-2. Abre la terminal de Ubuntu-24.04 e instala lo que Faro necesita: Git, `gh`, `gpg`, **Python 3.14**,
-   **Node.js 24** y **PostgreSQL 18**. **El repositorio no automatiza esta instalación** (solo automatiza
-   las unidades de systemd, paso 9). Los paquetes por defecto de Ubuntu 24.04 no traen esas versiones
-   (compruébalo con `apt-cache policy python3 postgresql`), así que hay que añadir las fuentes oficiales de
-   cada una; verifica con `python3.14 --version`, `node --version` y `pg_config --version`.
-3. Crea un cluster de PostgreSQL 18 que escuche en el puerto **5433** y permita conexión local por el socket
-   `/var/run/postgresql` con autenticación peer (así no hace falta contraseña en la cadena de conexión).
-   Tu usuario de Linux necesita un rol con el mismo nombre; los comandos exactos dependen de cómo instales
-   PostgreSQL y no están verificados en este repositorio.
-4. Instala Claude Code (o el agente que uses) y Engram si quieres conservar la memoria del proyecto.
-5. Inicia sesión en GitHub desde WSL: `gh auth login`.
-6. En Windows (opcional): instala Google Drive (`winget install --id Google.GoogleDrive --exact`) si quieres
-   mantener la sincronización externa de los respaldos cifrados.
+2. En WSL, clona el repositorio y ejecuta el bootstrap idempotente (instala Python 3.14 desde deadsnakes,
+   PostgreSQL 18 desde PGDG con el cluster `18 main` en el puerto **5433** y rol peer para tu usuario,
+   Node.js 24, `git`, `gh`, `.venv` con `requirements-dev.txt` y `cd ui && npm ci`; nunca escribe `.env` ni
+   toca secretos):
+   ```bash
+   git clone https://github.com/p5Patricio/faro
+   cd faro
+   ops/linux/setup_wsl.sh
+   ```
+3. Instala Claude Code (o el agente que uses) y Engram si quieres conservar la memoria del proyecto.
+4. Inicia sesión en GitHub desde WSL: `gh auth login`.
+5. Opcional: instala Google Drive para escritorio si quieres mantener la sincronización externa de los
+   respaldos cifrados.
 
-## 4. Clonar e instalar dependencias
+## 4. Verificar versiones instaladas
 
 Dentro de WSL:
 
 ```bash
-git clone https://github.com/p5Patricio/faro
-cd faro
-python3.14 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-cd ui && npm ci && cd ..
+.venv/bin/python --version
+/usr/lib/postgresql/18/bin/pg_config --version
+node --version
 ```
 
 ## 5. Traer el paquete y verificarlo
 
 Copia la carpeta `Traspaso-Faro` de la USB a `C:\Traspaso-Faro` (accesible en WSL como `/mnt/c/Traspaso-Faro`)
-y comprueba que nada se dañó. `SHA256SUMS.txt` lo escribe `prepare_transfer.ps1` con rutas de Windows
-(`HASH  carpeta\archivo`), por eso `sha256sum -c` no sirve: verifícalo desde **PowerShell en Windows**
-(no debe imprimir nada; cada línea que imprima es un archivo dañado o faltante):
+y comprueba que nada se dañó con `sha256sum` desde WSL (no debe imprimir nada; si algún archivo difiere,
+no sigas):
 
-```powershell
-Set-Location C:\Traspaso-Faro
-Get-Content .\SHA256SUMS.txt | ForEach-Object {
-  $hash, $path = $_ -split '  ', 2
-  if (-not (Test-Path -LiteralPath $path) -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $hash) { "DIFIERE: $path" }
-}
+```bash
+cd /mnt/c/Traspaso-Faro
+sha256sum -c --quiet SHA256SUMS.txt
 ```
 
 ## 6. Crear el `.env`

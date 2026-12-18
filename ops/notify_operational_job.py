@@ -189,8 +189,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--run-url", default=os.getenv("GITHUB_RUN_URL"))
     parser.add_argument("--repository", default=os.getenv("GITHUB_REPOSITORY"))
     parser.add_argument("--ref", default=os.getenv("GITHUB_REF_NAME"))
-    # No --telegram-bot-token flag: a flag would put the token in the Windows
-    # process table, Task Scheduler's stored action, and every scheduler log
+    # No --telegram-bot-token flag: a flag would put the token in the
+    # process table, the systemd unit file, and every scheduler log
     # (design.md section 2). Config comes only from TelegramConfig.from_env().
     parser.add_argument("--no-telegram", action="store_true", help="Skip the Telegram transport this run")
     parser.add_argument(
@@ -219,8 +219,8 @@ def main() -> None:
     # in. Without this, `TelegramConfig.from_env()` below sees only whatever
     # is already exported (commonly `TELEGRAM_BOT_TOKEN` but not
     # `TELEGRAM_CHAT_ID`) and silently returns `None`, disabling every
-    # Telegram alert. `register_local_jobs.ps1` already documents the
-    # "a `.env` file `python-dotenv` will load" contract this satisfies.
+    # Telegram alert. The systemd units (`ops/linux/systemd/faro-*.service`)
+    # rely on this "a `.env` file `python-dotenv` will load" contract.
     #
     # `override=True`: `.env` is this project's single source of truth for
     # operational config, so it must win over a stale machine/user

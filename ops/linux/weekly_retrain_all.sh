@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Linux/WSL port of ops/weekly_retrain_all.ps1 (see that file for the rationale
-# of each step). A failing step does not stop the chain, as on Windows.
+# Five-step sequential --scopes local weekly chain run by
+# faro-weekly-retrain.timer. A failing step does not stop the chain.
 set -u
 cd "$(dirname "$0")/../.."
 PY=.venv/bin/python
