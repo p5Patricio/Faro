@@ -28,6 +28,7 @@ All notable project changes should be documented here.
 - Migration checksums ignore CRLF; `*.sql` files are kept LF (`.gitattributes`).
 - Scheduled tasks run if missed and on battery.
 - The API rejects unexpected `Host` headers and ignores `X-Forwarded-For` unless `API_TRUST_PROXY` is set.
+- Mercados in plain Spanish: the paper trading tab is now "Simulación" ("Simulación con dinero ficticio") with one-line explanations behind a "?" for each metric (Valor de la cuenta, Resultado, Peor caída, Operaciones, Capital invertido, Costo por operación), the same names in the Backtests tab, BUY/HOLD/SELL shown as Comprar/Mantener/Vender, positions as Sin posición/Comprado/Vendido en corto, and a sentence that says why an account did not move (for example the model only recommended "mantener"). Small percentages no longer read as "0%" (0.06% stays 0.06%). Missing accents fixed ("Exposición", "señales", "gráfico", "Política global").
 
 ### Fixed
 

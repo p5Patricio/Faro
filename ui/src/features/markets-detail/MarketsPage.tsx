@@ -38,6 +38,14 @@ import { Drawer } from '../../components/ui/Drawer.tsx';
 import { Popover } from '../../components/ui/Popover.tsx';
 import { DataTable } from '../../components/ui/DataTable.tsx';
 import { InfoLabel } from '../../components/ui/Tooltip.tsx';
+import {
+  METRIC_COPY,
+  actionLabel,
+  formatCostPercent,
+  formatPercent,
+  paperTradingNote,
+  positionLabel,
+} from './marketsCopy.ts';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
 
 const FinancialChart = lazy(() =>
@@ -475,9 +483,9 @@ export function MarketsPage() {
         `${API_BASE_URL}/paper-trading-runs/${selectedTicker}?limit=8`,
       );
       setPaperTradingRuns(runsResponse.data);
-      setPaperStatus(response.data.persisted_run_id ? 'Corrida guardada.' : 'Simulacion recalculada.');
+      setPaperStatus(response.data.persisted_run_id ? 'Simulación guardada.' : 'Simulación recalculada.');
     } catch {
-      setPaperStatus('No se pudo guardar la corrida.');
+      setPaperStatus('No se pudo guardar la simulación. Inténtalo de nuevo.');
     } finally {
       setPaperSaving(false);
     }
@@ -605,7 +613,7 @@ export function MarketsPage() {
     { value: 'precio', label: 'Precio' },
     { value: 'riesgo', label: 'Riesgo' },
     { value: 'backtests', label: 'Backtests', badge: backtests.length || undefined },
-    { value: 'paper', label: 'Paper trading' },
+    { value: 'paper', label: 'Simulación' },
     { value: 'auditoria', label: 'Auditoría', badge: predictionHistory.length || undefined },
   ];
 
@@ -1086,7 +1094,7 @@ function RiskProfilePanel({
           />
         </label>
 
-        <PercentField label="Posicion max" value={draft.max_position_size} onChange={(value) => onChange('max_position_size', value)} />
+        <PercentField label="Posición máx." value={draft.max_position_size} onChange={(value) => onChange('max_position_size', value)} />
         <PercentField label="Confianza min" value={draft.min_confidence_to_trade} onChange={(value) => onChange('min_confidence_to_trade', value)} />
         <PercentField label="Riesgo max" value={draft.max_expected_risk} onChange={(value) => onChange('max_expected_risk', value)} />
         <PercentField label="Stop" value={draft.stop_loss} onChange={(value) => onChange('stop_loss', value)} />
@@ -1226,9 +1234,11 @@ function DecisionHero({
 
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div aria-live="polite">
-              <p className="text-sm text-ink-secondary">Decisión</p>
+              <p className="text-sm text-ink-secondary">
+                <InfoLabel label="Decisión" hint="Lo que sugiere el modelo hoy: comprar, mantener o vender." />
+              </p>
               <p className={`text-4xl font-semibold tracking-normal ${tone.text}`}>
-                {signal}
+                {actionLabel(signal)}
                 <span className="sr-only">
                   {' '}
                   para {asset?.ticker ?? 'el activo seleccionado'}, confianza{' '}
@@ -1237,10 +1247,10 @@ function DecisionHero({
               </p>
             </div>
             {baseSignal && baseSignal !== signal ? (
-              <MetricInline label="Modelo base" value={baseSignal} />
+              <MetricInline label="Modelo base" value={actionLabel(baseSignal)} />
             ) : null}
             <MetricInline
-              label="Horizonte"
+              label={<InfoLabel label="Horizonte" hint="A cuántos días hacia adelante mira la predicción." />}
               value={analysis?.model?.horizon ? `${analysis.model.horizon}d` : 'N/D'}
             />
           </div>
@@ -1254,7 +1264,12 @@ function DecisionHero({
             />
 
             <div>
-              <p className="mb-1.5 text-xs text-ink-muted">Distribución del modelo</p>
+              <p className="mb-1.5 text-xs text-ink-muted">
+                <InfoLabel
+                  label="Distribución del modelo"
+                  hint="Qué tan probable ve el modelo cada opción: comprar, mantener o vender. Suman 100%."
+                />
+              </p>
               <ProbabilityBar probabilities={analysis?.probabilities} />
             </div>
           </div>
@@ -1288,7 +1303,7 @@ function DecisionHero({
         <div className="space-y-3">
           <MetricBox
             icon={<IconShieldCheck aria-hidden="true" size={16} stroke={1.75} />}
-            label="Posición"
+            label={<InfoLabel label="Posición" hint="Qué parte de tu capital sugiere usar el perfil de riesgo en este activo." />}
             value={formatPercent(analysis?.risk?.position_size)}
           />
           <MetricBox
@@ -1333,10 +1348,12 @@ function RiskAdjustmentNotice({
   userProfile: boolean;
 }) {
   const adjusted = baseSignal !== finalSignal;
-  const title = adjusted ? `Modelo ${baseSignal} -> decision ${finalSignal}` : `Decision con perfil ${profileName ?? 'default'}`;
+  const title = adjusted
+    ? `El modelo sugería ${actionLabel(baseSignal).toLowerCase()}, pero la decisión final es ${actionLabel(finalSignal).toLowerCase()}`
+    : `Decisión con el perfil ${profileName ?? 'predeterminado'}`;
   const detail = adjusted
-    ? 'La accion final fue ajustada por las reglas de riesgo antes de mostrarse como recomendacion operativa.'
-    : 'La recomendacion usa los limites del perfil configurado para tamano, stop, objetivo y bloqueos.';
+    ? 'Las reglas de riesgo ajustaron la decisión final antes de mostrarla como recomendación.'
+    : 'La recomendación respeta los límites del perfil: tamaño de la posición, stop, objetivo y bloqueos.';
 
   return (
     <div className="mt-4 rounded-lg border border-cobalt/20 bg-cobalt/10 p-3">
@@ -1346,7 +1363,7 @@ function RiskAdjustmentNotice({
           <p className="mt-1 max-w-[70ch] text-sm text-cobalt/70">{detail}</p>
         </div>
         <span className="shrink-0 rounded-md bg-inset px-2 py-1 text-xs text-cobalt">
-          {userProfile ? `Perfil ${profileName ?? 'usuario'}` : 'Politica global'}
+          {userProfile ? `Perfil ${profileName ?? 'usuario'}` : 'Política global'}
         </span>
       </div>
 
@@ -1558,10 +1575,10 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[320px_minmax(0,1fr)] xl:items-start">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-2">
-            <SmallMetric label="Retorno" value={formatPercent(latest.metrics?.total_return)} />
-            <SmallMetric label="Drawdown" value={formatPercent(latest.metrics?.max_drawdown)} />
+            <SmallMetric label={<MetricLabel term="result" />} value={formatPercent(latest.metrics?.total_return)} />
+            <SmallMetric label={<MetricLabel term="worstDrop" />} value={formatPercent(latest.metrics?.max_drawdown)} />
             <SmallMetric label={<InfoLabel label="Profit factor" hint="Ganancia bruta ÷ pérdida bruta. > 1 = estrategia rentable." />} value={formatNumber(latest.metrics?.profit_factor)} />
-            <SmallMetric label="Trades" value={formatCount(latest.metrics?.active_trade_count)} />
+            <SmallMetric label={<MetricLabel term="operations" />} value={formatCount(latest.metrics?.active_trade_count)} />
           </div>
 
           <DataTable
@@ -1578,8 +1595,8 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
                   </span>
                 ),
               },
-              { key: 'retorno', header: 'Retorno', numeric: true, render: (row) => <span className={metricTone(row.metrics?.total_return)}>{formatPercent(row.metrics?.total_return)}</span> },
-              { key: 'dd', header: 'Drawdown', numeric: true, render: (row) => formatPercent(row.metrics?.max_drawdown) },
+              { key: 'retorno', header: METRIC_COPY.result.label, numeric: true, render: (row) => <span className={metricTone(row.metrics?.total_return)}>{formatPercent(row.metrics?.total_return)}</span> },
+              { key: 'dd', header: METRIC_COPY.worstDrop.label, numeric: true, render: (row) => formatPercent(row.metrics?.max_drawdown) },
               { key: 'pf', header: 'PF', numeric: true, render: (row) => formatNumber(row.metrics?.profit_factor) },
               { key: 'fecha', header: 'Fecha', numeric: true, priority: 'secondary', render: (row) => (row.created_at ? formatShortDate(row.created_at) : 'N/D') },
             ]}
@@ -1606,6 +1623,7 @@ function PaperTradingPanel({
   failed?: boolean;
 }) {
   const metrics = paper?.metrics;
+  const note = paper ? paperTradingNote(metrics) : null;
   const recentSignals = (paper?.timeline ?? []).slice(-5).reverse();
   const recentTrades = (paper?.timeline ?? [])
     .filter((row) => Math.abs(row.exposure_delta ?? 0) > 0)
@@ -1617,14 +1635,14 @@ function PaperTradingPanel({
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <IconActivity aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
-          <h2 className="text-sm font-medium text-ink">Paper trading</h2>
+          <h2 className="text-sm font-medium text-ink">Simulación con dinero ficticio</h2>
         </div>
         <div className="flex items-center gap-2">
           <span className={`rounded-md px-2 py-1 text-xs ${paperPositionTone(metrics?.open_position)}`}>
-            {metrics?.open_position ?? 'FLAT'}
+            {positionLabel(metrics?.open_position)}
           </span>
           <WarmTooltip
-            content="Guardar simulación de paper trading"
+            content="Guardar esta simulación para compararla después"
             side="bottom"
             surfaceColor="var(--color-ink)"
             inkColor="var(--color-canvas)"
@@ -1641,6 +1659,9 @@ function PaperTradingPanel({
           </WarmTooltip>
         </div>
       </div>
+      <p className="mb-4 text-xs text-ink-secondary">
+        Qué habría pasado si hubieras seguido las señales del modelo, sin arriesgar dinero real.
+      </p>
       {status ? <p className="mb-4 text-xs text-ink-secondary">{status}</p> : null}
 
       {failed ? (
@@ -1659,24 +1680,28 @@ function PaperTradingPanel({
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            <SmallMetric label="Equity" value={formatCurrencyOrNA(metrics?.final_equity ?? metrics?.initial_capital)} />
-            <SmallMetric label="Retorno" value={formatPercent(metrics?.total_return)} />
-            <SmallMetric label="Drawdown" value={formatPercent(metrics?.max_drawdown)} />
-            <SmallMetric label="Trades" value={formatCount(metrics?.trade_count)} />
-            <SmallMetric label="Exposicion" value={formatPercent(metrics?.average_abs_exposure)} />
+            <SmallMetric label={<MetricLabel term="accountValue" />} value={formatCurrencyOrNA(metrics?.final_equity ?? metrics?.initial_capital)} />
+            <SmallMetric label={<MetricLabel term="result" />} value={formatPercent(metrics?.total_return)} />
+            <SmallMetric label={<MetricLabel term="worstDrop" />} value={formatPercent(metrics?.max_drawdown)} />
+            <SmallMetric label={<MetricLabel term="operations" />} value={formatCount(metrics?.trade_count)} />
+            <SmallMetric label={<MetricLabel term="invested" />} value={formatPercent(metrics?.average_abs_exposure)} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] xl:items-start">
             <div className="rounded-lg border border-hairline/70 p-3">
               <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h3 className="text-sm font-medium text-ink">Curva de equity</h3>
+                  <h3 className="text-sm font-medium text-ink">Evolución de la cuenta</h3>
                   <p className="text-xs text-ink-muted">
-                    {formatCount(metrics?.signal_count)} senales, {formatCount(metrics?.active_signal_count)} activas
+                    {formatCount(metrics?.signal_count)} señales del modelo, {formatCount(metrics?.active_signal_count)} de compra o venta
                   </p>
                 </div>
-                <span className="text-xs text-ink-muted">Costo {formatNumber((metrics?.fee_bps ?? 0) + (metrics?.slippage_bps ?? 0))} bps</span>
+                <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
+                  <InfoLabel label={METRIC_COPY.costPerOperation.label} hint={METRIC_COPY.costPerOperation.hint} />
+                  {formatCostPercent((metrics?.fee_bps ?? 0) + (metrics?.slippage_bps ?? 0))}
+                </span>
               </div>
+              {note ? <p className="mb-3 rounded-md bg-inset px-3 py-2 text-xs text-ink-secondary">{note}</p> : null}
               <Suspense fallback={<ChartLoadingState height={260} />}>
                 <EquityCurveChart data={paper.timeline} />
               </Suspense>
@@ -1695,10 +1720,10 @@ function PaperTradingPanel({
                   getRowKey={(row, i) => `trade-${row.timestamp ?? i}`}
                   columns={[
                     { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
-                    { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{row.action ?? 'HOLD'}</span> },
-                    { key: 'delta', header: 'Delta', numeric: true, priority: 'secondary', render: (row) => formatPercent(row.exposure_delta) },
+                    { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{actionLabel(row.action)}</span> },
+                    { key: 'delta', header: 'Cambio de posición', numeric: true, priority: 'secondary', render: (row) => formatPercent(row.exposure_delta) },
                     { key: 'costo', header: 'Costo', numeric: true, render: (row) => formatBasisPoints(row.cost) },
-                    { key: 'equity', header: 'Equity', numeric: true, render: (row) => formatCurrencyOrNA(row.equity) },
+                    { key: 'equity', header: METRIC_COPY.accountValue.label, numeric: true, render: (row) => formatCurrencyOrNA(row.equity) },
                   ]}
                 />
               </div>
@@ -1708,7 +1733,7 @@ function PaperTradingPanel({
               <div className={recentTrades.length === 0 ? 'xl:col-span-2' : undefined}>
                 <EmptyState
                   icon={<IconActivity aria-hidden="true" size={24} stroke={1.75} />}
-                  title="Sin señales simuladas"
+                  title="Todavía no hay señales para mostrar"
                 />
               </div>
             ) : (
@@ -1720,10 +1745,10 @@ function PaperTradingPanel({
                   getRowKey={(row, i) => `signal-${row.timestamp ?? i}`}
                   columns={[
                     { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
-                    { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{row.action ?? 'HOLD'}</span> },
+                    { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{actionLabel(row.action)}</span> },
                     { key: 'precio', header: 'Precio', numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.price) },
-                    { key: 'posicion', header: 'Posición', render: (row) => row.position_state ?? 'FLAT' },
-                    { key: 'equity', header: 'Equity', numeric: true, render: (row) => formatCurrencyOrNA(row.equity) },
+                    { key: 'posicion', header: 'Posición', render: (row) => positionLabel(row.position_state) },
+                    { key: 'equity', header: METRIC_COPY.accountValue.label, numeric: true, render: (row) => formatCurrencyOrNA(row.equity) },
                   ]}
                 />
               </div>
@@ -1742,9 +1767,9 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
     <div className="rounded-lg border border-hairline/70 p-3">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-medium text-ink">Corridas guardadas</h3>
+          <h3 className="text-sm font-medium text-ink">Simulaciones guardadas</h3>
           <p className="text-xs text-ink-muted">
-            {rows.length > 0 && best ? `Mejor retorno: ${formatPercent(best.metrics?.total_return)}` : 'Sin historial persistido'}
+            {rows.length > 0 && best ? `Mejor resultado: ${formatPercent(best.metrics?.total_return)}` : 'Todavía no guardas ninguna'}
           </p>
         </div>
         <span className="text-xs text-ink-muted">{rows.length}</span>
@@ -1753,12 +1778,12 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
       {rows.length === 0 ? (
         <EmptyState
           icon={<IconDeviceFloppy aria-hidden="true" size={24} stroke={1.75} />}
-          title="Sin corridas guardadas"
-          hint="Guarda una simulación para compararla después."
+          title="Aún no hay simulaciones guardadas"
+          hint="Pulsa «Guardar» para conservar esta y compararla después."
         />
       ) : (
         <DataTable
-          ariaLabel="Corridas de paper trading guardadas"
+          ariaLabel="Simulaciones guardadas"
           rows={rows}
           getRowKey={(row, i) => row.id ?? row.name ?? String(i)}
           columns={[
@@ -1772,10 +1797,10 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
                 </span>
               ),
             },
-            { key: 'retorno', header: 'Retorno', numeric: true, render: (row) => <span className={metricTone(row.metrics?.total_return)}>{formatPercent(row.metrics?.total_return)}</span> },
-            { key: 'dd', header: 'Drawdown', numeric: true, render: (row) => formatPercent(row.metrics?.max_drawdown) },
-            { key: 'trades', header: 'Trades', numeric: true, render: (row) => formatCount(row.metrics?.trade_count) },
-            { key: 'equity', header: 'Equity', numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.metrics?.final_equity) },
+            { key: 'retorno', header: METRIC_COPY.result.label, numeric: true, render: (row) => <span className={metricTone(row.metrics?.total_return)}>{formatPercent(row.metrics?.total_return)}</span> },
+            { key: 'dd', header: METRIC_COPY.worstDrop.label, numeric: true, render: (row) => formatPercent(row.metrics?.max_drawdown) },
+            { key: 'trades', header: METRIC_COPY.operations.label, numeric: true, render: (row) => formatCount(row.metrics?.trade_count) },
+            { key: 'equity', header: METRIC_COPY.accountValue.label, numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.metrics?.final_equity) },
             { key: 'fecha', header: 'Fecha', numeric: true, priority: 'secondary', render: (row) => (row.created_at ? formatShortDate(row.created_at) : 'N/D') },
           ]}
         />
@@ -1879,7 +1904,7 @@ function PredictionHistoryPanel({
           getRowKey={(row, i) => String(row.prediction_id ?? row.timestamp ?? i)}
           columns={[
             { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
-            { key: 'accion', header: 'Acción', priority: 'secondary', render: (row) => <span className={`font-medium ${signalTone(row.action).text}`}>{row.action}</span> },
+            { key: 'accion', header: 'Acción', priority: 'secondary', render: (row) => <span className={`font-medium ${signalTone(row.action).text}`}>{actionLabel(row.action)}</span> },
             {
               key: 'modelo',
               header: 'Modelo',
@@ -2066,7 +2091,7 @@ function MetricInline({ label, value }: { label: ReactNode; value: ReactNode }) 
   );
 }
 
-function MetricBox({ icon, label, value }: { icon?: ReactNode; label: string; value: string }) {
+function MetricBox({ icon, label, value }: { icon?: ReactNode; label: ReactNode; value: string }) {
   return (
     <div className="rounded-lg border border-hairline/70 bg-inset p-3">
       {icon ? <div className="mb-2 text-ink-secondary">{icon}</div> : null}
@@ -2085,6 +2110,11 @@ function SmallMetric({ label, value }: { label: ReactNode; value: ReactNode }) {
   );
 }
 
+/** A metric name with its "?" explanation, from the shared copy so every tab says the same thing. */
+function MetricLabel({ term }: { term: keyof typeof METRIC_COPY }) {
+  return <InfoLabel label={METRIC_COPY[term].label} hint={METRIC_COPY[term].hint} />;
+}
+
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-hairline/45 pb-2 last:border-b-0 last:pb-0">
@@ -2100,7 +2130,7 @@ function ChartLoadingState({ height }: { height: number }) {
       className="flex items-center justify-center rounded-lg border border-dashed border-hairline/70 text-sm text-ink-muted"
       style={{ height }}
     >
-      Cargando grafico
+      Cargando gráfico
     </div>
   );
 }
@@ -2134,11 +2164,6 @@ function SignalIcon({ signal, className }: { signal: Signal; className: string }
   if (signal === 'BUY') return <IconTrendingUp aria-hidden="true" size={24} stroke={1.75} className={className} />;
   if (signal === 'SELL') return <IconTrendingDown aria-hidden="true" size={24} stroke={1.75} className={className} />;
   return <IconCircleMinus aria-hidden="true" size={24} stroke={1.75} className={className} />;
-}
-
-function formatPercent(value?: number | null) {
-  if (value === null || value === undefined || Number.isNaN(value)) return 'N/D';
-  return `${(value * 100).toFixed(0)}%`;
 }
 
 function percentInputValue(value: number) {

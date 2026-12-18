@@ -1,3 +1,4 @@
+import { actionLabel } from '../../lib/actionLabel.ts';
 import { cn } from '../../lib/cn.ts';
 
 type Signal = 'BUY' | 'SELL' | 'HOLD' | string;
@@ -25,14 +26,18 @@ export function SignalSparkline({ signals, max = 12, className }: SignalSparklin
 
   return (
     <div className={cn('flex items-center gap-2', className)}>
-      <span className="text-xs uppercase tracking-wide text-ink-muted">Recientes</span>
-      <div className="flex items-center gap-1" aria-label="Historial de señales">
+      <span className="text-xs uppercase tracking-wide text-ink-muted">Últimas decisiones</span>
+      <div
+        className="flex items-center gap-1"
+        role="img"
+        aria-label={`Últimas decisiones, de la más antigua a la más reciente: ${shown.map(actionLabel).join(', ')}`}
+      >
         {shown.map((signal, i) => {
           const newest = i === shown.length - 1;
           return (
             <span
               key={i}
-              title={signal}
+              title={actionLabel(signal)}
               className={cn(
                 'inline-block rounded-full',
                 DOT_TONE[signal] ?? 'bg-ink-muted',

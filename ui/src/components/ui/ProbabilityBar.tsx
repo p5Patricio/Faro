@@ -1,3 +1,4 @@
+import { actionLabel } from '../../lib/actionLabel.ts';
 import { cn } from '../../lib/cn.ts';
 
 const ORDER = ['BUY', 'HOLD', 'SELL'] as const;
@@ -23,7 +24,7 @@ export function ProbabilityBar({ probabilities, className }: ProbabilityBarProps
       <div
         className="flex h-2.5 overflow-hidden rounded-full bg-hairline/40"
         role="img"
-        aria-label={parts.map((p) => `${p.key} ${p.pct.toFixed(0)}%`).join(', ')}
+        aria-label={parts.map((p) => `${actionLabel(p.key)} ${p.pct.toFixed(0)}%`).join(', ')}
       >
         {parts.map((part) =>
           part.pct > 0 ? (
@@ -39,7 +40,7 @@ export function ProbabilityBar({ probabilities, className }: ProbabilityBarProps
         {parts.map((part) => (
           <span key={part.key} className="inline-flex items-center gap-1.5 text-xs text-ink-secondary">
             <span className={cn('h-2 w-2 rounded-full', SEGMENT_TONE[part.key])} />
-            {part.key}
+            {actionLabel(part.key)}
             <span className="font-medium tabular-nums text-ink">{part.pct.toFixed(0)}%</span>
           </span>
         ))}

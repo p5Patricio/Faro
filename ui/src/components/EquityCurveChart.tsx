@@ -12,6 +12,7 @@ import {
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts';
+import { actionLabel } from '../lib/actionLabel.ts';
 import { cn } from '../lib/cn.ts';
 import { hexToRgba, readCssColor, useDocumentTheme } from '../lib/theme.ts';
 
@@ -290,7 +291,7 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
         className="flex items-center justify-center rounded-xl border border-dashed border-hairline/70 bg-surface p-4 text-sm text-ink-muted"
         style={{ height }}
       >
-        Sin curva de equity
+        Sin datos para mostrar la evolución de la cuenta
       </div>
     );
   }
@@ -332,20 +333,20 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
                       : 'bg-status-critical/15 text-status-critical',
                   )}
                 >
-                  {hoveredPoint.action}
+                  {actionLabel(hoveredPoint.action)}
                 </span>
               ) : null}
             </div>
             <dl className="space-y-0.5">
               <div className="flex items-center justify-between gap-4">
-                <dt className="text-ink-muted">Equity</dt>
+                <dt className="text-ink-muted">Valor de la cuenta</dt>
                 <dd className="text-right font-medium text-ink">
                   {formatCurrency(hoveredPoint.value)}
                 </dd>
               </div>
               {hoveredPoint.drawdown !== null ? (
                 <div className="flex items-center justify-between gap-4">
-                  <dt className="text-ink-muted">Drawdown</dt>
+                  <dt className="text-ink-muted">Caída desde el máximo</dt>
                   <dd
                     className={cn(
                       'text-right font-medium',
