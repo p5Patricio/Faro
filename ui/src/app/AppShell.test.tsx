@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import App from '../App.tsx';
+import { STAGGERED_MENU_PANEL_WIDTH } from '../components/reactbits/StaggeredMenu.tsx';
 import { THEME_STORAGE_KEY } from '../lib/theme.ts';
 
 vi.mock('axios');
@@ -46,6 +47,14 @@ function setStartViewTransition(fn: ((cb: () => void) => { ready: Promise<void> 
   });
 }
 
+function setWideViewport(wide: boolean) {
+  Object.defineProperty(window, 'matchMedia', {
+    value: () => ({ matches: wide, addEventListener: () => {}, removeEventListener: () => {} }),
+    configurable: true,
+    writable: true,
+  });
+}
+
 describe('AppShell, routing, and theme', () => {
   const originalStartViewTransitionDescriptor = Object.getOwnPropertyDescriptor(document, 'startViewTransition');
 
@@ -62,6 +71,7 @@ describe('AppShell, routing, and theme', () => {
   });
 
   afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
     if (originalStartViewTransitionDescriptor) {
       Object.defineProperty(document, 'startViewTransition', originalStartViewTransitionDescriptor);
     } else {
@@ -153,6 +163,31 @@ describe('AppShell, routing, and theme', () => {
     await user.unhover(closeButton);
     await user.hover(closeButton);
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Cerrar menú');
+  });
+
+  it('pushes the page aside while the menu is open on a wide screen, with no dimming backdrop', async () => {
+    setWideViewport(true);
+    const user = userEvent.setup();
+    render(<App />);
+    const offset = screen.getByTestId('content-offset');
+    expect(offset.style.getPropertyValue('--content-offset')).toBe('0px');
+
+    await user.click(screen.getByRole('button', { name: 'Abrir menú de navegación' }));
+    expect(offset.style.getPropertyValue('--content-offset')).toBe(STAGGERED_MENU_PANEL_WIDTH);
+    expect(document.querySelector('.sm-backdrop')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Cerrar menú de navegación' }));
+    expect(offset.style.getPropertyValue('--content-offset')).toBe('0px');
+  });
+
+  it('keeps covering the page, with a backdrop, on a narrow screen', async () => {
+    setWideViewport(false);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'Abrir menú de navegación' }));
+    expect(screen.getByTestId('content-offset').style.getPropertyValue('--content-offset')).toBe('0px');
+    expect(document.querySelector('.sm-backdrop')).not.toBeNull();
   });
 
   it('redirects unknown routes to "/"', async () => {
