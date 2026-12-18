@@ -3,7 +3,7 @@ them into ``macro_observations``.
 
 Usage::
 
-    py -3.14 -m collector.run_macro_job [--lookback-days 1100] [--out reports/macro_job.json]
+    .venv/bin/python -m collector.run_macro_job [--lookback-days 1100] [--out reports/macro_job.json]
 
 Every source is isolated: a failing FRED series, a failing Banxico request or a
 failing write is recorded in the report and the rest still run. Banxico series
@@ -43,7 +43,7 @@ logger = logging.getLogger("faro.macro")
 # ~3 years: enough to fill the 36 monthly points the overview shows.
 DEFAULT_LOOKBACK_DAYS = 1100
 
-MIGRATION_HINT = "apply db/migrations/0014_macro_series.sql (py -3.14 -m db.migrate)"
+MIGRATION_HINT = "apply db/migrations/0014_macro_series.sql (.venv/bin/python -m db.migrate)"
 
 
 def _skipped(reason: str) -> dict[str, Any]:

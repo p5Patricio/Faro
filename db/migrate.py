@@ -2,7 +2,7 @@
 
 Usage::
 
-    py -3.14 -m db.migrate [--dsn DSN] [--dry-run]
+    .venv/bin/python -m db.migrate [--dsn DSN] [--dry-run]
 
 Applies every pending ``*.sql`` file under ``db/migrations/`` (scanned in
 lexicographic order) inside its own transaction, tracks applied versions in
@@ -71,7 +71,7 @@ def discover_migrations(migrations_dir: Path = MIGRATIONS_DIR) -> list[Path]:
 def checksum_for(path: Path) -> str:
     """SHA-256 of the file with CRLF normalized to LF.
 
-    A Windows checkout with ``core.autocrlf=true`` rewrites the same SQL with
+    Checkouts with ``core.autocrlf=true`` rewrite the same SQL with
     CRLF, which otherwise reads as an edited historical migration and blocks
     every pending one. Recorded checksums were taken from LF files, so they
     still match.

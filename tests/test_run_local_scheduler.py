@@ -34,8 +34,8 @@ from ops.run_local_scheduler import (
 )
 
 # Genuinely hostile: shell metacharacter (`&`), a quote, embedded spaces,
-# and a trailing backslash (which, inside a naive shell-quoted string on
-# Windows `cmd.exe`, can escape a closing quote). Not a placeholder.
+# and a trailing backslash (which, inside a naive shell-quoted string,
+# can escape a closing quote). Not a placeholder.
 HOSTILE_VALUE = 'AAPL & echo pwned > pwned.txt; "$(id)" \\'
 
 
@@ -85,7 +85,7 @@ def test_retraining_argv_passes_hostile_model_name_as_single_unsplit_element() -
 
 
 def test_inference_argv_passes_hostile_model_name_as_single_unsplit_element() -> None:
-    hostile_model = 'default & del /f /q C:\\'
+    hostile_model = 'default & rm -rf /tmp/pwned \\'
     ns = parse_args(["--job", "inference", "--model-name", hostile_model])
 
     argv = build_inference_argv(ns, Path("reports"))

@@ -85,7 +85,7 @@ def test_fetch_updates_passes_offset_when_given() -> None:
 
 
 def test_fetch_updates_never_sends_long_poll_timeout_body_param() -> None:
-    """This job short-polls periodically via Task Scheduler -- it must never
+    """This job short-polls periodically via faro-finance-bot.timer -- it must never
     ask Telegram to hold the connection open waiting for new messages."""
     session = FakeSession([FakeResponse(status_code=200, json_payload={"ok": True, "result": []})])
 

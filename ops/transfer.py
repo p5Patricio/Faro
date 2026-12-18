@@ -2,9 +2,9 @@
 
 Usage::
 
-    py -3.14 -m ops.transfer manifest --out manifest.json
-    py -3.14 -m ops.transfer verify --manifest manifest.json
-    py -3.14 -m ops.transfer restore --dump faro.dump [--manifest manifest.json]
+    .venv/bin/python -m ops.transfer manifest --out manifest.json
+    .venv/bin/python -m ops.transfer verify --manifest manifest.json
+    .venv/bin/python -m ops.transfer restore --dump faro.dump [--manifest manifest.json]
         [--database NAME] [--pg-restore PATH]
 
 ``manifest`` fingerprints the database named by ``LOCAL_DATABASE_URL`` (same

@@ -1,9 +1,9 @@
 """Inbound Telegram ingestion for the personal-finance ledger.
 
 Poll -> parse -> write ledger rows -> confirm. Standalone job, launched by
-Task Scheduler (``ops/register_finance_bot.ps1``), operationally independent
+systemd (``faro-finance-bot.service`` / ``faro-finance-bot.timer``), operationally independent
 from ``ops/run_local_scheduler.py`` (the ML pipeline's scheduler): different
-cadence, different failure shape, own registration script.
+cadence, different failure shape, own systemd unit.
 
 Only the ingestion pipeline lives here -- no API router, no analytics, no UI
 (future work).
@@ -638,7 +638,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     # `.env` before any config resolution -- this module is launched as a
-    # fresh subprocess by Task Scheduler, nothing has populated `os.environ`
+    # fresh subprocess by `faro-finance-bot.service`, nothing has populated `os.environ`
     # yet (same rationale as `ops/notify_operational_job.py:main`).
     load_dotenv(override=True)
     parse_args()

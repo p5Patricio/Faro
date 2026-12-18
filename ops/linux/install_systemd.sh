@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# Installs Faro's systemd *user* units (WSL/Linux replacement for the Windows
-# Task Scheduler tasks registered by ops/register_*.ps1).
+# Installs Faro's systemd *user* units for WSL (Ubuntu-24.04).
 #
 #   ops/linux/install_systemd.sh            install/refresh and start everything
 #   ops/linux/install_systemd.sh --status   show units and next timer runs
 #   ops/linux/install_systemd.sh --remove   stop and remove every Faro unit
 #
 # Timers use Persistent=true, so a run missed while WSL was off happens at the
-# next start (the Windows tasks needed harden_scheduled_tasks.ps1 for this).
-# Requires lingering (`loginctl enable-linger $USER`) so units run without an
-# open shell, and WSL itself running (see ops/linux/wsl-keepalive.vbs).
+# next start. Requires lingering (`loginctl enable-linger $USER`) so units run
+# without an open shell, and WSL itself running (see ops/linux/wsl-keepalive.vbs).
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$REPO/ops/linux/systemd"
@@ -30,7 +28,7 @@ case "${1:-}" in
     exit 0 ;;
 esac
 
-[ -x "$REPO/.venv/bin/python" ] || { echo "Missing $REPO/.venv (python3 -m venv .venv && .venv/bin/pip install -r requirements.txt)" >&2; exit 1; }
+[ -x "$REPO/.venv/bin/python" ] || { echo "Missing $REPO/.venv (run ops/linux/setup_wsl.sh)" >&2; exit 1; }
 mkdir -p "$DEST" "$REPO/logs"
 for unit in "$SRC"/*.service "$SRC"/*.timer; do
   sed "s|@REPO@|$REPO|g" "$unit" > "$DEST/$(basename "$unit")"

@@ -3,7 +3,7 @@ S&P 100, the IPC and the S&P/TSX 60 universes) in ``asset_market_caps``.
 
 Usage::
 
-    py -3.14 -m collector.run_market_cap_job [--out reports/market_cap_job.json]
+    .venv/bin/python -m collector.run_market_cap_job [--out reports/market_cap_job.json]
 
 Each ticker is read from yfinance (``fast_info.market_cap``, falling back to
 ``info["marketCap"]``) and appended as a new row in the market's currency (USD,
@@ -40,7 +40,7 @@ from collector.universe import HEATMAP_MARKETS, load_universe_document
 logger = logging.getLogger("faro.market_cap")
 
 SOURCE = "yfinance"
-MIGRATION_HINT = "apply db/migrations/0015_asset_market_caps.sql (py -3.14 -m db.migrate)"
+MIGRATION_HINT = "apply db/migrations/0015_asset_market_caps.sql (.venv/bin/python -m db.migrate)"
 
 TickerFactory = Callable[[str], Any]
 
