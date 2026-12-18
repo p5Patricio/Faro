@@ -881,7 +881,7 @@ def test_paper_trading_endpoint_simulates_prediction_stream() -> None:
         "asset_id": "asset-1",
         "only_evaluated": False,
         "limit": 100,
-        "ascending": True,
+        "ascending": False,  # the latest 100 predictions, not the oldest 100
     }
 
 

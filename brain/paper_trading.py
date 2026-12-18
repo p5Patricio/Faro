@@ -28,6 +28,32 @@ class PaperTradingResult:
     timeline: pd.DataFrame
 
 
+def load_paper_trading_inputs(
+    repository: Any,
+    asset_id: str,
+    limit: int,
+    model_name: str | None = None,
+    model_version: str | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The latest ``limit`` predictions and the prices around them, both oldest first.
+
+    The repository's ``limit`` applies to the ORDER BY: asking for ascending rows keeps the
+    OLDEST ones. With years of price history that returned bars from long before the model
+    began predicting, so no price followed any signal and the simulation came out empty.
+    Fetch newest first and flip, so the window ends at the last prediction and price.
+    """
+    predictions = repository.get_prediction_feedback(
+        asset_id=asset_id,
+        model_name=model_name,
+        model_version=model_version,
+        only_evaluated=False,
+        limit=limit,
+        ascending=False,
+    )
+    prices = repository.get_prices(asset_id, limit=max(limit * 3, limit), ascending=False)
+    return predictions.iloc[::-1].reset_index(drop=True), prices.iloc[::-1].reset_index(drop=True)
+
+
 def run_paper_trading(
     predictions: pd.DataFrame,
     prices: pd.DataFrame,

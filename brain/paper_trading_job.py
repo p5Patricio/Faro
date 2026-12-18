@@ -5,7 +5,7 @@ from typing import Any
 
 import pandas as pd
 
-from brain.paper_trading import PaperTradingConfig, run_paper_trading
+from brain.paper_trading import PaperTradingConfig, load_paper_trading_inputs, run_paper_trading
 from collector.local_repository import LocalPostgresRepository
 
 
@@ -31,19 +31,13 @@ def run_paper_trading_job(
         asset_id = asset["id"]
         context = {"ticker": ticker, "asset_id": asset_id}
         try:
-            predictions = repository.get_prediction_feedback(
-                asset_id=asset_id,
-                model_name=model_name,
-                model_version=model_version,
-                only_evaluated=False,
-                limit=limit,
-                ascending=True,
+            predictions, prices = load_paper_trading_inputs(
+                repository, asset_id, limit, model_name=model_name, model_version=model_version
             )
             if predictions.empty and not persist_empty:
                 skipped.append({**context, "reason": "no_predictions"})
                 continue
 
-            prices = repository.get_prices(asset_id, limit=max(limit * 3, limit), ascending=True)
             result = run_paper_trading(predictions, prices, paper_config)
             if result.timeline.empty and not persist_empty:
                 skipped.append({**context, "reason": "empty_timeline"})
