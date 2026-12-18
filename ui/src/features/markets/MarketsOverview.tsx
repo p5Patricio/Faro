@@ -11,6 +11,7 @@ import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { cn } from '../../lib/cn.ts';
 import { parseDateValue } from '../finance/lib/format.ts';
+import { MarketFlags } from './MarketFlags.tsx';
 import type { MarketItem } from './types.ts';
 import { useMarketsOverview } from './useMarketsOverview.ts';
 
@@ -62,9 +63,12 @@ function MarketCard({ item }: { item: MarketItem }) {
   return (
     <li className="flex flex-col gap-2 rounded-lg border border-hairline/70 bg-inset p-3">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-ink" title={item.name}>
-          {item.name}
-        </p>
+        <div className="flex items-center gap-2">
+          <MarketFlags ticker={item.ticker} />
+          <p className="min-w-0 truncate text-sm font-medium text-ink" title={item.name}>
+            {item.name}
+          </p>
+        </div>
         <p className="font-mono text-xs text-ink-muted">{item.ticker}</p>
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -147,7 +151,11 @@ export function MarketsOverview() {
                   aria-labelledby={`markets-group-${group.key}`}
                   className="flex flex-col gap-2.5 rounded-xl border border-hairline/50 bg-surface-2/25 p-3.5"
                 >
-                  <h3 id={`markets-group-${group.key}`} className="text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                  <h3
+                    id={`markets-group-${group.key}`}
+                    className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-secondary"
+                  >
+                    <MarketFlags groupKey={group.key} />
                     {group.label}
                   </h3>
                   <ul className="grid grid-cols-1 gap-3">
