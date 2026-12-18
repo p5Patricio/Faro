@@ -28,6 +28,4 @@ google-genai==3.6.1
 transformers==4.57.1
 torch==2.9.0
 
-# --- test / dev ---
-pytest==9.0.3
-httpx==0.28.1
+# Test and development tools live in requirements-dev.txt.

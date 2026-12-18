@@ -1,0 +1,5 @@
+# Test and development tools (CI and local). Runtime pins are in requirements.txt.
+-r requirements.txt
+pytest==9.0.3
+httpx==0.28.1
+ruff==0.17.8
