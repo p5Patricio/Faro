@@ -1,12 +1,19 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { IconMenu2, IconMoon, IconSun, IconX } from '@tabler/icons-react';
 import SlicedWaves from '../components/reactbits/SlicedWaves.tsx';
 import SquishSwitch from '../components/reactbits/SquishSwitch.tsx';
-import StaggeredMenu, { type StaggeredMenuItem } from '../components/reactbits/StaggeredMenu.tsx';
+import StaggeredMenu, {
+  STAGGERED_MENU_PANEL_WIDTH,
+  type StaggeredMenuItem,
+} from '../components/reactbits/StaggeredMenu.tsx';
 import WarmTooltip, { WarmTooltipGroup, type WarmTooltipGroupHandle } from '../components/reactbits/WarmTooltip.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
 import { readCssColor, usePrefersReducedMotion, useTheme, type Theme } from '../lib/theme.ts';
+import { useMediaQuery } from '../lib/useMediaQuery.ts';
+
+// From here up the page is wide enough to sit next to the menu panel; below it the panel overlays.
+const PUSH_CONTENT_QUERY = '(min-width: 768px)';
 
 const NAV_ITEMS: StaggeredMenuItem[] = [
   { label: 'Inicio', ariaLabel: 'Inicio', link: '/' },
@@ -45,6 +52,7 @@ export function AppShell() {
   const { theme, setTheme, toggleTheme } = useTheme();
   const reducedMotion = usePrefersReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
+  const pushContent = useMediaQuery(PUSH_CONTENT_QUERY);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const themeSwitchRef = useRef<HTMLSpanElement>(null);
   const tooltipGroupRef = useRef<WarmTooltipGroupHandle>(null);
@@ -170,6 +178,7 @@ export function AppShell() {
           position="left"
           isFixed
           hideHeader
+          modal={!pushContent}
           open={menuOpen}
           onOpenChange={setMenuOpen}
           excludeClickAwayRef={menuButtonRef}
@@ -188,13 +197,20 @@ export function AppShell() {
           }}
         />
 
-        <main
-          id="main"
-          aria-label="Contenido principal"
-          className="mx-auto w-full max-w-[2400px] space-y-5 px-4 py-5 md:px-6 xl:px-8 2xl:px-10"
+        {/* Wide screens: the open panel pushes the page aside instead of covering it. */}
+        <div
+          data-testid="content-offset"
+          className="pl-[var(--content-offset)] motion-safe:transition-[padding-left] motion-safe:duration-500 motion-safe:ease-out"
+          style={{ '--content-offset': pushContent && menuOpen ? STAGGERED_MENU_PANEL_WIDTH : '0px' } as CSSProperties}
         >
-          <Outlet />
-        </main>
+          <main
+            id="main"
+            aria-label="Contenido principal"
+            className="mx-auto w-full max-w-[2400px] space-y-5 px-4 py-5 md:px-6 xl:px-8 2xl:px-10"
+          >
+            <Outlet />
+          </main>
+        </div>
       </div>
     </WarmTooltipGroup>
   );
