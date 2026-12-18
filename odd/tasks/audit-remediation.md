@@ -61,10 +61,11 @@ writes small and judgement-heavy units inline. Delivery strategy: `ask-on-risk`,
 
 Phase 0 — operations (urgent, small)
 
-- B0.1 Job report contract (F1, F3, F12). One `JobReport` dataclass in `ops/job_report.py` (`status`,
-  `attempted`, `succeeded`, `failed`, `errors: list[Issue]`, `skipped: list[Issue]`, `reason`); macro and
-  market cap emit it; the notifier and `retrain_batched` read only it; "DB unavailable" is a failure, not a
-  skip. Tests: one per rule plus the real macro report shape. Risk: item 6 (notifier had no test for it).
+- B0.1 Job report contract (F1, F3, F12). `ops/job_report.py` defines the contract (`errors`/`skipped`
+  as lists of `{item, reason}` issues, `failed` only for a whole-job failure, `status` + `reason`) and the
+  tolerant readers; macro and market cap emit lists; the notifier and `retrain_batched` read only through
+  it; "DB unavailable" is `status: failed`, `failed: 1`, exit 1 (still non-fatal for the cycle). Tests: one
+  per rule plus the real report shapes. Every other producer already wrote lists with `failed`.
 - B0.2 Database readiness (F2). Units: `Requires=`/`After=postgresql@18-main.service` and
   `ExecStartPre=/usr/bin/pg_isready -p 5433 -t 90`; `db/wait.py` `wait_for_db(timeout)` with backoff,
   called by the scheduler and every job entry point. Risk: item 5 (environment).
@@ -163,7 +164,7 @@ Outside the repository
 | ID | Specs | Route | Status | Commit |
 |---|---|---|---|---|
 | T0 | S1–S7 | inline | done: this plan + feature list | — |
-| B0.1 | S4 | inline | pending | — |
+| B0.1 | S4 | inline | done (RED 7 failing → GREEN; suite 1,028 passed) | see Log L4 |
 | B0.2 | S3, S4 | inline | pending | — |
 | B1.1 | S2 | 🧑 + inline | pending (user installs Python 3.14) | — |
 | B1.2 | S2, S4 | inline | pending | — |
@@ -203,4 +204,10 @@ Outside the repository
   passed, lint clean, build OK with a 976 kB main chunk. Daily cycle failing (F1, F2).
 - L3 (2026-12-18): Antigravity check — `agy models` lists `Orchestrator (Neon)`; a read-only test with
   `agy-delegate -m "Orchestrator (Neon)"` returned the right answer. Tier aliases broken (S7).
-- Next: B0.1 (job report contract), then B0.2.
+- L4 (2026-12-18): B0.1 done inline on `claude/remediation-b0-1`. RED: 7 new tests failed (TypeError
+  `len(int)`, missing `status`, exit 0 on DB outage). GREEN: `tests/test_job_report.py` 7 passed, full
+  suite 1,028 passed + 1 skipped. Differential: the notifier now reads the real `reports/*.json` (legacy
+  integer `errors` in macro/market cap) and renders `market_cap_job.json: failed=0 errors=2` instead of
+  crashing; every other real report already carried `failed`, so the dropped `failed = len(errors)`
+  fallback changes nothing for them. Risk: none.
+- Next: B0.2 (database readiness).

@@ -135,7 +135,7 @@ def test_job_isolates_failing_sources_and_reports_unconfigured_banxico() -> None
     assert series["us_cpi_yoy"]["status"] == "no_data"  # two index levels cannot make a year-over-year value
     banxico_ids = {row["id"] for row in catalog_rows() if row["id"].startswith("mx_")}
     assert {series[series_id]["status"] for series_id in banxico_ids} == {"not_configured"}
-    assert report["errors"] == 1
+    assert [issue["item"] for issue in report["errors"]] == ["us_fed_funds"]
     assert "failed" not in report  # reports/*.json with `failed` would raise a job-failure notification
     assert len(repository.series_rows) == len(catalog_rows())
 

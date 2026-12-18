@@ -9,12 +9,16 @@ Every source is isolated: a failing FRED series, a failing Banxico request or a
 failing write is recorded in the report and the rest still run. Banxico series
 report ``not_configured`` while ``BANXICO_TOKEN`` is unset. If the macro tables
 are missing (``db/migrations/0014_macro_series.sql`` not applied) or the
-database is unreachable, the job logs, reports ``"status": "skipped"`` and
-exits 0, so the scheduled daily cycle never depends on it.
+If the macro tables are missing (``db/migrations/0014_macro_series.sql`` not
+applied) the job reports ``"status": "skipped"`` and exits 0. If the database
+is unreachable it reports ``"status": "failed"`` with ``"failed": 1`` and exits
+1, so the outage reaches the job-failure notification; the scheduler still
+treats the step as non-fatal for the rest of the daily cycle.
 
-The report counts problems under ``errors``, never ``failed``:
-``ops/notification_dispatch.py`` reads every ``reports/*.json`` and would turn a
-``failed`` count into a job-failure notification, and macro data is non-fatal.
+Per-series problems are listed under ``errors`` (``{"item", "reason"}``, the
+contract in ``ops/job_report.py``), never counted in ``failed``:
+``ops/notification_dispatch.py`` turns ``failed > 0`` into a job-failure
+notification, and one missing series is not a job failure.
 """
 
 from __future__ import annotations
@@ -44,13 +48,19 @@ MIGRATION_HINT = "apply db/migrations/0014_macro_series.sql (py -3.14 -m db.migr
 
 def _skipped(reason: str) -> dict[str, Any]:
     logger.warning("macro job skipped: %s", reason)
-    return {"status": "skipped", "reason": reason, "series": {}, "errors": 0}
+    return {"status": "skipped", "reason": reason, "series": {}, "errors": []}
+
+
+def _database_failure(reason: str) -> dict[str, Any]:
+    logger.error("macro job failed: %s", reason)
+    return {"status": "failed", "reason": reason, "failed": 1, "series": {}, "errors": []}
 
 
 def _record_error(report: dict[str, Any], series_id: str, error: Exception) -> None:
     logger.warning("macro series %s failed: %s: %s", series_id, type(error).__name__, error)
-    report["series"][series_id] = {"status": "error", "detail": f"{type(error).__name__}: {error}"}
-    report["errors"] += 1
+    detail = f"{type(error).__name__}: {error}"
+    report["series"][series_id] = {"status": "error", "detail": detail}
+    report["errors"].append({"item": series_id, "reason": detail})
 
 
 def _store(
@@ -77,9 +87,9 @@ def run_macro_job(
             return _skipped(f"macro tables are missing; {MIGRATION_HINT}")
         repository.upsert_series(catalog_rows())
     except RuntimeError as error:
-        return _skipped(f"database error: {error}")
+        return _database_failure(f"database error: {error}")
 
-    report: dict[str, Any] = {"status": "ok", "series": {}, "errors": 0}
+    report: dict[str, Any] = {"status": "ok", "series": {}, "errors": []}
 
     for series in (s for s in MACRO_SERIES if s.provider == "fred"):
         try:
@@ -129,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
         with psycopg.connect(LocalPostgresConfig.from_env().dsn, autocommit=True) as connection:
             report = run_macro_job(MacroRepository(connection=connection), lookback_days=args.lookback_days)
     except (psycopg.Error, RuntimeError) as error:  # unreachable database or no DSN configured
-        report = _skipped(f"database unavailable: {type(error).__name__}")
+        report = _database_failure(f"database unavailable: {type(error).__name__}")
 
     text = json.dumps(report, indent=2, default=str)
     if args.out:
@@ -137,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text, encoding="utf-8")
     print(text)
-    return 0
+    return 1 if report["status"] == "failed" else 0
 
 
 if __name__ == "__main__":
