@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, NamedTuple
 
-
 # Market-context instruments (config/universe.markets.json): collected and shown
 # on the markets overview, but never ML targets -- the daily job skips their
 # materialization and the ticker-picker listing hides them.

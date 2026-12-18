@@ -1,5 +1,5 @@
 import pandas as pd
-import numpy as np
+
 
 def calculate_sma(df, period=20):
     """Calcula la Media Móvil Simple."""

@@ -121,7 +121,9 @@ class FakePaperTradingRepository:
         self.created_runs.append(kwargs)
         return f"paper-run-{len(self.created_runs)}"
 
-    def insert_paper_trading_events(self, paper_trading_run_id: str, asset_id: str | None, timeline: pd.DataFrame) -> int:
+    def insert_paper_trading_events(
+        self, paper_trading_run_id: str, asset_id: str | None, timeline: pd.DataFrame
+    ) -> int:
         self.inserted_events.append(
             {"paper_trading_run_id": paper_trading_run_id, "asset_id": asset_id, "rows": len(timeline)}
         )
@@ -133,7 +135,11 @@ def test_paper_trading_inputs_are_the_latest_window_not_the_oldest() -> None:
     stamps = pd.date_range("2023-01-01", periods=1_500, freq="D", tz="UTC")
     repository = FakePaperTradingRepository(
         predictions=pd.DataFrame(
-            {"timestamp": stamps[-5:], "predicted_action": ["BUY", "HOLD", "HOLD", "SELL", "HOLD"], "confidence": [0.8] * 5}
+            {
+                "timestamp": stamps[-5:],
+                "predicted_action": ["BUY", "HOLD", "HOLD", "SELL", "HOLD"],
+                "confidence": [0.8] * 5,
+            }
         ),
         prices=pd.DataFrame({"timestamp": stamps, "close": range(1_500)}),
     )

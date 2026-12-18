@@ -13,7 +13,6 @@ from sklearn.preprocessing import StandardScaler
 from brain.datasets import split_features_target
 from brain.features import FEATURE_COLUMNS
 
-
 DEFAULT_MODEL_NAME = "baseline_hist_gradient_boosting"
 
 

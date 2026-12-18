@@ -89,7 +89,7 @@ import time
 import unicodedata
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import psycopg
@@ -214,7 +214,7 @@ class FinanceBotConfig:
     default_account_name: str
 
     @classmethod
-    def from_env(cls) -> "FinanceBotConfig":
+    def from_env(cls) -> FinanceBotConfig:
         return cls(
             default_account_name=(os.getenv("FINANCE_DEFAULT_ACCOUNT_NAME") or DEFAULT_FINANCE_ACCOUNT_NAME).strip(),
         )
@@ -531,7 +531,7 @@ def process_updates(
             )
             continue
 
-        occurred_at = datetime.fromtimestamp(message["date"], tz=timezone.utc)
+        occurred_at = datetime.fromtimestamp(message["date"], tz=UTC)
         rows.append(_transaction_row(parsed, update_id=update_id, occurred_at=occurred_at, raw_text=text))
         applied_count += 1
         replies.append(_reply_texts(parsed))
@@ -558,7 +558,7 @@ def run_poll(
     exactly one ``finance_sync_batches`` row. See module docstring for the
     failed/ok/partial status rules and the cursor-advancement contract.
     """
-    started_at = datetime.now(timezone.utc)
+    started_at = datetime.now(UTC)
     cursor = repository.get_finance_sync_cursor("telegram")
     offset = cursor + 1 if cursor is not None else None
 
@@ -575,7 +575,7 @@ def run_poll(
             error_reason=fetch_result.get("detail") or fetch_result.get("reason"),
             details={"reason": fetch_result.get("reason")},
             started_at=started_at,
-            finished_at=datetime.now(timezone.utc),
+            finished_at=datetime.now(UTC),
         )
         return {"status": "failed", "reason": fetch_result.get("reason")}
 
@@ -616,7 +616,7 @@ def run_poll(
         error_reason="ledger_write_failed" if write_failed_count else None,
         details={"write_failed_count": write_failed_count} if write_failed_count else {},
         started_at=started_at,
-        finished_at=datetime.now(timezone.utc),
+        finished_at=datetime.now(UTC),
     )
 
     return {

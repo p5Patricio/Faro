@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pandas as pd
-import pytest
 
 from collector.local_repository import LocalPostgresRepository
 from ops import notification_dispatch
@@ -164,7 +163,7 @@ def test_get_last_notification_fired_at_sees_sent_row_within_cooldown(
         body="body",
         status="sent",
     )
-    thirty_minutes_ago = datetime.now(timezone.utc) - timedelta(minutes=30)
+    thirty_minutes_ago = datetime.now(UTC) - timedelta(minutes=30)
     with db_connection.cursor() as cur:
         cur.execute(
             "UPDATE notifications SET fired_at = %s WHERE dedupe_key = %s",
@@ -177,7 +176,7 @@ def test_get_last_notification_fired_at_sees_sent_row_within_cooldown(
 
     assert fired_at is not None
     cooldown_minutes = 1440
-    assert (datetime.now(timezone.utc) - fired_at) < timedelta(minutes=cooldown_minutes)
+    assert (datetime.now(UTC) - fired_at) < timedelta(minutes=cooldown_minutes)
 
 
 def test_get_latest_price_timestamps_includes_assets_with_zero_prices(
@@ -270,7 +269,7 @@ def _dispatch_rule(
 
 
 def test_stale_data_events_fan_out_a_global_rule_to_every_stale_asset_with_its_own_asset_id() -> None:
-    now = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 10, tzinfo=UTC)
     repository = FakeDispatchRepository(
         latest_price_timestamps=[
             {"asset_id": "asset-aapl", "ticker": "AAPL", "latest_price_at": now - timedelta(hours=1)},
@@ -286,7 +285,7 @@ def test_stale_data_events_fan_out_a_global_rule_to_every_stale_asset_with_its_o
 
 
 def test_stale_data_events_scoped_rule_checks_only_its_own_asset() -> None:
-    now = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 10, tzinfo=UTC)
     repository = FakeDispatchRepository(
         latest_price_timestamps=[
             {"asset_id": "asset-aapl", "ticker": "AAPL", "latest_price_at": None},
@@ -304,7 +303,7 @@ def test_stale_data_events_scoped_rule_checks_only_its_own_asset() -> None:
 
 
 def test_model_degradation_events_grouped_by_model_name_via_analyze_prediction_feedback() -> None:
-    now = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 10, tzinfo=UTC)
     feedback = pd.DataFrame(
         {
             "model_name": ["model-a"] * 25 + ["model-b"] * 25,
@@ -324,7 +323,7 @@ def test_model_degradation_events_grouped_by_model_name_via_analyze_prediction_f
 
 
 def test_model_degradation_events_below_min_feedback_samples_emits_nothing() -> None:
-    now = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 10, tzinfo=UTC)
     feedback = pd.DataFrame(
         {
             "model_name": ["model-a"] * 5,
@@ -394,7 +393,7 @@ def test_signal_transition_events_missing_report_emits_nothing() -> None:
 
 
 def test_job_failure_events_sum_failed_across_reports_and_list_failing_report_names() -> None:
-    now = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 10, tzinfo=UTC)
     reports = {
         "market_data_job.json": {"failed": 2},
         "inference_job.json": {"failed": 0},
@@ -409,7 +408,7 @@ def test_job_failure_events_sum_failed_across_reports_and_list_failing_report_na
 
 
 def test_job_failure_events_nothing_failed_emits_nothing() -> None:
-    now = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 10, tzinfo=UTC)
     reports = {"market_data_job.json": {"failed": 0}}
     rule = _dispatch_rule("job_failure")
 
@@ -425,7 +424,7 @@ def test_job_failure_events_fires_from_failed_steps_alone_when_no_report_shows_i
     """collector.schema_check crashes with no --out report at all: reports is
     empty, so only the scheduler-supplied failed_steps name can surface the
     failure."""
-    now = datetime(2026, 1, 16, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 16, tzinfo=UTC)
     rule = _dispatch_rule("job_failure")
 
     events = notification_dispatch._job_failure_events(
@@ -438,7 +437,7 @@ def test_job_failure_events_fires_from_failed_steps_alone_when_no_report_shows_i
 
 
 def test_job_failure_events_merges_report_derived_and_failed_steps_without_double_counting() -> None:
-    now = datetime(2026, 1, 16, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 16, tzinfo=UTC)
     reports = {"market_data_job.json": {"failed": 2}}
     rule = _dispatch_rule("job_failure")
 
@@ -459,7 +458,7 @@ def test_job_failure_events_merges_report_derived_and_failed_steps_without_doubl
 def test_process_event_two_model_degradation_events_with_different_scope_key_do_not_suppress_each_other(
     repository: LocalPostgresRepository,
 ) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     session = FakeDispatchSession()
     bucket = now.date().isoformat()
 
@@ -498,7 +497,7 @@ def test_process_event_two_model_degradation_events_with_different_scope_key_do_
 def test_process_event_global_and_scoped_rule_of_the_same_type_do_not_suppress_each_other(
     repository: LocalPostgresRepository,
 ) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     session = FakeDispatchSession()
     asset_id = repository.get_or_create_asset("aapl", asset_class="stock")
     bucket = now.date().isoformat()
@@ -540,7 +539,7 @@ def test_process_event_global_and_scoped_rule_of_the_same_type_do_not_suppress_e
 def test_process_event_zero_cooldown_always_proceeds_past_the_cooldown_check(
     repository: LocalPostgresRepository,
 ) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     session = FakeDispatchSession()
     rule = _dispatch_rule("job_failure", asset_id=None, cooldown_minutes=0)
 
@@ -584,7 +583,7 @@ def test_process_event_cooldown_elapsed_proceeds_to_send(
     rule' scenario. A prior *sent* row exists for this (rule_type, asset_id,
     scope_key), but its fired_at is older than cooldown_minutes, so the
     cooldown window has elapsed and the rule must fire again."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     session = FakeDispatchSession()
     rule = _dispatch_rule("model_degradation", cooldown_minutes=60)
 
@@ -630,7 +629,7 @@ def test_process_event_cooldown_elapsed_proceeds_to_send(
 def test_process_event_cooldown_suppresses_and_is_never_persisted(
     repository: LocalPostgresRepository,
 ) -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     session = FakeDispatchSession()
     rule = _dispatch_rule("model_degradation", cooldown_minutes=1440)
 
@@ -675,7 +674,7 @@ def test_dispatch_notifications_end_to_end_job_failure_sends_once_and_dedupes_on
     repository: LocalPostgresRepository,
 ) -> None:
     session = FakeDispatchSession()
-    now = datetime(2026, 1, 15, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 15, tzinfo=UTC)
     reports = {"market_data_job.json": {"attempted": 3, "succeeded": 1, "failed": 2, "errors": []}}
 
     first = notification_dispatch.dispatch_notifications(
@@ -714,7 +713,7 @@ def test_dispatch_notifications_end_to_end_job_failure_from_failed_steps_writes_
     even when no report JSON shows `failed > 0` -- the exact gap `--out`-less
     steps like `collector.schema_check` leave (design.md section 7-A)."""
     session = FakeDispatchSession()
-    now = datetime(2026, 1, 17, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 17, tzinfo=UTC)
 
     result = notification_dispatch.dispatch_notifications(
         repository,

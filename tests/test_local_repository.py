@@ -8,7 +8,6 @@ import pytest
 from collector.local_repository import LocalPostgresRepository
 from collector.providers.base import AnalystConsensus
 
-
 # -- Threat matrix: SQL composition (task 3.1, RED before local_repository.py existed) --
 
 

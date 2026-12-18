@@ -48,7 +48,10 @@ def test_runtime_scenario_buy_sell_dividend_and_yearly_worksheet(client: TestCli
     worksheet = client.get("/api/investments/worksheet", params={"year": 2026}).json()
     assert worksheet["sales"][0]["gain_mxn_cents"] == 1_080_000 - 862_500
     csv_text = client.get("/api/investments/worksheet", params={"year": 2026, "format": "csv"}).text
-    assert "venta,2026-03-02,GBM SIC,GBM,VOO,etf,venta,1,USD,18.00000000,2026-03-01,10800.00,8625.00,2175.00" in csv_text
+    assert (
+        "venta,2026-03-02,GBM SIC,GBM,VOO,etf,venta,1,USD,18.00000000,"
+        "2026-03-01,10800.00,8625.00,2175.00"
+    ) in csv_text
     assert "resumen,,GBM SIC,GBM,,,dividend,,MXN,,,180.00,,,18.00" in csv_text
 
 

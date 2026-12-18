@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -35,7 +35,7 @@ MIGRATION_PATH = Path(__file__).resolve().parent.parent / "db" / "migrations" / 
         (
             "full_retrain",
             ["brain.retraining_job"],
-            datetime(2026, 1, 15, tzinfo=timezone.utc),
+            datetime(2026, 1, 15, tzinfo=UTC),
             "job_failure|-|full_retrain|brain.retraining_job|2026-01-15",
         ),
         (
@@ -51,14 +51,14 @@ def test_job_failure_dedupe_key_recipe(job_mode, failing_steps, run_date, expect
 
 
 def test_job_failure_dedupe_key_sorts_failing_steps_regardless_of_input_order() -> None:
-    run_date = datetime(2026, 1, 15, tzinfo=timezone.utc)
+    run_date = datetime(2026, 1, 15, tzinfo=UTC)
     key_a = job_failure_dedupe_key("mode", ["b", "a"], run_date=run_date)
     key_b = job_failure_dedupe_key("mode", ["a", "b"], run_date=run_date)
     assert key_a == key_b
 
 
 def test_job_failure_dedupe_key_excludes_failure_count() -> None:
-    run_date = datetime(2026, 1, 15, tzinfo=timezone.utc)
+    run_date = datetime(2026, 1, 15, tzinfo=UTC)
     key_three = job_failure_dedupe_key("mode", ["a"], run_date=run_date)
     key_four = job_failure_dedupe_key("mode", ["a"], run_date=run_date)
     assert key_three == key_four  # count is not part of the key at all
@@ -66,25 +66,25 @@ def test_job_failure_dedupe_key_excludes_failure_count() -> None:
 
 def test_signal_transition_dedupe_key_recipe() -> None:
     key = signal_transition_dedupe_key(
-        "aapl", "baseline", "HOLD", "BUY", prediction_date=datetime(2026, 1, 15, tzinfo=timezone.utc)
+        "aapl", "baseline", "HOLD", "BUY", prediction_date=datetime(2026, 1, 15, tzinfo=UTC)
     )
     assert key == "signal_transition|AAPL|baseline|HOLD>BUY|2026-01-15"
 
 
 def test_signal_transition_dedupe_key_uses_none_literal_for_first_prediction() -> None:
     key = signal_transition_dedupe_key(
-        "aapl", "baseline", None, "BUY", prediction_date=datetime(2026, 1, 15, tzinfo=timezone.utc)
+        "aapl", "baseline", None, "BUY", prediction_date=datetime(2026, 1, 15, tzinfo=UTC)
     )
     assert key == "signal_transition|AAPL|baseline|NONE>BUY|2026-01-15"
 
 
 def test_model_degradation_dedupe_key_recipe() -> None:
-    key = model_degradation_dedupe_key("baseline", "low_accuracy", now=datetime(2026, 1, 15, tzinfo=timezone.utc))
+    key = model_degradation_dedupe_key("baseline", "low_accuracy", now=datetime(2026, 1, 15, tzinfo=UTC))
     assert key == "model_degradation|-|baseline|low_accuracy|2026-01-15"
 
 
 def test_stale_data_dedupe_key_recipe_with_a_last_price_date() -> None:
-    key = stale_data_dedupe_key("aapl", datetime(2026, 1, 10, tzinfo=timezone.utc))
+    key = stale_data_dedupe_key("aapl", datetime(2026, 1, 10, tzinfo=UTC))
     assert key == "stale_data|AAPL|-|-|2026-01-10"
 
 
@@ -96,7 +96,7 @@ def test_stale_data_dedupe_key_uses_none_literal_for_zero_prices() -> None:
 def test_stale_data_dedupe_key_unchanged_when_now_advances_a_week() -> None:
     """The fatigue assertion: the staleness key depends only on the last
     observed price date, never on `now`."""
-    last_price_date = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    last_price_date = datetime(2026, 1, 1, tzinfo=UTC)
 
     key_today = stale_data_dedupe_key("aapl", last_price_date)
     # `now` isn't even a parameter here -- the key only ever depends on
@@ -107,8 +107,8 @@ def test_stale_data_dedupe_key_unchanged_when_now_advances_a_week() -> None:
 
 
 def test_stale_data_dedupe_key_changes_only_when_last_price_date_changes() -> None:
-    key_a = stale_data_dedupe_key("aapl", datetime(2026, 1, 1, tzinfo=timezone.utc))
-    key_b = stale_data_dedupe_key("aapl", datetime(2026, 1, 2, tzinfo=timezone.utc))
+    key_a = stale_data_dedupe_key("aapl", datetime(2026, 1, 1, tzinfo=UTC))
+    key_b = stale_data_dedupe_key("aapl", datetime(2026, 1, 2, tzinfo=UTC))
     assert key_a != key_b
 
 
@@ -121,7 +121,7 @@ def test_signal_transition_hold_to_hold_produces_no_event() -> None:
         model_name="baseline",
         previous_action="HOLD",
         predicted_action="HOLD",
-        prediction_date=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        prediction_date=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is None
 
@@ -132,7 +132,7 @@ def test_signal_transition_buy_to_sell_produces_one_event() -> None:
         model_name="baseline",
         previous_action="BUY",
         predicted_action="SELL",
-        prediction_date=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        prediction_date=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is not None
     assert event.rule_type == "signal_transition"
@@ -145,7 +145,7 @@ def test_signal_transition_first_prediction_hold_produces_no_event() -> None:
         model_name="baseline",
         previous_action=None,
         predicted_action="HOLD",
-        prediction_date=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        prediction_date=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is None
 
@@ -156,7 +156,7 @@ def test_signal_transition_first_prediction_buy_produces_one_event() -> None:
         model_name="baseline",
         previous_action=None,
         predicted_action="BUY",
-        prediction_date=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        prediction_date=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is not None
     assert "NONE" in event.dedupe_key
@@ -170,7 +170,7 @@ def test_job_failure_below_min_failed_produces_no_event() -> None:
         job_mode="full_retrain",
         failed_count=0,
         failing_steps=[],
-        run_date=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        run_date=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is None
 
@@ -180,7 +180,7 @@ def test_job_failure_at_or_above_min_failed_produces_one_event() -> None:
         job_mode="full_retrain",
         failed_count=1,
         failing_steps=["brain.retraining_job"],
-        run_date=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        run_date=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is not None
     assert event.severity == "critical"
@@ -195,7 +195,7 @@ def test_model_degradation_below_min_accuracy_fires_low_accuracy() -> None:
         accuracy=0.30,
         mean_outcome_return=0.02,
         evaluated=50,
-        now=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        now=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is not None
     assert "low_accuracy" in event.dedupe_key
@@ -207,7 +207,7 @@ def test_model_degradation_below_min_mean_outcome_return_fires_negative_edge() -
         accuracy=0.60,
         mean_outcome_return=-0.01,
         evaluated=50,
-        now=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        now=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is not None
     assert "negative_edge" in event.dedupe_key
@@ -219,7 +219,7 @@ def test_model_degradation_below_min_feedback_samples_produces_no_event() -> Non
         accuracy=0.10,
         mean_outcome_return=-0.5,
         evaluated=5,
-        now=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        now=datetime(2026, 1, 15, tzinfo=UTC),
         min_feedback_samples=20,
     )
     assert event is None
@@ -231,7 +231,7 @@ def test_model_degradation_healthy_model_produces_no_event() -> None:
         accuracy=0.80,
         mean_outcome_return=0.05,
         evaluated=50,
-        now=datetime(2026, 1, 15, tzinfo=timezone.utc),
+        now=datetime(2026, 1, 15, tzinfo=UTC),
     )
     assert event is None
 
@@ -240,7 +240,7 @@ def test_model_degradation_healthy_model_produces_no_event() -> None:
 
 
 def test_stale_data_within_max_age_produces_no_event() -> None:
-    now = datetime(2026, 1, 15, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 15, tzinfo=UTC)
     event = evaluate_stale_data(
         ticker="aapl", last_price_at=now, now=now, max_price_age_hours=DEFAULT_MAX_PRICE_AGE_HOURS
     )
@@ -248,8 +248,8 @@ def test_stale_data_within_max_age_produces_no_event() -> None:
 
 
 def test_stale_data_beyond_max_age_produces_one_event() -> None:
-    now = datetime(2026, 1, 15, tzinfo=timezone.utc)
-    stale_since = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 15, tzinfo=UTC)
+    stale_since = datetime(2026, 1, 1, tzinfo=UTC)
     event = evaluate_stale_data(
         ticker="aapl", last_price_at=stale_since, now=now, max_price_age_hours=DEFAULT_MAX_PRICE_AGE_HOURS
     )
@@ -258,7 +258,7 @@ def test_stale_data_beyond_max_age_produces_one_event() -> None:
 
 
 def test_stale_data_zero_prices_produces_critical_event() -> None:
-    now = datetime(2026, 1, 15, tzinfo=timezone.utc)
+    now = datetime(2026, 1, 15, tzinfo=UTC)
     event = evaluate_stale_data(ticker="aapl", last_price_at=None, now=now)
     assert event is not None
     assert event.severity == "critical"

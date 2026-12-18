@@ -118,7 +118,7 @@ def _select_as_of(
     filed = facts["filed_date"].apply(_to_date)
     period_end = facts["period_end"].apply(_to_date)
     in_chain = pd.Series(
-        [(taxonomy, concept) in chain for taxonomy, concept in zip(facts["taxonomy"], facts["concept"])],
+        [(taxonomy, concept) in chain for taxonomy, concept in zip(facts["taxonomy"], facts["concept"], strict=True)],
         index=facts.index,
     )
 

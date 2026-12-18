@@ -2,8 +2,6 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
-import pytest
-
 from collector.local_repository import LocalPostgresRepository
 from collector.run_market_cap_job import run_market_cap_job
 

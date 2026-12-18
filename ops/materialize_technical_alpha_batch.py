@@ -22,17 +22,16 @@ import argparse
 import json
 from pathlib import Path
 
-from dotenv import load_dotenv
-
-load_dotenv(override=True)
-
 import psycopg
+from dotenv import load_dotenv
 
 from brain.materialize_technical_alpha import (
     TechnicalAlphaMaterializationConfig,
     materialize_asset_technical_alpha,
 )
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
+
+load_dotenv(override=True)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

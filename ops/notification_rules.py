@@ -13,7 +13,7 @@ Catalog requirement wording exactly.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 
 # -- Shared threshold defaults (Req: Degradation Thresholds Share One Default Source) --
@@ -76,7 +76,7 @@ def _utc_date(value: datetime | date | str | None) -> str:
         value = datetime.fromisoformat(value)
     if isinstance(value, datetime):
         if value.tzinfo is not None:
-            value = value.astimezone(timezone.utc)
+            value = value.astimezone(UTC)
         return value.date().isoformat()
     return value.isoformat()
 
@@ -232,7 +232,7 @@ def evaluate_stale_data(
     max_price_age_hours: float = DEFAULT_MAX_PRICE_AGE_HOURS,
 ) -> NotificationEvent | None:
     if last_price_at is not None:
-        checked = last_price_at if last_price_at.tzinfo else last_price_at.replace(tzinfo=timezone.utc)
+        checked = last_price_at if last_price_at.tzinfo else last_price_at.replace(tzinfo=UTC)
         age_hours = (now - checked).total_seconds() / 3600.0
         if age_hours <= max_price_age_hours:
             return None

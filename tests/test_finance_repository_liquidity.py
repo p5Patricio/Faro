@@ -19,7 +19,9 @@ from collector.local_repository import _LIQUIDITY_PROBE_ATTR, LocalPostgresRepos
 SNAPSHOT_DATE = "2026-09-01"
 
 
-def _item(label: str, item_type: str, cents: int = 100_000, *, is_asset: bool = True, **overrides: Any) -> dict[str, Any]:
+def _item(
+    label: str, item_type: str, cents: int = 100_000, *, is_asset: bool = True, **overrides: Any
+) -> dict[str, Any]:
     item: dict[str, Any] = {
         "is_asset": is_asset,
         "label": label,
@@ -177,7 +179,9 @@ def test_the_probe_answer_is_cached_on_the_pool_the_api_runs_on(pool: Connection
 
 
 @pytest.fixture()
-def legacy_repository(repository: LocalPostgresRepository, db_connection: psycopg.Connection) -> LocalPostgresRepository:
+def legacy_repository(
+    repository: LocalPostgresRepository, db_connection: psycopg.Connection
+) -> LocalPostgresRepository:
     """The repository over a database without ``is_liquid`` (dropped inside
     this test's rolled-back transaction, so the real probe runs against it)."""
     db_connection.execute("ALTER TABLE finance_net_worth_items DROP COLUMN is_liquid")

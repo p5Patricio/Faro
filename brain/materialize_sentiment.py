@@ -183,7 +183,7 @@ def _score_pending_headlines(
             "sentiment_score": score,
             "sentiment_label": label_for_score(score),
         }
-        for row_id, score in zip(pending["id"].tolist(), scores)
+        for row_id, score in zip(pending["id"].tolist(), scores, strict=False)
     ]
     return news_repository.update_sentiment_scores(updates)
 
