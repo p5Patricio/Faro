@@ -208,6 +208,10 @@ advice. It prepares records and worksheets for the user's accountant.
 
 **Agent-owned, in order**
 
+0. **Audit remediation first** (`odd/tasks/audit-remediation.md`, audit of 2026-12-18): broken daily
+   cycle, Python 3.14 in WSL, WSL only, no synthetic/demo data, backend and UI structure, UX fixes. The
+   researched features are listed, not implemented, in `docs/research/funcionalidades-propuestas.md`.
+
 1. **Bank statement importers** (details in `private/`): YAML
    mapping profile per bank built from a **real** file (never invent columns), preview, per-row
    fingerprint against duplicates, reconcile against CFDI. Waiting for the user's files.

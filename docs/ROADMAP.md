@@ -16,6 +16,8 @@ Cada bloque es **un PR contra `main`** de unas 600 líneas como máximo (pruebas
 
 **Abierto**: únicamente Dependabot #9–#11 (actualizaciones de dependencias sin fusionar; la #9 falla la integración continua).
 
+**Prioridad desde 2026-12-18**: antes de cualquier bloque nuevo va el plan de corrección de la auditoría (`odd/tasks/audit-remediation.md`: ciclo diario roto, Python 3.14, solo WSL, sin datos inventados, estructura del código y UX). Las funcionalidades investigadas quedan listadas, sin implementar, en `docs/research/funcionalidades-propuestas.md`.
+
 **Lo que sigue, en orden**: importadores de estados de cuenta de los bancos del usuario (B6) → valor de mercado y ganancia no realizada en posiciones (B25, migración `0020`) → importador repetible de estados de cuenta de GBM (B26) → fase D (B7, B8, B12, B13, B14, B24) y seguimiento de Gemini (resumen de noticias, análisis diario, explicaciones) → fase E (B10 segunda parte, B20) → fase F (B22, B23). Detalle en `AGENTS.md`.
 
 ## Ahora (bloques de la fase 5)
