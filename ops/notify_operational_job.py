@@ -12,6 +12,7 @@ import requests
 from dotenv import load_dotenv
 
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
+from ops.job_report import failed_count, issue_count, issue_label, issues
 from ops.notification_dispatch import dispatch_notifications
 from ops.telegram_notifier import TelegramConfig, render_operational_message, send_telegram_message
 
@@ -71,23 +72,20 @@ def build_notification_payload(
 
 
 def summarize_report(name: str, report: dict[str, Any]) -> dict[str, Any]:
-    errors = report.get("errors") or []
-    skipped_items = report.get("skipped") or []
+    """Summarize one report through `ops.job_report`, which tolerates legacy shapes."""
+    errors = issues(report, "errors")
+    skipped_items = issues(report, "skipped")
     return {
         "name": name,
+        "status": report.get("status"),
+        "reason": report.get("reason"),
         "attempted": report.get("attempted"),
         "succeeded": report.get("succeeded"),
-        "failed": report.get("failed", len(errors)),
+        "failed": failed_count(report),
+        "error_count": issue_count(report, "errors"),
         "skipped_count": len(skipped_items),
-        "error_summaries": [summarize_issue(error) for error in errors[:5]],
-        "skipped_summaries": [summarize_issue(item) for item in skipped_items[:5]],
-    }
-
-
-def summarize_issue(issue: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "ticker": issue.get("ticker"),
-        "reason": issue.get("reason") or issue.get("error") or issue.get("detail"),
+        "error_summaries": [issue_label(error) for error in errors[:5]],
+        "skipped_summaries": [issue_label(item) for item in skipped_items[:5]],
     }
 
 

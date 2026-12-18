@@ -10,13 +10,15 @@ Each ticker is read from yfinance (``fast_info.market_cap``, falling back to
 MXN, CAD). Only assets the price job already created are processed. Every ticker
 is isolated: a failing one is recorded under its market's ``problems`` and the
 rest still run. If the table is missing (``db/migrations/0015_asset_market_caps.sql``
-not applied) or the database is unreachable, the job logs, reports
-``"status": "skipped"`` and exits 0, so the scheduled weekly cycle never depends
-on it.
+not applied) the job reports ``"status": "skipped"`` and exits 0. If the database
+is unreachable it reports ``"status": "failed"`` with ``"failed": 1`` and exits 1,
+so the outage reaches the job-failure notification; the scheduler still treats
+the step as non-fatal for the rest of the cycle.
 
-The report counts problems under ``errors``, never ``failed``:
-``ops/notification_dispatch.py`` reads every ``reports/*.json`` and would turn a
-``failed`` count into a job-failure notification, and market caps are non-fatal.
+Every problem is also listed under ``errors`` as ``{"item": "market:TICKER",
+"reason"}`` (the contract in ``ops/job_report.py``), never counted in ``failed``:
+``ops/notification_dispatch.py`` turns ``failed > 0`` into a job-failure
+notification, and one missing market cap is not a job failure.
 """
 
 from __future__ import annotations
@@ -45,7 +47,12 @@ TickerFactory = Callable[[str], Any]
 
 def _skipped(reason: str) -> dict[str, Any]:
     logger.warning("market cap job skipped: %s", reason)
-    return {"status": "skipped", "reason": reason, "stored": 0, "errors": 0, "markets": {}}
+    return {"status": "skipped", "reason": reason, "stored": 0, "errors": [], "markets": {}}
+
+
+def _database_failure(reason: str) -> dict[str, Any]:
+    logger.error("market cap job failed: %s", reason)
+    return {"status": "failed", "reason": reason, "failed": 1, "stored": 0, "errors": [], "markets": {}}
 
 
 def _positive_number(value: Any) -> float | None:
@@ -75,9 +82,9 @@ def run_market_cap_job(repository: LocalPostgresRepository, *, ticker_factory: T
             return _skipped(f"asset_market_caps table is missing; {MIGRATION_HINT}")
         asset_ids = {str(asset["ticker"]).upper(): asset["id"] for asset in repository.get_assets()}
     except RuntimeError as error:
-        return _skipped(f"database error: {error}")
+        return _database_failure(f"database error: {error}")
 
-    report: dict[str, Any] = {"status": "ok", "stored": 0, "errors": 0, "markets": {}}
+    report: dict[str, Any] = {"status": "ok", "stored": 0, "errors": [], "markets": {}}
     for key, market in HEATMAP_MARKETS.items():
         summary: dict[str, Any] = {"stored": 0, "problems": {}}
         report["markets"][key] = summary
@@ -104,7 +111,9 @@ def run_market_cap_job(repository: LocalPostgresRepository, *, ticker_factory: T
                 summary["problems"][ticker] = f"{type(error).__name__}: {error}"
 
         report["stored"] += summary["stored"]
-        report["errors"] += len(summary["problems"])
+        report["errors"].extend(
+            {"item": f"{key}:{name}", "reason": reason} for name, reason in summary["problems"].items()
+        )
     return report
 
 
@@ -121,7 +130,7 @@ def main(argv: list[str] | None = None) -> int:
         with psycopg.connect(LocalPostgresConfig.from_env().dsn, autocommit=True) as connection:
             report = run_market_cap_job(LocalPostgresRepository(connection=connection))
     except (psycopg.Error, RuntimeError) as error:  # unreachable database or no DSN configured
-        report = _skipped(f"database unavailable: {type(error).__name__}")
+        report = _database_failure(f"database unavailable: {type(error).__name__}")
 
     text = json.dumps(report, indent=2, default=str)
     if args.out:
@@ -129,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(text, encoding="utf-8")
     print(text)
-    return 0
+    return 1 if report["status"] == "failed" else 0
 
 
 if __name__ == "__main__":
