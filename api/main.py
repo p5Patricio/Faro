@@ -19,7 +19,7 @@ from api.rate_limit import FixedWindowRateLimiter, client_key_for
 from app_config import AppConfig
 from brain.feedback import analyze_prediction_feedback
 from brain.logic import generate_signals
-from brain.paper_trading import PaperTradingConfig, run_paper_trading
+from brain.paper_trading import PaperTradingConfig, load_paper_trading_inputs, run_paper_trading
 from brain.risk import RiskPolicy, apply_risk_policy
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
 from collector.schema_check import check_relations
@@ -578,15 +578,9 @@ def get_paper_trading(
 
     try:
         asset_id = repository.get_asset_id(ticker)
-        predictions = repository.get_prediction_feedback(
-            asset_id=asset_id,
-            model_name=model_name,
-            model_version=model_version,
-            only_evaluated=False,
-            limit=limit,
-            ascending=True,
+        predictions, prices = load_paper_trading_inputs(
+            repository, asset_id, limit, model_name=model_name, model_version=model_version
         )
-        prices = repository.get_prices(asset_id, limit=max(limit * 3, limit), ascending=True)
         result = run_paper_trading(
             predictions,
             prices,
