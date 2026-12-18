@@ -7,6 +7,9 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 
+/** Panel width; the app shell reads it to push the page content aside by the same amount. */
+export const STAGGERED_MENU_PANEL_WIDTH = 'clamp(260px, 32vw, 360px)';
+
 export interface StaggeredMenuItem {
   label: string;
   ariaLabel: string;
@@ -34,6 +37,12 @@ export interface StaggeredMenuProps {
   isFixed?: boolean;
   changeMenuColorOnOpen?: boolean;
   closeOnClickAway?: boolean;
+  /**
+   * `true` (default): the page behind is dimmed and a click outside closes the menu.
+   * `false`: the page stays visible and usable next to the panel (the host pushes its content
+   * aside), so there is no backdrop and no click-away.
+   */
+  modal?: boolean;
   hideHeader?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -62,6 +71,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   panelBorderColor = 'var(--color-hairline)',
   isFixed = false,
   closeOnClickAway = true,
+  modal = true,
   hideHeader = false,
   open: controlledOpen,
   onOpenChange,
@@ -422,7 +432,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
   }, [open, closeMenu]);
 
   useEffect(() => {
-    if (!closeOnClickAway || !open) return;
+    if (!modal || !closeOnClickAway || !open) return;
 
     const handleClickOutside = (event: MouseEvent) => {
       const target = event.target as Node;
@@ -436,7 +446,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [closeOnClickAway, open, closeMenu, excludeClickAwayRef]);
+  }, [modal, closeOnClickAway, open, closeMenu, excludeClickAwayRef]);
 
   return (
     <div
@@ -457,7 +467,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
         data-position={position}
         data-open={open || undefined}
       >
-        {open ? (
+        {open && modal ? (
           <div
             className="sm-backdrop pointer-events-auto absolute inset-0 bg-black/40 transition-opacity z-[2]"
             aria-hidden="true"
@@ -641,11 +651,11 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
 .sm-scope .sm-panel-itemWrap { position: relative; overflow: hidden; line-height: 1; }
 .sm-scope .sm-icon-line { position: absolute; left: 50%; top: 50%; width: 100%; height: 2px; background: currentColor; border-radius: 2px; transform: translate(-50%, -50%); will-change: transform; }
 .sm-scope .sm-line { display: none !important; }
-.sm-scope .staggered-menu-panel { position: absolute; top: 0; right: 0; width: clamp(260px, 32vw, 360px); height: 100%; background: var(--sm-panel-bg, var(--color-surface)); border-right: 1px solid var(--sm-panel-border, var(--color-hairline)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; flex-direction: column; padding: 5.5rem 1.75rem 2rem 1.75rem; overflow-y: auto; z-index: 10; pointer-events: none; }
+.sm-scope .staggered-menu-panel { position: absolute; top: 0; right: 0; width: ${STAGGERED_MENU_PANEL_WIDTH}; height: 100%; background: var(--sm-panel-bg, var(--color-surface)); border-right: 1px solid var(--sm-panel-border, var(--color-hairline)); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); display: flex; flex-direction: column; padding: 5.5rem 1.75rem 2rem 1.75rem; overflow-y: auto; z-index: 10; pointer-events: none; }
 .sm-scope .staggered-menu-wrapper[data-open] .staggered-menu-panel { pointer-events: auto; }
 .sm-scope .sm-backdrop { pointer-events: auto; }
 .sm-scope [data-position='left'] .staggered-menu-panel { right: auto; left: 0; }
-.sm-scope .sm-prelayers { position: absolute; top: 0; right: 0; bottom: 0; width: clamp(260px, 32vw, 360px); pointer-events: none; z-index: 5; }
+.sm-scope .sm-prelayers { position: absolute; top: 0; right: 0; bottom: 0; width: ${STAGGERED_MENU_PANEL_WIDTH}; pointer-events: none; z-index: 5; }
 .sm-scope [data-position='left'] .sm-prelayers { right: auto; left: 0; }
 .sm-scope .sm-prelayer { position: absolute; top: 0; right: 0; height: 100%; width: 100%; transform: translateX(0); }
 .sm-scope .sm-panel-inner { flex: 1; display: flex; flex-direction: column; gap: 1.25rem; }
