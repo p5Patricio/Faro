@@ -222,11 +222,12 @@ advice. It prepares records and worksheets for the user's accountant.
    - G6: Embeddings for duplicate/related news (`gemini-embedding-2`).
    - G7: Analyze a public URL + optional TTS daily briefing (Gemini 3.8 Flash TTS).
    - G8: AI page (usage today vs budget, outputs).
-4. **UI redesign follow-ups** (`odd/tasks/ui-redesign.md` L6, L9; heatmap tile contrast and ▲/▼ marks are done):
-   - Heatmap: accessible table view and a container role other than `img` (it wraps 101 buttons), sector
-     headers that hide on small sector boxes, faint "ACCIONES" chip (not on the heatmap: check
-     `AssetSwitcher` on Mercados), blank space in some home cards, real wheel zoom and buy/sell markers
-     verification with live data.
+4. **UI redesign follow-ups** (`odd/tasks/ui-redesign.md` L6, L9, L10; heatmap contrast, ▲/▼ marks, table
+   view, `role="group"` container and sector summary are done):
+   - Faint "ACCIONES" chip (not on the heatmap: check `AssetSwitcher` on Mercados), blank space in some
+     home cards, real wheel zoom and buy/sell markers verification with live data.
+   - Heatmap, optional: arrow-key navigation inside the treemap (it still has 101 tab stops; the table is
+     the alternative today) and an axe run on the page.
 5. **GBM statements importer** (repeatable): the capture was done with throwaway scripts that were not
    kept. Parse `pdftotext -raw` output of the monthly statements (operations, dividends, ISR, reporto
    interest). Statements missing locally: Smart Cash 2023–2025, October 2026 onward.
