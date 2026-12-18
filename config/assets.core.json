@@ -19,6 +19,33 @@
   },
   {
     "provider": "yfinance",
+    "ticker": "BNB-USD",
+    "asset_ticker": "BNB-USD",
+    "name": "BNB",
+    "asset_class": "crypto",
+    "interval": "1d",
+    "start": "2020-01-01"
+  },
+  {
+    "provider": "yfinance",
+    "ticker": "XRP-USD",
+    "asset_ticker": "XRP-USD",
+    "name": "XRP",
+    "asset_class": "crypto",
+    "interval": "1d",
+    "start": "2020-01-01"
+  },
+  {
+    "provider": "yfinance",
+    "ticker": "SOL-USD",
+    "asset_ticker": "SOL-USD",
+    "name": "Solana",
+    "asset_class": "crypto",
+    "interval": "1d",
+    "start": "2020-01-01"
+  },
+  {
+    "provider": "yfinance",
     "ticker": "AAPL",
     "asset_ticker": "AAPL",
     "name": "Apple Inc.",
