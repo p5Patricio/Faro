@@ -168,9 +168,9 @@ Outside the repository
 | B0.1 | S4 | inline | done (RED 7 failing → GREEN; suite 1,028 passed) | see Log L4 |
 | B0.2 | S3, S4 | inline | done (unit test RED → GREEN; suite 1,038 passed) | see Log L5 |
 | B1.1 | S2 | 🧑 + inline | pending (user installs Python 3.14) | — |
-| B1.2 | S2, S4 | inline | pending | — |
+| B1.2 | S2, S4 | inline + Neon (mechanical lint) | done | 857c9e4 |
 | B1.3 | S3 | delegated (Neon, bulk deletions/docs) | pending | — |
-| B1.4 | S2, S3 | inline | pending | — |
+| B1.4 | S2, S3 | inline | done (CI result on the PR) | ee8e866 |
 | B2.1 | S1 | delegated (Neon) | pending | — |
 | B2.2 | S1 | delegated (Neon) | pending | — |
 | B3.1 | S4 | delegated (Neon) | pending | — |
@@ -216,4 +216,12 @@ Outside the repository
   tests, so those were not observed RED). `python -m db.wait --timeout 5` against the live DB: ready after
   1 attempt, exit 0. The installed units are refreshed only after merge (`ops/linux/install_systemd.sh`),
   because the live services run from this working tree. Risk: item 5.
-- Next: B1.2 (pyproject.toml) and B1.4 (CI); B1.1 waits for the user to install Python 3.14.
+- L6 (2026-12-18): B1.2 + B1.4 on `claude/remediation-b1-2`. `pyproject.toml` (pytest pythonpath,
+  ruff py314/120/E,F,I,UP,B with FastAPI calls immune to B008); `.venv/bin/pytest` now works (1,038
+  passed). Ruff baseline 210 errors: 128 auto-fixed, 108 fixed by Neon (wrapping, E402, B905, PEP 695);
+  checked: `ruff check .` clean, suite unchanged, the moved imports in `ops/materialize_*_batch.py` read no
+  environment at import time. CI: PostgreSQL 18, `ruff check .`, `npm test`; `requirements-dev.txt`;
+  `runtime.txt` removed. Job names kept so required checks do not change. Risk: item 5 (CI).
+- L7 (2026-12-18): a `git commit -a` in B0.2 swept the local `.atl/skill-registry.md` cache into the PR;
+  reverted in c769ef1. Stage explicit paths only.
+- Next: B1.3 (WSL only, Neon). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
