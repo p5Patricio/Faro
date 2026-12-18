@@ -228,6 +228,13 @@ advice. It prepares records and worksheets for the user's accountant.
      home cards, real wheel zoom and buy/sell markers verification with live data.
    - Heatmap, optional: arrow-key navigation inside the treemap (it still has 101 tab stops; the table is
      the alternative today) and an axe run on the page.
+   - Mercados plain language: the Simulación tab, the decision card (Comprar/Mantener/Vender), the metric
+     names shared with Backtests (`marketsCopy.ts`) and the risk notice are done. The Precio, Riesgo,
+     Resumen and Auditoría tabs still use technical wording, and the chips written by the backend ("Modelo
+     extra_trees:auto_…", "Feature set technical_v2") are still raw.
+   - Paper trading size: BTC-USD's only simulated trade moves the position by 0.11% of the account, so its
+     curve only ranges USD 10,000-10,006 (+0.06%). Not investigated: probably the per-signal
+     `risk.position_size` in the stored metadata, not `default_position_size` (0.10).
 5. **GBM statements importer** (repeatable): the capture was done with throwaway scripts that were not
    kept. Parse `pdftotext -raw` output of the monthly statements (operations, dividends, ISR, reporto
    interest). Some older statements are missing locally.

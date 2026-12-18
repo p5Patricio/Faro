@@ -96,7 +96,7 @@ describe('EquityCurveChart', () => {
 
   it('renders empty state when data has no valid equity points', () => {
     render(<EquityCurveChart data={[]} />);
-    expect(screen.getByText('Sin curva de equity')).toBeInTheDocument();
+    expect(screen.getByText('Sin datos para mostrar la evolución de la cuenta')).toBeInTheDocument();
     expect(mockCreateChart).not.toHaveBeenCalled();
   });
 
@@ -130,8 +130,8 @@ describe('EquityCurveChart', () => {
     });
 
     const tooltip = screen.getByTestId('equity-chart-tooltip');
-    expect(tooltip).toHaveTextContent('Equity');
-    expect(tooltip).toHaveTextContent('Drawdown');
+    expect(tooltip).toHaveTextContent('Valor de la cuenta');
+    expect(tooltip).toHaveTextContent('Caída desde el máximo');
     expect(tooltip).toHaveTextContent('-5.00%');
 
     act(() => {
