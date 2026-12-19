@@ -76,10 +76,9 @@ describe('ConstanciasPanel', () => {
       new File(['<b/>'], 'b.xml', { type: 'text/xml' }),
       new File(['x'], 'c.xml', { type: 'text/xml' }),
     ]);
-    await user.click(screen.getByRole('button', { name: 'Importar archivos' }));
 
     expect(await screen.findByText(/Error: El archivo no es XML válido\./)).toBeInTheDocument();
-    expect(screen.getByText(/Importada/)).toBeInTheDocument();
+    expect(screen.getByText(/Nuevo/)).toBeInTheDocument();
     expect(screen.getByText(/Ya existía/)).toBeInTheDocument();
     expect(vi.mocked(axios.put)).toHaveBeenNthCalledWith(1, expect.stringContaining('/retentions'), { xml: '<a/>' });
     expect(vi.mocked(axios.get)).toHaveBeenCalledTimes(2);

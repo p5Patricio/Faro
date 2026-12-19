@@ -5,6 +5,8 @@ import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
 import { Drawer } from '../../../components/ui/Drawer.tsx';
+import { useToast } from '../../../components/ui/Toast.tsx';
+import { apiErrorDetail } from '../../../lib/apiError.ts';
 import { cn } from '../../../lib/cn.ts';
 import { formatCents, formatShortDate } from '../lib/format.ts';
 import { usePutTransactionMutation } from '../hooks/useFinanceApi.ts';
@@ -61,17 +63,28 @@ export function TransactionsPanel({
   onAddTransaction,
 }: TransactionsPanelProps) {
   const putTransactionMutation = usePutTransactionMutation();
+  const toast = useToast();
   const [editing, setEditing] = useState<FinanceTransaction | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  // Rows removed from the list right away; the real soft-delete is sent when the undo toast expires.
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set());
   const [actionError, setActionError] = useState<string | null>(null);
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
+  const visibleTransactions = useMemo(
+    () => transactions.filter((row) => !hiddenIds.has(row.id)),
+    [transactions, hiddenIds],
+  );
 
-  const softDelete = async (transaction: FinanceTransaction) => {
-    if (!window.confirm(`¿Eliminar el movimiento "${transaction.merchant || transaction.id}"?`)) return;
-    setDeletingId(transaction.id);
-    setActionError(null);
+  const setHidden = (id: string, hidden: boolean) =>
+    setHiddenIds((current) => {
+      const next = new Set(current);
+      if (hidden) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+
+  const commitDelete = async (transaction: FinanceTransaction) => {
     try {
       await putTransactionMutation.mutateAsync({
         client_id: transaction.client_id,
@@ -87,11 +100,20 @@ export function TransactionsPanel({
         deleted_at: new Date().toISOString(),
       });
       onChanged();
-    } catch {
-      setActionError('No se pudo eliminar el movimiento. Inténtalo de nuevo.');
-    } finally {
-      setDeletingId(null);
+    } catch (caught) {
+      setHidden(transaction.id, false);
+      setActionError(apiErrorDetail(caught, 'No se pudo eliminar el movimiento. Inténtalo de nuevo.'));
     }
+  };
+
+  const softDelete = (transaction: FinanceTransaction) => {
+    setActionError(null);
+    setHidden(transaction.id, true);
+    toast.notify({
+      message: 'Eliminado',
+      action: { label: 'Deshacer', onAction: () => setHidden(transaction.id, false) },
+      onExpire: () => void commitDelete(transaction),
+    });
   };
 
   return (
@@ -104,9 +126,9 @@ export function TransactionsPanel({
           icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
           title="No se pudieron cargar los movimientos"
         />
-      ) : loading && transactions.length === 0 ? (
+      ) : loading && visibleTransactions.length === 0 ? (
         <SkeletonTable rows={5} />
-      ) : transactions.length === 0 ? (
+      ) : visibleTransactions.length === 0 ? (
         <EmptyState
           icon={<IconReceipt aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin movimientos este mes"
@@ -146,7 +168,7 @@ export function TransactionsPanel({
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline/60">
-              {transactions.map((row) => {
+              {visibleTransactions.map((row) => {
                 const category = row.category_id ? categoryById.get(row.category_id) : undefined;
                 return (
                   <tr key={row.id} className="transition-colors hover:bg-surface-2/60">
@@ -185,7 +207,6 @@ export function TransactionsPanel({
                         />
                         <IconButton
                           onClick={() => softDelete(row)}
-                          disabled={deletingId === row.id}
                           className="h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-status-critical/10 hover:text-status-critical"
                           aria-label={`Eliminar movimiento ${row.merchant ?? row.id}`}
                           tooltip="Eliminar movimiento"

@@ -1,9 +1,9 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
-import { TransactionForm } from './TransactionForm.tsx';
+import { LAST_TRANSACTION_KEY, TransactionForm } from './TransactionForm.tsx';
 import type { FinanceAccount, FinanceCategory, FinanceTransaction } from '../types.ts';
 
 vi.mock('axios');
@@ -47,6 +47,7 @@ async function fillCommonFields(user: ReturnType<typeof userEvent.setup>, accoun
 
 describe('TransactionForm currency handling', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.mocked(axios.put).mockReset();
     vi.mocked(axios.put).mockResolvedValue({ data: USD_TRANSACTION });
   });
@@ -131,5 +132,63 @@ describe('TransactionForm currency handling', () => {
       expect.stringContaining('/finance/transactions'),
       expect.objectContaining({ client_id: 'client-1', currency: 'USD', fx_rate_to_base: 17.5 }),
     );
+  });
+});
+
+describe('TransactionForm validation and memory', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    vi.mocked(axios.put).mockReset();
+  });
+
+  it('marks each invalid field, explains it, and focuses the first one on submit', async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(screen.getByRole('button', { name: 'Agregar transacción' }));
+
+    const category = screen.getByLabelText('Categoría');
+    expect(category).toHaveAttribute('aria-invalid', 'true');
+    expect(category).toHaveAccessibleDescription('Elige una categoría.');
+    expect(screen.getByLabelText('Cuenta')).toHaveAccessibleDescription('Elige una cuenta.');
+    expect(screen.getByLabelText(/^Monto/)).toHaveAttribute('aria-invalid', 'true');
+    expect(category).toHaveFocus();
+    expect(axios.put).not.toHaveBeenCalled();
+  });
+
+  it('shows the server detail instead of a generic message, on the field it names', async () => {
+    vi.mocked(axios.put).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 422, data: { detail: [{ loc: ['body', 'amount_cents'], msg: 'Input should be greater than 0' }] } },
+    });
+    const user = userEvent.setup();
+    renderForm();
+    await fillCommonFields(user, 'acc-mxn', '10');
+
+    await user.click(screen.getByRole('button', { name: 'Agregar transacción' }));
+
+    const amount = screen.getByLabelText(/^Monto/);
+    await waitFor(() => expect(amount).toHaveAccessibleDescription('Input should be greater than 0'));
+    expect(amount).toHaveFocus();
+    expect(screen.queryByText('No se pudo guardar la transacción.')).not.toBeInTheDocument();
+  });
+
+  it('preselects the last used category and account, storing ids only', async () => {
+    vi.mocked(axios.put).mockResolvedValue({ data: USD_TRANSACTION });
+    const user = userEvent.setup();
+    const first = renderForm();
+    await fillCommonFields(user, 'acc-mxn', '99.5');
+    await user.click(screen.getByRole('button', { name: 'Agregar transacción' }));
+    await waitFor(() => expect(window.localStorage.getItem(LAST_TRANSACTION_KEY)).not.toBeNull());
+    expect(JSON.parse(window.localStorage.getItem(LAST_TRANSACTION_KEY) ?? '{}')).toEqual({
+      categoryId: 'cat-food',
+      accountId: 'acc-mxn',
+    });
+    first.unmount();
+
+    renderForm();
+
+    expect(screen.getByLabelText('Categoría')).toHaveValue('cat-food');
+    expect(screen.getByLabelText('Cuenta')).toHaveValue('acc-mxn');
   });
 });

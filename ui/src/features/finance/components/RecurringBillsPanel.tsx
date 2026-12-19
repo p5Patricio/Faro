@@ -5,6 +5,7 @@ import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
 import { cn } from '../../../lib/cn.ts';
+import { parseApiError, useFieldErrors, type FieldErrors } from '../../../lib/fieldErrors.tsx';
 import { BASE_CURRENCY, formatCents, parseDateValue } from '../lib/format.ts';
 import { usePutRecurringBillMutation, usePutRecurringBillPaymentMutation } from '../hooks/useFinanceApi.ts';
 import type {
@@ -244,6 +245,13 @@ function formatDueDate(dateOnly: string): string {
   );
 }
 
+const BILL_API_FIELDS = {
+  name: 'name',
+  amount_cents: 'amount',
+  anchor_due_date: 'date',
+  reminder_days_before: 'reminder',
+};
+
 function RecurringBillForm({
   categories,
   accounts,
@@ -256,6 +264,7 @@ function RecurringBillForm({
   nameInputRef: RefObject<HTMLInputElement | null>;
 }) {
   const billMutation = usePutRecurringBillMutation();
+  const f = useFieldErrors();
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -270,7 +279,17 @@ function RecurringBillForm({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || !amount || !anchorDueDate) return;
+    const invalid: FieldErrors = {};
+    if (!name.trim()) invalid.name = 'Ponle un nombre al pago.';
+    if (!amount || !(Number(amount) > 0)) invalid.amount = 'Escribe un monto mayor que cero.';
+    if (!anchorDueDate) invalid.date = 'Elige la fecha del primer vencimiento.';
+    if (reminderDays && !(Number(reminderDays) >= 0)) invalid.reminder = 'Escribe los días de aviso en números, sin signo.';
+    if (Object.keys(invalid).length > 0) {
+      setStatus(null);
+      f.fail(invalid);
+      return;
+    }
+    f.reset();
     setSaving(true);
     setStatus(null);
     try {
@@ -293,47 +312,57 @@ function RecurringBillForm({
       setAnchorDueDate('');
       setNotes('');
       onSaved();
-    } catch {
-      setStatus('No se pudo guardar el pago recurrente.');
+    } catch (caught) {
+      const parsed = parseApiError(caught, 'No se pudo guardar el pago recurrente.', BILL_API_FIELDS);
+      setStatus(parsed.message || null);
+      f.fail(parsed.fields);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-2">
-      <label className="block text-xs text-ink-muted sm:col-span-2">
-        Nombre
+    <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-2">
+      <div className="sm:col-span-2">
+        <label className="block text-xs text-ink-muted">
+          Nombre
         <input
+          {...f.attrs('name')}
           ref={nameInputRef}
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
           required
           placeholder="Netflix, renta, gimnasio..."
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('name')}
+      </div>
 
-      <label className="block text-xs text-ink-muted">
-        Monto
+      <div>
+        <label className="block text-xs text-ink-muted">
+          Monto
         <input
+          {...f.attrs('amount')}
           type="number"
           min="0"
           step="0.01"
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('amount')}
+      </div>
 
       <label className="block text-xs text-ink-muted">
         Categoría (opcional)
         <select
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         >
           <option value="">Sin categoría</option>
           {categories.map((category) => (
@@ -350,7 +379,7 @@ function RecurringBillForm({
         <select
           value={accountId}
           onChange={(event) => setAccountId(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         >
           <option value="">Sin cuenta</option>
           {accounts.map((account) => (
@@ -376,7 +405,7 @@ function RecurringBillForm({
         <select
           value={frequency}
           onChange={(event) => setFrequency(event.target.value as BillFrequency)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         >
           {(Object.keys(FREQUENCY_LABELS) as BillFrequency[]).map((key) => (
             <option key={key} value={key}>
@@ -386,27 +415,35 @@ function RecurringBillForm({
         </select>
       </label>
 
-      <label className="block text-xs text-ink-muted">
-        Primer vencimiento
+      <div>
+        <label className="block text-xs text-ink-muted">
+          Primer vencimiento
         <input
+          {...f.attrs('date')}
           type="date"
           value={anchorDueDate}
           onChange={(event) => setAnchorDueDate(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('date')}
+      </div>
 
-      <label className="block text-xs text-ink-muted">
-        Recordar (días antes)
+      <div>
+        <label className="block text-xs text-ink-muted">
+          Recordar (días antes)
         <input
+          {...f.attrs('reminder')}
           type="number"
           min="0"
           value={reminderDays}
           onChange={(event) => setReminderDays(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('reminder')}
+      </div>
 
       <label className="flex items-center gap-2 self-end text-sm text-ink-secondary">
         <input
@@ -424,7 +461,7 @@ function RecurringBillForm({
           type="text"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
       </label>
 
@@ -436,7 +473,7 @@ function RecurringBillForm({
         {saving ? 'Guardando' : 'Guardar pago recurrente'}
       </button>
 
-      {status ? <p className="text-xs text-ink-muted sm:col-span-3 xl:col-span-2">{status}</p> : null}
+      {status ? <p role="status" className="text-xs text-ink-muted sm:col-span-3 xl:col-span-2">{status}</p> : null}
     </form>
   );
 }
