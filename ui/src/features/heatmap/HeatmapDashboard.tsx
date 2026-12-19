@@ -6,7 +6,7 @@ import {
   type TreemapLeafInput,
 } from '../../components/charts/TreemapChart.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
-import { MissingData } from '../../components/ui/MissingData.tsx';
+import { MissingData, MissingValue } from '../../components/ui/MissingData.tsx';
 import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { COLOR_DOMAIN_PCT, TILE_TEXT_COLOR, tileFillColor } from './heatmapColors.ts';
@@ -38,6 +38,7 @@ const MARKET_TITLES: Record<HeatmapMarket, string> = {
 function buildSectorGroups(tiles: HeatmapTile[]): TreemapGroupInput<HeatmapTile>[] {
   const bySector = new Map<string, TreemapLeafInput<HeatmapTile>[]>();
   for (const tile of tiles) {
+    if (tile.market_cap === null || !Number.isFinite(tile.market_cap) || tile.market_cap <= 0) continue;
     const sector = sectorName(tile);
     const changeText = formatChangePct(tile.change_pct);
     const leaf: TreemapLeafInput<HeatmapTile> = {
@@ -68,12 +69,21 @@ function HeatmapTooltip({ tile }: { tile: HeatmapTile }) {
       </p>
       <p className="text-ink-muted">{tile.sector}</p>
       <p className="tabular-nums text-ink-secondary">
-        Precio: {Number.isFinite(tile.price) ? `$${tile.price.toFixed(2)} ${tile.currency}` : 'Falta información'} ·
-        Cambio: {formatChangePct(tile.change_pct)}
+        Precio: {Number.isFinite(tile.price) ? `$${tile.price.toFixed(2)} ${tile.currency}` : <MissingValue reason="Sin precio reciente" />} ·
+        Cambio:{' '}
+        {tile.change_pct !== null && Number.isFinite(tile.change_pct) ? (
+          formatChangePct(tile.change_pct)
+        ) : (
+          <MissingValue reason="Sin variación diaria" />
+        )}
       </p>
       <p className="tabular-nums text-ink-secondary">
-        Cap. de mercado{tile.market_cap_estimated ? ' (estimada)' : ''}: {formatMarketCap(tile.market_cap)}{' '}
-        {tile.currency}
+        Cap. de mercado:{' '}
+        {tile.market_cap !== null && Number.isFinite(tile.market_cap) ? (
+          `${formatMarketCap(tile.market_cap)} ${tile.currency}`
+        ) : (
+          <MissingValue reason="Sin capitalización real" />
+        )}
       </p>
     </div>
   );
@@ -88,9 +98,17 @@ export function HeatmapDashboard() {
   const [market, setMarket] = useState<HeatmapMarket>('us');
   const [view, setView] = useState<HeatmapView>('map');
   const { data: tiles, loading, error, refetch } = useHeatmap(market);
-  const groups = useMemo(() => buildSectorGroups(tiles), [tiles]);
+  const mappableTiles = useMemo(
+    () => tiles.filter((tile) => tile.market_cap !== null && Number.isFinite(tile.market_cap) && tile.market_cap > 0),
+    [tiles],
+  );
+  const missingCapCount = tiles.length - mappableTiles.length;
+  const missingCapNote =
+    missingCapCount === 1
+      ? '1 acción no aparece en el mapa porque falta su capitalización real'
+      : `${missingCapCount} acciones no aparecen en el mapa porque falta su capitalización real`;
+  const groups = useMemo(() => buildSectorGroups(mappableTiles), [mappableTiles]);
   const firstLoad = loading && tiles.length === 0;
-  const allEstimated = tiles.length > 0 && tiles.every((tile) => tile.market_cap_estimated);
 
   return (
     <Panel
@@ -115,11 +133,6 @@ export function HeatmapDashboard() {
             idPrefix="heatmap-view"
             className="w-full sm:w-fit 2xl:w-full"
           />
-          {!firstLoad && allEstimated ? (
-            <p className="max-w-[70ch] text-xs text-ink-secondary">
-              Capitalización estimada: aún no hay datos reales para este mercado.
-            </p>
-          ) : null}
         </div>
 
         <div className="min-w-0 2xl:col-start-1 2xl:row-span-2 2xl:row-start-1">
@@ -128,19 +141,31 @@ export function HeatmapDashboard() {
               <SkeletonLines rows={2} className="w-48" />
               <div className="h-[460px] rounded-lg border border-hairline/60 bg-inset sm:h-[520px] lg:h-[min(78vh,760px)] 2xl:h-[min(82vh,880px)]" />
             </div>
-          ) : error && tiles.length === 0 ? (
+          ) : error ? (
             <MissingData reason={error} onRetry={() => void refetch()} />
           ) : tiles.length === 0 ? (
             <MissingData reason="Sin datos de mercado para mostrar." />
           ) : view === 'map' ? (
             <div role="tabpanel" id="heatmap-view-panel-map" aria-labelledby="heatmap-view-tab-map">
-              <TreemapChart
-                groups={groups}
-                ariaLabel={`Mapa de calor del mercado ${MARKET_TITLES[market]} con ${tiles.length} emisoras`}
-                heightClassName="h-[460px] sm:h-[520px] lg:h-[min(78vh,760px)] 2xl:h-[min(82vh,880px)]"
-                renderTooltip={(leaf) => <HeatmapTooltip tile={leaf.meta} />}
-              />
-              <SectorSummary tiles={tiles} />
+              {mappableTiles.length > 0 ? (
+                <>
+                  <TreemapChart
+                    groups={groups}
+                    ariaLabel={`Mapa de calor del mercado ${MARKET_TITLES[market]} con ${mappableTiles.length} emisoras`}
+                    heightClassName="h-[460px] sm:h-[520px] lg:h-[min(78vh,760px)] 2xl:h-[min(82vh,880px)]"
+                    renderTooltip={(leaf) => <HeatmapTooltip tile={leaf.meta} />}
+                  />
+                  {missingCapCount > 0 ? (
+                    <p className="mt-2 text-xs text-ink-secondary">{missingCapNote}</p>
+                  ) : null}
+                  <SectorSummary tiles={mappableTiles} />
+                </>
+              ) : (
+                <MissingData
+                  reason={missingCapNote}
+                  hint="Cambia a la vista de tabla para ver precios y variaciones."
+                />
+              )}
             </div>
           ) : (
             <div role="tabpanel" id="heatmap-view-panel-table" aria-labelledby="heatmap-view-tab-table">
@@ -152,7 +177,7 @@ export function HeatmapDashboard() {
           )}
         </div>
 
-        {!firstLoad && tiles.length > 0 && view === 'map' ? (
+        {!error && !firstLoad && mappableTiles.length > 0 && view === 'map' ? (
           <div className="flex items-center justify-center gap-2 text-[11px] tabular-nums text-ink-secondary 2xl:col-start-2 2xl:row-start-2 2xl:justify-start 2xl:rounded-lg 2xl:border 2xl:border-hairline/60 2xl:bg-inset 2xl:p-3">
             <span>-{COLOR_DOMAIN_PCT}%</span>
             <div

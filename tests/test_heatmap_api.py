@@ -147,12 +147,12 @@ def test_heatmap_mx_uses_universe_sectors_stored_market_cap_and_mxn() -> None:
     tile = tiles[0]
     assert tile["sector"] == "Consumer Staples"  # from config/universe.mx.json
     assert tile["market_cap"] == 1_500_000_000_000.0
-    assert tile["market_cap_estimated"] is False
+    assert "market_cap_estimated" not in tile
     assert tile["currency"] == "MXN"
     assert tile["change_pct"] == 20.0
 
 
-def test_heatmap_flags_the_placeholder_market_cap_only_when_none_is_stored() -> None:
+def test_heatmap_returns_null_market_cap_when_none_is_stored() -> None:
     assets = [
         {"id": "asset-aapl", "ticker": "AAPL", "name": "Apple Inc.", "asset_class": "stock"},
         {"id": "asset-msft", "ticker": "MSFT", "name": "Microsoft Corp.", "asset_class": "stock"},
@@ -171,7 +171,21 @@ def test_heatmap_flags_the_placeholder_market_cap_only_when_none_is_stored() -> 
     clear_overrides()
     tiles = {tile["ticker"]: tile for tile in response.json()}
     assert tiles["AAPL"]["market_cap"] == 3_400_000_000_000.0
-    assert tiles["AAPL"]["market_cap_estimated"] is False
-    assert tiles["MSFT"]["market_cap"] > 0
-    assert tiles["MSFT"]["market_cap_estimated"] is True
+    assert tiles["MSFT"]["market_cap"] is None
+    assert all("market_cap_estimated" not in tile for tile in tiles.values())
     assert {tile["currency"] for tile in tiles.values()} == {"USD"}
+
+
+def test_heatmap_returns_null_change_pct_with_single_close() -> None:
+    assets = [{"id": "asset-aapl", "ticker": "AAPL", "name": "Apple Inc.", "asset_class": "stock"}]
+    price_pairs = pd.DataFrame(
+        [{"asset_id": "asset-aapl", "timestamp": "2026-09-16T00:00:00+00:00", "close": 220.0}]
+    )
+    override_repository(FakeHeatmapRepository(assets, price_pairs))
+    client = TestClient(app)
+
+    response = client.get("/api/heatmap", params={"market": "us"})
+
+    clear_overrides()
+    assert response.status_code == 200
+    assert response.json()[0]["change_pct"] is None

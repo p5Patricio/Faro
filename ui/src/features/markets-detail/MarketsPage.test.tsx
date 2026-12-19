@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MarketsPage } from './MarketsPage.tsx';
@@ -14,57 +15,73 @@ vi.mock('axios', () => ({
 const DB_UNAVAILABLE_DETAIL =
   'La base de datos no está disponible; falta información aquí hasta que vuelva a responder.';
 
+const DEFAULT_RISK_RESPONSE = {
+  source: 'default',
+  is_default: true,
+  profile: {
+    name: 'default',
+    max_position_size: 0.1,
+    min_confidence_to_trade: 0.6,
+    max_expected_risk: 0.05,
+    stop_loss: 0.02,
+    take_profit: 0.04,
+    allow_short: true,
+  },
+};
+
+const api503 = () =>
+  Promise.reject({
+    isAxiosError: true,
+    response: { status: 503, data: { detail: DB_UNAVAILABLE_DETAIL } },
+  });
+
+function baseMock(overrides: Record<string, () => Promise<unknown>> = {}) {
+  vi.mocked(axios.get).mockImplementation((url: string) => {
+    for (const [match, handler] of Object.entries(overrides)) {
+      if (url.includes(match)) return handler();
+    }
+    if (url.endsWith('/assets')) {
+      return Promise.resolve({ data: [{ id: '1', ticker: 'AAPL', name: 'Apple Inc.', asset_class: 'equity' }] });
+    }
+    if (url.endsWith('/health')) {
+      return Promise.resolve({
+        data: { status: 'degraded', environment: 'test', timestamp: '2026-12-18T12:00:00Z', checks: {} },
+      });
+    }
+    if (url.includes('/risk-profile')) {
+      return Promise.resolve({ data: DEFAULT_RISK_RESPONSE });
+    }
+    if (url.includes('/analysis/AAPL')) {
+      return Promise.resolve({
+        data: {
+          ticker: 'AAPL',
+          timestamp: '2026-12-18T12:00:00Z',
+          source: 'prediction',
+          analysis: { signal: 'HOLD', confidence: 0.5 },
+        },
+      });
+    }
+    if (
+      url.includes('/prices/') ||
+      url.includes('/predictions/') ||
+      url.includes('/backtests/') ||
+      url.includes('/paper-trading-runs/')
+    ) {
+      return Promise.resolve({ data: [] });
+    }
+    return Promise.resolve({ data: null });
+  });
+}
+
 describe('MarketsPage', () => {
   beforeEach(() => {
+    window.localStorage.clear();
     vi.mocked(axios.get).mockReset();
     vi.mocked(axios.put).mockReset();
   });
 
   it('shows the 503 detail inside MissingData on the price section', async () => {
-    vi.mocked(axios.get).mockImplementation((url: string) => {
-      if (url.endsWith('/assets')) {
-        return Promise.resolve({ data: [{ id: '1', ticker: 'AAPL', name: 'Apple Inc.', asset_class: 'equity' }] });
-      }
-      if (url.includes('/prices/AAPL')) {
-        return Promise.reject({
-          isAxiosError: true,
-          response: { status: 503, data: { detail: DB_UNAVAILABLE_DETAIL } },
-        });
-      }
-      if (url.endsWith('/health')) {
-        return Promise.resolve({ data: { status: 'degraded', environment: 'test', timestamp: '2026-12-18T12:00:00Z', checks: {} } });
-      }
-      if (url.includes('/risk-profile')) {
-        return Promise.resolve({
-          data: {
-            source: 'default',
-            profile: {
-              name: 'default',
-              max_position_size: 0.1,
-              min_confidence_to_trade: 0.6,
-              max_expected_risk: 0.05,
-              stop_loss: 0.02,
-              take_profit: 0.04,
-              allow_short: true,
-            },
-          },
-        });
-      }
-      if (url.includes('/analysis/AAPL')) {
-        return Promise.resolve({
-          data: {
-            ticker: 'AAPL',
-            timestamp: '2026-12-18T12:00:00Z',
-            source: 'prediction',
-            analysis: { signal: 'HOLD', confidence: 0.5 },
-          },
-        });
-      }
-      if (url.includes('/predictions/') || url.includes('/backtests/') || url.includes('/paper-trading-runs/')) {
-        return Promise.resolve({ data: [] });
-      }
-      return Promise.resolve({ data: null });
-    });
+    baseMock({ '/prices/AAPL': api503 });
 
     render(<MarketsPage />);
 
@@ -75,5 +92,85 @@ describe('MarketsPage', () => {
     expect(status).toHaveTextContent('Falta información aquí');
     expect(status).toHaveTextContent(DB_UNAVAILABLE_DETAIL);
     expect(within(priceSection).getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('shows MissingData instead of HOLD/Indicadores/Fallback when analysis fails', async () => {
+    baseMock({ '/analysis/AAPL': api503 });
+
+    render(<MarketsPage />);
+
+    const tickerHeading = await screen.findByRole('heading', { name: 'AAPL' });
+    const hero = tickerHeading.closest('section')!;
+    expect(await within(hero).findByText(DB_UNAVAILABLE_DETAIL)).toBeInTheDocument();
+    expect(within(hero).getByRole('status')).toHaveTextContent('Falta información aquí');
+    expect(within(hero).getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    expect(within(hero).queryByText('Mantener')).not.toBeInTheDocument();
+    expect(within(hero).queryByText('Distribución del modelo')).not.toBeInTheDocument();
+
+    const modelSection = screen.getByRole('heading', { name: 'Modelo' }).closest('section')!;
+    expect(within(modelSection).getByRole('status')).toHaveTextContent(DB_UNAVAILABLE_DETAIL);
+    expect(screen.queryByText('Fallback')).not.toBeInTheDocument();
+    expect(screen.queryByText('Indicadores')).not.toBeInTheDocument();
+    expect(screen.getByText('Falta información')).toBeInTheDocument();
+  });
+
+  it('shows MissingData with retry when /assets fails instead of staying in loading state', async () => {
+    baseMock({ '/assets': api503 });
+
+    render(<MarketsPage />);
+
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('Falta información aquí');
+    expect(status).toHaveTextContent(DB_UNAVAILABLE_DETAIL);
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+    expect(screen.queryByText('Cargando activos…')).not.toBeInTheDocument();
+  });
+
+  it('passes alerts and paperRuns errors to their panels instead of empty states', async () => {
+    const user = userEvent.setup();
+    baseMock({
+      '/alerts/AAPL': api503,
+      '/paper-trading-runs/AAPL': api503,
+      '/paper-trading/AAPL': () =>
+        Promise.resolve({
+          data: {
+            ticker: 'AAPL',
+            timestamp: '2026-12-18T12:00:00Z',
+            metrics: { signal_count: 0, active_signal_count: 0, open_position: 'FLAT' },
+            timeline: [],
+          },
+        }),
+    });
+
+    render(<MarketsPage />);
+
+    await screen.findByRole('heading', { name: 'AAPL' });
+    await user.click(screen.getByRole('button', { name: /Revisar/ }));
+    const alertsSection = (await screen.findByRole('heading', { name: 'Alertas' })).closest('section')!;
+    expect(await within(alertsSection).findByText(DB_UNAVAILABLE_DETAIL)).toBeInTheDocument();
+    expect(within(alertsSection).getByRole('status')).toHaveTextContent('Falta información aquí');
+    expect(within(alertsSection).queryByText('Sin lectura operativa.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Simulación' }));
+    const runsSection = (await screen.findByRole('heading', { name: 'Simulaciones guardadas' })).parentElement!.parentElement!.parentElement!;
+    expect(await within(runsSection).findByText(DB_UNAVAILABLE_DETAIL)).toBeInTheDocument();
+    expect(within(runsSection).queryByText('Aún no hay simulaciones guardadas')).not.toBeInTheDocument();
+  });
+
+  it('shows MissingData when /risk-profile fails and labels is_default profiles honestly', async () => {
+    baseMock({ '/risk-profile': api503 });
+    const { unmount } = render(<MarketsPage />);
+
+    const riskSection = (await screen.findByRole('heading', { name: 'Riesgo' })).closest('section')!;
+    expect(await within(riskSection).findByRole('status')).toHaveTextContent(DB_UNAVAILABLE_DETAIL);
+    unmount();
+
+    baseMock();
+    render(<MarketsPage />);
+
+    const defaultRiskSection = (await screen.findByRole('heading', { name: 'Riesgo' })).closest('section')!;
+    expect(
+      await within(defaultRiskSection).findByText('Perfil predeterminado (aún no guardas uno)'),
+    ).toBeInTheDocument();
   });
 });

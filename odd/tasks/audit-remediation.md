@@ -239,4 +239,9 @@ Outside the repository
   `EmptyState` no longer shows shell commands; 'N/D' and missing-number "—" replaced in Mercados, Panorama,
   Inicio and Mapa de calor (Claude finished Gauge and TransactionsPanel). Vitest 189 passed, lint clean,
   build OK (main chunk still 979 kB, B4.2).
+- L11 (2026-12-18): independent Neon verifier on B2.1+B2.2 found 2 blockers (Mercados defaulted a failed
+  analysis to "Mantener"/0% and swallowed analysis/alerts/paper-run errors) and S1 gaps (hash-derived
+  heatmap market caps shown as "estimada", `change_pct = 0` with one close, risk profile defaults on DB
+  error, `?? 0` amounts, swallowed 503 details in macro/finance/home). One correction batch by Neon fixed
+  all; checked by Claude: ruff clean, pytest 1,070 passed, Vitest 193 passed, build OK.
 - Next: Phase 3 (B3.1 split `api/main.py`). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

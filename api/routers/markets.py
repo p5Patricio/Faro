@@ -48,12 +48,12 @@ def _log_repo_error(error: Exception) -> None:
     )
 
 
-def _item(member: dict, *, last: float, change_pct: float, as_of: str, stale: bool) -> dict:
+def _item(member: dict, *, last: float, change_pct: float | None, as_of: str, stale: bool) -> dict:
     return {
         "ticker": member["ticker"],
         "name": member.get("name") or member["ticker"],
         "last": round(last, 4),
-        "change_pct": round(change_pct, 4),
+        "change_pct": round(change_pct, 4) if change_pct is not None else None,
         "as_of": as_of,
         "stale": stale,
         "currency": member.get("currency"),
@@ -103,7 +103,7 @@ def _build_live_overview(repository: LocalPostgresRepository) -> dict:
         if rows.empty:
             continue
         closes = [float(value) for value in rows["close"].tolist()]
-        change_pct = 0.0
+        change_pct: float | None = None
         if len(closes) > 1 and closes[1]:
             change_pct = ((closes[0] - closes[1]) / closes[1]) * 100
         bar_date = _bar_date(rows["timestamp"].iloc[0])

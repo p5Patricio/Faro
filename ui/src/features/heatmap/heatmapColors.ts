@@ -8,7 +8,8 @@ export function rampWeight(changePct: number): number {
   return Math.round(Math.min(1, Math.abs(changePct) / COLOR_DOMAIN_PCT) * 100);
 }
 
-export function tileFillColor(changePct: number): string {
+export function tileFillColor(changePct: number | null): string {
+  if (changePct === null || !Number.isFinite(changePct)) return 'var(--color-surface-2)';
   const weight = rampWeight(changePct);
   if (weight === 0) return 'var(--color-surface-2)';
   const endpoint = changePct > 0 ? 'var(--color-heat-up)' : 'var(--color-heat-down)';
