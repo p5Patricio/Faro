@@ -53,11 +53,12 @@ def get_news(
     repository: DashboardRepository | None = Depends(get_dashboard_repository),
 ):
     normalized_ticker = ticker.strip().upper() if ticker and ticker.strip() else None
+    fetch_limit = min(limit * 4, 400)
     rows, sentiment_summary, table_has_rows = run_db(
         repository,
         endpoint="get_news",
         subject="las noticias",
-        action=lambda repo: repo.get_recent_news(limit=limit, ticker=normalized_ticker),
+        action=lambda repo: repo.get_recent_news(limit=fetch_limit, ticker=normalized_ticker),
     )
     # Presence check only -- never echo the API key value.
     finnhub_configured = bool((os.getenv("FINNHUB_API_KEY") or "").strip())
@@ -68,4 +69,5 @@ def get_news(
         normalized_ticker=normalized_ticker,
         finnhub_configured=finnhub_configured,
         now=datetime.now(tz=UTC),
+        limit=limit,
     )

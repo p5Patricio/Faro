@@ -268,3 +268,89 @@ def test_browser_preflight_allows_the_rule_toggle_method(client: TestClient) -> 
 
     assert response.status_code == 200
     assert "PUT" in response.headers["access-control-allow-methods"]
+
+
+def test_news_grouping_and_article_url_filtering() -> None:
+    from api.services.dashboard import build_news_response, filter_article_url, group_news_rows
+
+    assert filter_article_url("https://finnhub.io/api/news?id=123") is None
+    assert filter_article_url("https://www.finnhub.io/api/v1/news?id=456") is None
+    assert filter_article_url("javascript:alert(1)") is None
+    assert filter_article_url("https://reuters.com/article/1") == "https://reuters.com/article/1"
+
+    t_old = datetime(2026, 12, 18, 10, 0, tzinfo=UTC)
+    t_new = datetime(2026, 12, 18, 12, 0, tzinfo=UTC)
+    rows = [
+        {
+            "ticker": "AAPL",
+            "headline": "Apple  Beats   Expectations",
+            "source": "finnhub",
+            "url": "https://finnhub.io/api/news?id=999",
+            "published_at": t_new,
+            "sentiment_score": 0.8,
+            "sentiment_label": "positive",
+        },
+        {
+            "ticker": "MSFT",
+            "headline": "apple beats expectations",
+            "source": "Reuters",
+            "url": "https://reuters.com/apple-beats",
+            "published_at": t_old,
+            "sentiment_score": -0.5,
+            "sentiment_label": "negative",
+        },
+        {
+            "ticker": "NVDA",
+            "headline": "Only API link item",
+            "source": "finnhub",
+            "url": "https://finnhub.io/api/news?id=1000",
+            "published_at": t_old,
+            "sentiment_score": None,
+            "sentiment_label": None,
+        },
+    ]
+
+    grouped = group_news_rows(rows)
+    assert len(grouped) == 2
+    first, second = grouped
+    assert first["sources"] == ["finnhub", "Reuters"]
+    assert first["tickers"] == ["AAPL", "MSFT"]
+    assert first["url"] == "https://reuters.com/apple-beats"
+    assert first["sentiment_label"] == "positive"
+    assert second["url"] is None
+
+    response = build_news_response(
+        rows,
+        {"window_days": 7, "positive": 1, "neutral": 0, "negative": 1, "unscored": 1, "total": 3},
+        table_has_rows=True,
+        normalized_ticker=None,
+        finnhub_configured=True,
+        now=t_new,
+        limit=1,
+    )
+    assert len(response["items"]) == 1
+    assert response["items"][0]["sources"] == ["finnhub", "Reuters"]
+
+
+def test_news_endpoint_groups_duplicate_headlines_and_strips_finnhub_api_url(
+    client: TestClient, db_connection: psycopg.Connection, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    db_connection.execute("DELETE FROM news_headlines")
+    aapl = _insert_asset(db_connection, "AAPL", "Apple", "stock")
+    msft = _insert_asset(db_connection, "MSFT", "Microsoft", "stock")
+    now = datetime.now(tz=UTC)
+    db_connection.execute(
+        "INSERT INTO news_headlines "
+        "(asset_id, source, headline, published_at, url, sentiment_score, sentiment_label) VALUES "
+        "(%s, 'finnhub', 'Shared  Market Headline', %s, 'https://finnhub.io/api/news?id=1', 0.6, 'positive'), "
+        "(%s, 'Bloomberg', 'shared market headline', %s, 'https://bloomberg.com/shared', -0.3, 'negative')",
+        (aapl, now - timedelta(hours=1), msft, now - timedelta(hours=2)),
+    )
+    monkeypatch.setenv("FINNHUB_API_KEY", "dummy-key")
+
+    body = client.get("/api/news", params={"limit": 5}).json()
+    assert len(body["items"]) == 1
+    item = body["items"][0]
+    assert item["sources"] == ["finnhub", "Bloomberg"]
+    assert item["url"] == "https://bloomberg.com/shared"
+    assert "finnhub.io/api/" not in str(item["url"])

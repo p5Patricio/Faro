@@ -5,6 +5,7 @@ import {
   type TreemapGroupInput,
   type TreemapLeafInput,
 } from '../../components/charts/TreemapChart.tsx';
+import { DataBadge } from '../../components/ui/DataBadge.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { MissingData, MissingValue } from '../../components/ui/MissingData.tsx';
 import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl.tsx';
@@ -74,7 +75,7 @@ function HeatmapTooltip({ tile }: { tile: HeatmapTile }) {
         {tile.change_pct !== null && Number.isFinite(tile.change_pct) ? (
           formatChangePct(tile.change_pct)
         ) : (
-          <MissingValue reason="Sin variación diaria" />
+          <MissingValue reason="Sin variación: solo hay un precio registrado" />
         )}
       </p>
       <p className="tabular-nums text-ink-secondary">
@@ -103,6 +104,23 @@ export function HeatmapDashboard() {
     [tiles],
   );
   const missingCapCount = tiles.length - mappableTiles.length;
+  const missingChangeCount = useMemo(
+    () => tiles.filter((tile) => tile.change_pct === null || !Number.isFinite(tile.change_pct)).length,
+    [tiles],
+  );
+  const latestAsOf = useMemo(() => {
+    let bestMs = -Infinity;
+    let bestIso: string | null = null;
+    for (const tile of tiles) {
+      if (!tile.as_of) continue;
+      const ms = Date.parse(tile.as_of);
+      if (!Number.isNaN(ms) && ms > bestMs) {
+        bestMs = ms;
+        bestIso = tile.as_of;
+      }
+    }
+    return bestIso;
+  }, [tiles]);
   const missingCapNote =
     missingCapCount === 1
       ? '1 acción no aparece en el mapa porque falta su capitalización real'
@@ -114,7 +132,14 @@ export function HeatmapDashboard() {
     <Panel
       title={`Mapa de mercado (${MARKET_TITLES[market]})`}
       icon={<IconLayoutGrid aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
-      actions={tiles.length > 0 ? <span className="text-xs text-ink-muted">{tiles.length} tickers</span> : null}
+      actions={
+        tiles.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <DataBadge source="Precios" timestamp={latestAsOf} staleAfterHours={48} />
+            <span className="text-xs text-ink-muted">{tiles.length} tickers</span>
+          </div>
+        ) : null
+      }
     >
       <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_280px] 2xl:grid-rows-[auto_1fr] 2xl:items-start">
         <div className="space-y-2 2xl:col-start-2 2xl:row-start-1">
@@ -178,18 +203,37 @@ export function HeatmapDashboard() {
         </div>
 
         {!error && !firstLoad && mappableTiles.length > 0 && view === 'map' ? (
-          <div className="flex items-center justify-center gap-2 text-[11px] tabular-nums text-ink-secondary 2xl:col-start-2 2xl:row-start-2 2xl:justify-start 2xl:rounded-lg 2xl:border 2xl:border-hairline/60 2xl:bg-inset 2xl:p-3">
-            <span>-{COLOR_DOMAIN_PCT}%</span>
-            <div
-              aria-hidden="true"
-              className="h-2.5 w-36 rounded-full border border-hairline/60 2xl:flex-1"
-              style={{
-                background:
-                  'linear-gradient(to right, var(--color-heat-down), var(--color-surface-2), var(--color-heat-up))',
-              }}
-            />
-            <span>+{COLOR_DOMAIN_PCT}%</span>
+          <div className="flex flex-col items-center gap-2 text-[11px] tabular-nums text-ink-secondary 2xl:col-start-2 2xl:row-start-2 2xl:items-stretch 2xl:rounded-lg 2xl:border 2xl:border-hairline/60 2xl:bg-inset 2xl:p-3">
+            <div className="flex w-full items-center justify-center gap-2 2xl:justify-start">
+              <span>-{COLOR_DOMAIN_PCT}%</span>
+              <div
+                aria-hidden="true"
+                className="h-2.5 w-36 rounded-full border border-hairline/60 2xl:flex-1"
+                style={{
+                  background:
+                    'linear-gradient(to right, var(--color-heat-down), var(--color-surface-2), var(--color-heat-up))',
+                }}
+              />
+              <span>+{COLOR_DOMAIN_PCT}%</span>
+            </div>
+            {missingChangeCount > 0 ? (
+              <p className="flex items-center gap-1.5 text-[11px] font-sans text-ink-secondary">
+                <span
+                  aria-hidden="true"
+                  className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm border border-hairline/70 bg-surface-2"
+                />
+                <span>Sin variación: solo hay un precio registrado</span>
+              </p>
+            ) : null}
           </div>
+        ) : !error && !firstLoad && missingChangeCount > 0 ? (
+          <p className="flex items-center gap-1.5 text-[11px] text-ink-secondary 2xl:col-start-2 2xl:row-start-2 2xl:rounded-lg 2xl:border 2xl:border-hairline/60 2xl:bg-inset 2xl:p-3">
+            <span
+              aria-hidden="true"
+              className="inline-block h-2.5 w-2.5 shrink-0 rounded-sm border border-hairline/70 bg-surface-2"
+            />
+            <span>Sin variación: solo hay un precio registrado</span>
+          </p>
         ) : null}
       </div>
     </Panel>

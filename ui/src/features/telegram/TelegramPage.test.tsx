@@ -246,4 +246,54 @@ describe('TelegramPage', () => {
     expect(within(recentSection).getByText('Precios de AAPL desactualizados')).toBeInTheDocument();
     expect(recentSection.textContent).not.toContain('mystery_rule');
   });
+
+  it('groups notifications by es-MX day headings and collapses repeated alerts per day with ticker chips and time', async () => {
+    mockGetEndpoints({
+      recent_notifications: [
+        {
+          created_at: '2026-11-28T14:45:00-06:00',
+          kind: 'stale_data',
+          title: 'AAPL price data is stale',
+          status: 'sent',
+        },
+        {
+          created_at: '2026-11-28T14:30:00-06:00',
+          kind: 'stale_data',
+          title: 'MSFT price data is stale',
+          status: 'sent',
+        },
+        {
+          created_at: '2026-11-27T09:15:00-06:00',
+          kind: 'signal_transition',
+          title: 'NVDA signal changed to BUY',
+          status: 'sent',
+        },
+      ],
+    });
+
+    renderWithQuery(<TelegramPage />);
+
+    const recentSection = screen.getByRole('region', { name: 'Notificaciones recientes' });
+    const headings = await within(recentSection).findAllByRole('heading', { level: 3 });
+    expect(headings).toHaveLength(2);
+    expect(headings[0]).toHaveTextContent(/28 de noviembre de 2026/i);
+    expect(headings[1]).toHaveTextContent(/27 de noviembre de 2026/i);
+
+    const tables = within(recentSection).getAllByRole('table');
+    expect(tables).toHaveLength(2);
+
+    // Day 1: two stale_data alerts collapsed into one data row listing both tickers.
+    const day1Rows = within(tables[0]).getAllByRole('row');
+    expect(day1Rows).toHaveLength(2); // header + 1 grouped alert row
+    expect(day1Rows[1]).toHaveTextContent('Precios desactualizados');
+    expect(within(day1Rows[1]).getByText('AAPL')).toBeInTheDocument();
+    expect(within(day1Rows[1]).getByText('MSFT')).toBeInTheDocument();
+    expect(day1Rows[1].querySelector('time')).toBeInTheDocument();
+
+    // Day 2: single alert row with its time.
+    const day2Rows = within(tables[1]).getAllByRole('row');
+    expect(day2Rows).toHaveLength(2);
+    expect(day2Rows[1]).toHaveTextContent('NVDA cambió a Comprar');
+    expect(day2Rows[1].querySelector('time')).toBeInTheDocument();
+  });
 });
