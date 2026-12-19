@@ -29,3 +29,6 @@ skills-lock.json
 # Personal financial files (CFDI, statements, constancias, personal context): never commit.
 # This repo is public. Keep this rule in the tracked .gitignore (a clone has no .git/info/exclude).
 private/
+
+# Python virtual environments (any interpreter version)
+.venv*/
