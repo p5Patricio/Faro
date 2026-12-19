@@ -121,7 +121,14 @@ def render_operational_message(payload: dict[str, Any]) -> str:
     for report in payload.get("reports") or []:
         name = escape_html(str(report.get("name", "")))
         failed = escape_html(str(report.get("failed", 0)))
-        lines.append(f"<code>{name}</code>: failed={failed}")
+        status = report.get("status")
+        if status in ("skipped", "failed"):
+            reason = escape_html(str(report.get("reason") or "no reason recorded"))
+            lines.append(f"<code>{name}</code>: {escape_html(str(status))} ({reason})")
+        else:
+            error_count = report.get("error_count") or 0
+            errors = f" errors={escape_html(str(error_count))}" if error_count else ""
+            lines.append(f"<code>{name}</code>: failed={failed}{errors}")
         for issue in report.get("error_summaries") or []:
             ticker = escape_html(str(issue.get("ticker") or ""))
             reason = escape_html(str(issue.get("reason") or ""))

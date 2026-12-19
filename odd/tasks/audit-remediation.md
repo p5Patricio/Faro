@@ -1,0 +1,213 @@
+# Audit remediation (2026-12-18 audit)
+
+Objective: fix every weak point found in the 2026-12-18 audit without adding new features. Branch
+per block off `main` (`claude/remediation-<block>`), one PR per block (~600 lines max, tests included).
+Runners: `.venv/bin/python -m pytest -q`, `cd ui && npm run lint && npm test && npm run build`.
+Writers: Antigravity `agy-delegate -m "Orchestrator (Neon)"` for bulk units, verified by Claude; Claude
+writes small and judgement-heavy units inline. Delivery strategy: `ask-on-risk`, one PR per block.
+
+## Specs
+
+- S1 No invented data: "no puede haber información inventada ni precargargada cuando falta información
+  real, entonces Hay que dejar un mensaje claro cuando falta información, de simplemente falta
+  información aquí en vez de inventarla". Applies to the API (no synthetic fallback on any route) and to
+  every UI page (no placeholder numbers, no demo data, no silent "N/D").
+- S2 Python 3.14: "es importante actualizar a la versión 3.14 de Python". The `.venv`, CI, docs and
+  `runtime.txt`/project metadata all say 3.14, and every trained model still loads and predicts the same.
+- S3 WSL only: "Todo el proyecto va a estar en WSL". Windows-only scripts, wording and commands go away;
+  setup, transfer and operation are documented and scripted for WSL (Ubuntu-24.04) only.
+- S4 Code quality: "Hay que evitar a toda costa el código spaghetti y seguir las mejores prácticas de
+  código en Python". Layered backend (routers → services → repositories, pure `brain/`), typed, linted,
+  no giant modules, no swallowed exceptions; same discipline for the React code.
+- S5 Skills: "Usa las skills que consideras necesarias". See "Skills per block" below.
+- S6 No new features now: "Por ahora no implementaremos nuevas funcionalidades de las que me
+  recomendaste, pero si hay que dejar las listas en documentación". The list lives in
+  `docs/research/funcionalidades-propuestas.md`; nothing from it is implemented in this plan.
+- S7 Antigravity: "revisa de nuevo el uso de antigravity ... Busca específicamente el modelo orquestador
+  de Neon. Y si no lo puedes usar, notífícamelo antes de que lances a agentes propios." Verified
+  2026-12-18: `agy-delegate -m "Orchestrator (Neon)"` works (exit 0, 17 s). The `flash`/`pro` tier aliases
+  fail (exit 14, they resolve to `Gemini 3.8 Flash (High)` / `Gemini 3.1 Pro (High)`, not on the plan), so
+  always pass `-m` explicitly. If Neon stops working, tell the user before launching Claude subagents.
+
+## Findings being fixed (evidence from the audit)
+
+| ID | Finding | Evidence |
+|---|---|---|
+| F1 | Daily cycle exits 1 every day since at least 2026-12-11: data steps succeed, the notifier crashes | `ops/notify_operational_job.py:77` does `len(errors)`; `collector/run_macro_job.py:47,53` and `collector/run_market_cap_job.py:48,80,107` write `errors` as an int; same assumption in `ops/retrain_batched.py:77` |
+| F2 | Jobs start before PostgreSQL is ready ("the database system is starting up", 2026-12-18) | Units use `After=postgresql.service` (a oneshot meta-unit); real cluster is `postgresql@18-main.service`; no connection retry in `ops/run_local_scheduler.py` or job entry points |
+| F3 | DB-unavailable runs of macro/market_cap report `skipped` with exit 0, and they are non-fatal steps | `collector/run_macro_job.py` `_skipped`, `ops/run_local_scheduler.py:54` `NON_FATAL_STEPS` |
+| F4 | Synthetic data served silently (`ALLOW_DEMO_FALLBACK=true` in the running instance) | `api/main.py:241-520` and `should_use_demo_ticker` (line 742); only `api/routers/markets.py` carries `is_demo` |
+| F5 | `.venv` is Python 3.12.3, `runtime.txt` says 3.12.8, AGENTS.md and CI say 3.14; Python 3.14 is not installed in WSL | `python3.14: command not found`; `.github/workflows/ci.yml:42` |
+| F6 | `.venv/bin/pytest` cannot import `collector` | No `pyproject.toml`/`pytest.ini`; only `python -m pytest` works |
+| F7 | Giant modules | `collector/local_repository.py` 2,166 lines, `api/main.py` 1,337, `api/routers/finance.py` 704, `ops/finance_bot.py` 669 |
+| F8 | FX rate and percentages typed as `float` in request models | `api/routers/finance.py:105,116,126` |
+| F9 | XML safety by substring check, no `defusedxml` | `brain/finance/cfdi.py:54`, `brain/investments/retenciones.py:96` |
+| F10 | f-string SQL with interpolated order/clauses (values are parameterized) | `collector/local_repository.py:773,851,875,1394`, `collector/cfdi_repository.py:28`, `collector/retention_repository.py:30,39` |
+| F11 | CORS accepts `*` from the environment | `app_config.py:69` |
+| F12 | Report schemas differ per job (no shared contract) | macro `{status, series, errors}`, market cap `{status, stored, errors, markets}` vs list-shaped jobs |
+| F13 | Windows leftovers | 14 `ops/*.ps1`, Windows wording in `ops/backup_db.py:9,203`, `ops/finance_bot.py:4,641`, `py -3.14` command shown in `ui/src/features/markets-detail/MarketsPage.tsx:2006` |
+| F14 | CI gaps | Vitest not run; CI PostgreSQL 16 vs local 18 |
+| F15 | Main JS chunk 976 kB (305 kB gzip) | Home, Mercados, Finanzas, Telegram, `SlicedWaves`, gsap and motion imported eagerly (`ui/src/App.tsx:3-7`, `ui/src/app/AppShell.tsx:4-10`) |
+| F16 | Ad hoc data fetching: no cache, abort or dedupe; 1-second parent re-renders | ~7 hand-written hooks (`useHomeResource.ts`, `useFinanceApi.ts`, ...); `setInterval` in `useHomeDashboardData.ts:90`, `NextAnalysisBanner.tsx:41`, `TelegramPage.tsx:119` |
+| F17 | Giant components | `MarketsPage.tsx` 2,243, `MagicBento.tsx` 1,442, `TelegramPage.tsx` 823, `HomeCards.tsx` 739 |
+| F18 | Technical jargon shown to the user | Model chips `extra_trees:auto_…`, `technical_v2`, `triple_barrier`, rule IDs on Telegram, English alert texts, "piramidado", "Reporto" |
+| F19 | Freshness not shown or flagged | Prediction age, model age (AAPL model from 2026-10-26), heatmap without as-of, crypto as of 2026-12-16 with no stale mark |
+| F20 | Empty states without a first action; misleading reconciliation | Finanzas forms far below the message; Inversiones shows red "FALTA CONSTANCIA" when the annual constancia was simply not imported yet; no nudge when the last operation is months old |
+| F21 | Forms | One generic error string, no `aria-invalid`, server message dropped, `window.confirm` delete with no undo, CFDI/constancia XML pasted as text (no file upload) |
+| F22 | Accessibility gaps | Weak focus indicators (`outline-none`), digit-roller text read by screen readers, small touch targets (`p-1`), reduced motion not checked in `StaggeredMenu`/`MagicBento`, `⌘ K` hint on every platform, heatmap 101 tab stops |
+| F23 | Confusing data on Home and Telegram | Duplicate headlines with opposite sentiment, links to `finnhub.io/api/news?id=…`, unexplained "+1203" and "2/5", old alerts listed one ticker per row |
+
+## Blocks (one PR each, in order)
+
+Phase 0 — operations (urgent, small)
+
+- B0.1 Job report contract (F1, F3, F12). `ops/job_report.py` defines the contract (`errors`/`skipped`
+  as lists of `{item, reason}` issues, `failed` only for a whole-job failure, `status` + `reason`) and the
+  tolerant readers; macro and market cap emit lists; the notifier and `retrain_batched` read only through
+  it; "DB unavailable" is `status: failed`, `failed: 1`, exit 1 (still non-fatal for the cycle). Tests: one
+  per rule plus the real report shapes. Every other producer already wrote lists with `failed`.
+- B0.2 Database readiness (F2). Units: `Requires=`/`After=postgresql@18-main.service` and
+  `ExecStartPre=/usr/bin/pg_isready -p 5433 -t 90`; `db/wait.py` `wait_for_db(timeout)` with backoff,
+  called by the scheduler and every job entry point. Risk: item 5 (environment).
+
+Phase 1 — Python 3.14 and WSL only
+
+- B1.1 🧑 Install Python 3.14 in WSL (deadsnakes PPA, needs `sudo`; the user runs it). Then recreate
+  `.venv` with 3.14 and the pinned `requirements.txt`; check torch/transformers wheels for 3.14.
+  Differential check: before and after, load every `models/*.joblib` and run inference for a fixed date;
+  predictions must match. Restart units. Risk: item 5.
+- B1.2 Project metadata (F5, F6). `pyproject.toml`: `requires-python = ">=3.14"`,
+  `[tool.pytest.ini_options] pythonpath = ["."]`, `testpaths`, ruff config (`target-version = "py314"`);
+  delete `runtime.txt`; dev requirements split (`requirements-dev.txt` with pytest, ruff, mypy).
+- B1.3 WSL only (F13). Delete the 14 `ops/*.ps1`; replace `ops/prepare_transfer.ps1` with
+  `ops/linux/prepare_transfer.sh`; add `ops/linux/setup_wsl.sh` (Python 3.14, PostgreSQL 18 on 5433,
+  Node 24); remove Windows wording from code and docs (`AGENTS.md`, `docs/MIGRACION-NUEVA-PC.md`,
+  `ops/backup_db.py`, `ops/finance_bot.py`).
+- B1.4 CI (F14). PostgreSQL 18 service, Python 3.14, add `npm test` (Vitest), ruff check.
+
+Phase 2 — no invented data (S1)
+
+- B2.1 API: remove the demo fallback (F4). Delete `ALLOW_DEMO_FALLBACK`, `should_use_demo_ticker` and every
+  synthetic generator. One contract for missing data: DB down → 503 with a clear Spanish `detail`; data
+  simply absent → 200 with `data_sufficient: false`, `reason_code` and `reason` (the shape Macro already
+  uses). Tests per route family. Risk: item 3 (response contract the UI consumes; requested change).
+- B2.2 UI: one `MissingData` component ("Falta información aquí" + why + what to do) and one `DataBadge`
+  (source, as-of, "Desactualizado"); remove demo banners/chips; replace silent "N/D"/"—" with the reason;
+  sweep `ui/src` for hard-coded sample values outside tests.
+
+Phase 3 — backend structure (S4)
+
+- B3.1 Split `api/main.py` (F7): app factory + routers per domain (prices, analysis, predictions, assets,
+  backtests, paper trading, health). HTTP only in routers; logic in `services/`; behavior unchanged
+  (differential check of responses before/after).
+- B3.2 Split `collector/local_repository.py` by domain (market data, models/predictions, notifications,
+  ingestion runs), keeping one connection helper; whitelist dynamic SQL with `psycopg.sql` (F10).
+- B3.3 Safety and types: `Decimal` in request models (F8), `defusedxml` (F9), refuse CORS `*` outside
+  tests (F11), no broad `except` without re-raise or recorded failure; ruff rule sets
+  (`E,F,I,B,UP,SIM,RUF,DTZ`) and mypy on touched packages, enforced in CI.
+- B3.4 Split `ops/finance_bot.py` and `api/routers/finance.py` (F7) along the same layering.
+- B3.5 Triage Dependabot #9–#11 (fix #9, which fails CI).
+
+Phase 4 — frontend structure and performance (S4)
+
+- B4.1 Fetch layer (F16): TanStack Query, one `apiError` helper, abort on unmount, cache and refetch
+  rules; countdowns isolated in leaf components so parents stop re-rendering every second.
+- B4.2 Bundle (F15): lazy-load every route, `SlicedWaves`, gsap plugins; pause the canvas when the tab is
+  hidden; one `useReducedMotion` hook; target main chunk under 300 kB.
+- B4.3 Split giant components (F17): `MarketsPage.tsx` per tab, `HomeCards.tsx` per card,
+  `TelegramPage.tsx` per section, without behavior change (Vitest green before and after).
+
+Phase 5 — UX fixes (no new features)
+
+- B5.1 Plain language (F18, F13): Mercados Precio/Riesgo/Resumen/Auditoría tabs, model details behind
+  "Detalles técnicos", no CLI command in the UI, Spanish alert texts, rule names without raw IDs,
+  explanations for accounting terms.
+- B5.2 Freshness and trust (F19, F23): model and prediction age with stale marks, heatmap as-of and tiles
+  without % explained, news grouped by headline with the original source link, sentiment and "2/5"
+  explained, Telegram notifications grouped and dated.
+- B5.3 Empty states and Inversiones context (F20): primary action at the top of each empty state;
+  reconciliation says "aún no importas la constancia de <año>" instead of a red error; banner when the
+  latest operation is older than 45 days.
+- B5.4 Forms and imports (F21): per-field errors with `aria-invalid`, server message shown, toast with
+  "Deshacer" instead of `window.confirm`, last category/account remembered; drag-and-drop multi-file XML
+  import with per-file result ("nuevo / ya existía / error: motivo").
+- B5.5 Accessibility (F22): visible focus rings, digit roller `aria-hidden` with a readable value,
+  44 px touch targets, reduced motion everywhere, platform-aware shortcut hint, arrow-key navigation in
+  the treemap, axe checks in Vitest.
+- B5.6 (needs the user's yes) "Requiere atención" panel on Inicio built only from existing endpoints
+  (failed jobs, stale data, missing configuration, pending constancias). It is a UX change, not one of the
+  researched features, but it adds a new card, so it waits for approval.
+
+Outside the repository
+
+- Antigravity tier aliases (`flash`, `pro`) map to models the plan does not have. Workaround in use:
+  `-m "Orchestrator (Neon)"`. Fixing the plugin mapping touches the user's tooling config: ask first.
+- Skills: installed and used where they apply — `python-patterns`, `fastapi-python`,
+  `python-testing-patterns`, `ux-writing`, `accessibility`, `frontend-design`, `work-unit-commits`,
+  `chained-pr`. Missing ones worth adding from `npx autoskills --dry-run` in `ui/`:
+  `react-best-practices`, `composition-patterns`, `vitest`, `gsap-performance`. `autoskills -y` installs
+  the whole list (including irrelevant ones such as `deploy-to-vercel`), so install these individually.
+
+## Skills per block
+
+| Blocks | Skills |
+|---|---|
+| B0.x, B1.x, B3.x | `python-patterns`, `python-testing-patterns`, `fastapi-python` |
+| B2.1 | `fastapi-python`, `python-testing-patterns` |
+| B2.2, B5.1, B5.2, B5.3 | `ux-writing`, `frontend-design` |
+| B4.x | `react-best-practices`*, `vitest`*, `gsap-performance`* (*to install) |
+| B5.4, B5.5 | `accessibility`, `ux-writing` |
+| every PR | `work-unit-commits`, `chained-pr` |
+
+## Tasks
+
+| ID | Specs | Route | Status | Commit |
+|---|---|---|---|---|
+| T0 | S1–S7 | inline | done: this plan + feature list | — |
+| B0.1 | S4 | inline | done (RED 7 failing → GREEN; suite 1,028 passed) | see Log L4 |
+| B0.2 | S3, S4 | inline | pending | — |
+| B1.1 | S2 | 🧑 + inline | pending (user installs Python 3.14) | — |
+| B1.2 | S2, S4 | inline | pending | — |
+| B1.3 | S3 | delegated (Neon, bulk deletions/docs) | pending | — |
+| B1.4 | S2, S3 | inline | pending | — |
+| B2.1 | S1 | delegated (Neon) | pending | — |
+| B2.2 | S1 | delegated (Neon) | pending | — |
+| B3.1 | S4 | delegated (Neon) | pending | — |
+| B3.2 | S4 | delegated (Neon) | pending | — |
+| B3.3 | S4 | inline | pending | — |
+| B3.4 | S4 | delegated (Neon) | pending | — |
+| B3.5 | S4 | inline | pending | — |
+| B4.1 | S4 | delegated (Neon) | pending | — |
+| B4.2 | S4 | inline | pending | — |
+| B4.3 | S4 | delegated (Neon) | pending | — |
+| B5.1 | S1, S4 | inline | pending | — |
+| B5.2 | S1 | delegated (Neon) | pending | — |
+| B5.3 | S1 | inline | pending | — |
+| B5.4 | S4 | delegated (Neon) | pending | — |
+| B5.5 | S4 | delegated (Neon) | pending | — |
+| B5.6 | — | inline | waiting for the user's yes | — |
+
+## Log
+
+- L1 (2026-12-18, user, verbatim): "Hay que crear un plan para atacar todos los puntos débiles que
+  encontraste en el proyecto. Sin dudas son bastantes, obviamente no puede haber información inventada ni
+  precargargada cuando falta información real, entonces Hay que dejar un mensaje claro cuando falta
+  información, de simplemente falta información aquí en vez de inventarla. También es importante
+  actualizar a la versión 3.14 de Python. Todo el proyecto va a estar en WSL. Hay que evitar a toda costa
+  el código spaghetti y seguir las mejores prácticas de código en Python. Usa las skills que consideras
+  necesarias, yo solo te di las herramientas para obtenerlas. Por ahora no implementaremos nuevas
+  funcionalidades de las que me recomendaste, pero si hay que dejar las listas en documentación. Y revisa
+  de nuevo el uso de antigravity porque sí que tienes el plugin para usar agentes de antigravity. Busca
+  específicamente el modelo orquestador de Neon. Y si no lo puedes usar, notífícamelo antes de que lances
+  a agentes propios."
+- L2 (2026-12-18): audit baseline — backend 1,020 passed + 1 skipped (`python -m pytest`), UI 186 Vitest
+  passed, lint clean, build OK with a 976 kB main chunk. Daily cycle failing (F1, F2).
+- L3 (2026-12-18): Antigravity check — `agy models` lists `Orchestrator (Neon)`; a read-only test with
+  `agy-delegate -m "Orchestrator (Neon)"` returned the right answer. Tier aliases broken (S7).
+- L4 (2026-12-18): B0.1 done inline on `claude/remediation-b0-1`. RED: 7 new tests failed (TypeError
+  `len(int)`, missing `status`, exit 0 on DB outage). GREEN: `tests/test_job_report.py` 7 passed, full
+  suite 1,028 passed + 1 skipped. Differential: the notifier now reads the real `reports/*.json` (legacy
+  integer `errors` in macro/market cap) and renders `market_cap_job.json: failed=0 errors=2` instead of
+  crashing; every other real report already carried `failed`, so the dropped `failed = len(errors)`
+  fallback changes nothing for them. Risk: none.
+- Next: B0.2 (database readiness).
