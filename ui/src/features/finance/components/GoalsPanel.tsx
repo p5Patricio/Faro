@@ -4,6 +4,7 @@ import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonLines } from '../../../components/ui/Skeleton.tsx';
 import { cn } from '../../../lib/cn.ts';
+import { parseApiError, useFieldErrors, type FieldErrors } from '../../../lib/fieldErrors.tsx';
 import { BASE_CURRENCY, formatCents } from '../lib/format.ts';
 import { usePutGoalMutation } from '../hooks/useFinanceApi.ts';
 import type { EmergencyFundSummary, FinanceGoal } from '../types.ts';
@@ -230,7 +231,7 @@ function GoalCard({ goal, onChanged }: { goal: FinanceGoal; onChanged: () => voi
           step="0.01"
           value={current}
           onChange={(event) => setCurrent(event.target.value)}
-          className="h-8 w-28 rounded-md border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40"
+          className="h-8 w-28 rounded-md border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40 aria-invalid:border-status-critical"
           aria-label={`Monto actual de ${goal.name}`}
         />
         <button
@@ -251,6 +252,8 @@ function GoalCard({ goal, onChanged }: { goal: FinanceGoal; onChanged: () => voi
   );
 }
 
+const GOAL_API_FIELDS = { name: 'name', target_amount_cents: 'target', current_amount_cents: 'current', target_date: 'date' };
+
 function GoalForm({
   onSaved,
   nameInputRef,
@@ -259,6 +262,7 @@ function GoalForm({
   nameInputRef: RefObject<HTMLInputElement | null>;
 }) {
   const putGoalMutation = usePutGoalMutation();
+  const f = useFieldErrors();
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [currentAmount, setCurrentAmount] = useState('0');
@@ -269,7 +273,16 @@ function GoalForm({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim() || !targetAmount) return;
+    const invalid: FieldErrors = {};
+    if (!name.trim()) invalid.name = 'Ponle un nombre a la meta.';
+    if (!targetAmount || !(Number(targetAmount) > 0)) invalid.target = 'Escribe un monto objetivo mayor que cero.';
+    if (currentAmount && !(Number(currentAmount) >= 0)) invalid.current = 'Escribe el monto actual en números, sin signo.';
+    if (Object.keys(invalid).length > 0) {
+      setStatus(null);
+      f.fail(invalid);
+      return;
+    }
+    f.reset();
     setSaving(true);
     setStatus(null);
     try {
@@ -290,27 +303,33 @@ function GoalForm({
       setTargetDate('');
       setPurposeNote('');
       onSaved();
-    } catch {
-      setStatus('No se pudo crear la meta.');
+    } catch (caught) {
+      const parsed = parseApiError(caught, 'No se pudo crear la meta.', GOAL_API_FIELDS);
+      setStatus(parsed.message || null);
+      f.fail(parsed.fields);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-2">
-      <label className="block text-xs text-ink-muted sm:col-span-2">
-        Nombre
+    <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-2">
+      <div className="sm:col-span-2">
+        <label className="block text-xs text-ink-muted">
+          Nombre
         <input
+          {...f.attrs('name')}
           ref={nameInputRef}
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
           required
           placeholder="Fondo de emergencia, viaje, enganche..."
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('name')}
+      </div>
 
       <label className="block text-xs text-ink-muted">
         Moneda
@@ -322,40 +341,52 @@ function GoalForm({
         />
       </label>
 
-      <label className="block text-xs text-ink-muted">
-        Monto objetivo
+      <div>
+        <label className="block text-xs text-ink-muted">
+          Monto objetivo
         <input
+          {...f.attrs('target')}
           type="number"
           min="0"
           step="0.01"
           value={targetAmount}
           onChange={(event) => setTargetAmount(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('target')}
+      </div>
 
-      <label className="block text-xs text-ink-muted">
-        Monto actual
+      <div>
+        <label className="block text-xs text-ink-muted">
+          Monto actual
         <input
+          {...f.attrs('current')}
           type="number"
           min="0"
           step="0.01"
           value={currentAmount}
           onChange={(event) => setCurrentAmount(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('current')}
+      </div>
 
-      <label className="block text-xs text-ink-muted">
-        Fecha objetivo (opcional)
+      <div>
+        <label className="block text-xs text-ink-muted">
+          Fecha objetivo (opcional)
         <input
+          {...f.attrs('date')}
           type="date"
           value={targetDate}
           onChange={(event) => setTargetDate(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('date')}
+      </div>
 
       <label className="block text-xs text-ink-muted sm:col-span-3 xl:col-span-2">
         Para qué es (opcional)
@@ -363,7 +394,7 @@ function GoalForm({
           type="text"
           value={purposeNote}
           onChange={(event) => setPurposeNote(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
       </label>
 
@@ -375,7 +406,7 @@ function GoalForm({
         {saving ? 'Guardando' : 'Crear meta'}
       </button>
 
-      {status ? <p className="text-xs text-ink-muted sm:col-span-3 xl:col-span-2">{status}</p> : null}
+      {status ? <p role="status" className="text-xs text-ink-muted sm:col-span-3 xl:col-span-2">{status}</p> : null}
     </form>
   );
 }

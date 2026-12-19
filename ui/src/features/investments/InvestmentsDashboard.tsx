@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
+import { cloneElement, useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconBriefcase, IconDownload, IconInfoCircle } from '@tabler/icons-react';
 import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
@@ -8,6 +8,7 @@ import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { InfoLabel } from '../../components/ui/Tooltip.tsx';
 import { apiErrorDetail } from '../../lib/apiError.ts';
+import { parseApiError, useFieldErrors, type FieldErrors } from '../../lib/fieldErrors.tsx';
 import { queryKeys } from '../../lib/queryKeys.ts';
 import { formatCents, formatDateOnly, formatShortDate, parseDateValue, BASE_CURRENCY } from '../finance/lib/format.ts';
 import { ConstanciasPanel } from './ConstanciasPanel.tsx';
@@ -17,7 +18,6 @@ import {
   INVESTMENTS_URL,
   KIND_LABELS,
   decimalToCents,
-  errorDetail,
   fetchInvestments,
   formatQuantity,
   putAccount,
@@ -31,7 +31,7 @@ import {
 } from './api.ts';
 
 const FIELD_CLASS =
-  'mt-1.5 h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink outline-none transition focus:border-cobalt/50';
+  'mt-1.5 h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink outline-none transition focus:border-cobalt/50 aria-invalid:border-status-critical';
 const LABEL_CLASS = 'block text-xs font-medium text-ink-muted';
 const BUTTON_CLASS =
   'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-cobalt/30 bg-cobalt/10 px-4 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50';
@@ -248,34 +248,57 @@ function AccountForm({ nameRef }: { nameRef: RefObject<HTMLInputElement | null> 
   const [name, setName] = useState('');
   const [broker, setBroker] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const f = useFieldErrors();
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim()) {
+      setError(null);
+      f.fail({ name: 'Ponle un nombre a la cuenta, por ejemplo «GBM SIC».' });
+      return;
+    }
+    f.reset();
+    setError(null);
     try {
       await accountMutation.mutateAsync({ name: name.trim(), broker: broker.trim() || undefined });
       setName('');
       setBroker('');
     } catch (caught) {
-      setError(errorDetail(caught, 'No se pudo guardar la cuenta.'));
+      const parsed = parseApiError(caught, 'No se pudo guardar la cuenta.', { name: 'name', broker: 'broker' });
+      setError(parsed.message || null);
+      f.fail(parsed.fields);
     }
   };
 
   return (
-    <form onSubmit={submit} className="mt-4 grid gap-3 border-t border-hairline/50 pt-4 sm:grid-cols-[1fr_1fr_auto]">
+    <form onSubmit={submit} noValidate className="mt-4 grid gap-3 border-t border-hairline/50 pt-4 sm:grid-cols-[1fr_1fr_auto]">
       <div>
         <label htmlFor={`${idPrefix}-name`} className={LABEL_CLASS}>Nueva cuenta</label>
-        <input ref={nameRef} id={`${idPrefix}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="GBM SIC" className={FIELD_CLASS} />
+        <input ref={nameRef} id={`${idPrefix}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="GBM SIC" {...f.attrs('name')} className={FIELD_CLASS} />
+        {f.message('name')}
       </div>
       <div>
         <label htmlFor={`${idPrefix}-broker`} className={LABEL_CLASS}>Intermediario</label>
-        <input id={`${idPrefix}-broker`} value={broker} onChange={(e) => setBroker(e.target.value)} placeholder="GBM" className={FIELD_CLASS} />
+        <input id={`${idPrefix}-broker`} value={broker} onChange={(e) => setBroker(e.target.value)} placeholder="GBM" {...f.attrs('broker')} className={FIELD_CLASS} />
+        {f.message('broker')}
       </div>
       <button type="submit" className={`${BUTTON_CLASS} self-end`}>Crear cuenta</button>
-      {error ? <p className="text-sm text-status-critical sm:col-span-3">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-status-critical sm:col-span-3">{error}</p> : null}
     </form>
   );
 }
+
+const OPERATION_API_FIELDS = {
+  account_id: 'account',
+  symbol: 'symbol',
+  trade_date: 'date',
+  quantity: 'quantity',
+  amount_cents: 'amount',
+  fee_cents: 'fee',
+  tax_withheld_cents: 'withheld',
+  fx_rate_to_mxn: 'fx',
+  fx_rate_date: 'fx-date',
+};
 
 function OperationForm({
   accounts,
@@ -306,6 +329,7 @@ function OperationForm({
   const [fxDate, setFxDate] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const f = useFieldErrors();
   const isForeign = currency !== BASE_CURRENCY;
   const needsQuantity = QUANTITY_KINDS.includes(kind);
 
@@ -314,18 +338,25 @@ function OperationForm({
     const amountCents = kind === 'split' ? 0 : decimalToCents(amount || '0');
     const feeCents = decimalToCents(fee || '0');
     const withheldCents = decimalToCents(withheld || '0');
-    if (!symbol.trim() || amountCents === null || feeCents === null || withheldCents === null) {
-      setError('Revisa la emisora y los montos (números con hasta dos decimales).');
-      return;
-    }
+    const invalid: FieldErrors = {};
+    if (!symbol.trim()) invalid.symbol = 'Escribe la emisora o el símbolo, por ejemplo FUNO11.';
+    if (!tradeDate) invalid.date = 'Elige la fecha de la operación.';
+    if (amountCents === null) invalid.amount = 'Escribe el monto con hasta dos decimales.';
+    if (feeCents === null) invalid.fee = 'Escribe la comisión con hasta dos decimales.';
+    if (withheldCents === null) invalid.withheld = 'Escribe la retención con hasta dos decimales.';
     if (needsQuantity && !/^\d+(\.\d+)?$/.test(quantity.trim())) {
-      setError(kind === 'split' ? 'Indica el factor del split (2 = dos por uno).' : 'Indica la cantidad de títulos.');
+      invalid.quantity = kind === 'split' ? 'Indica el factor del split (2 = dos por uno).' : 'Indica la cantidad de títulos.';
+    }
+    if (isForeign && !/^\d+(\.\d+)?$/.test(fxRate.trim())) {
+      invalid.fx = `Escribe el tipo de cambio ${currency}→${BASE_CURRENCY}.`;
+    }
+    if (isForeign && !fxDate) invalid['fx-date'] = 'Elige la fecha del tipo de cambio.';
+    if (Object.keys(invalid).length > 0 || amountCents === null || feeCents === null || withheldCents === null) {
+      setError(null);
+      f.fail(invalid);
       return;
     }
-    if (isForeign && (!/^\d+(\.\d+)?$/.test(fxRate.trim()) || !fxDate)) {
-      setError(`Una operación en ${currency} necesita el tipo de cambio a ${BASE_CURRENCY} y su fecha.`);
-      return;
-    }
+    f.reset();
     setSaving(true);
     setError(null);
     try {
@@ -351,25 +382,28 @@ function OperationForm({
       setFee('');
       setWithheld('');
     } catch (caught) {
-      setError(errorDetail(caught, 'No se pudo guardar la operación.'));
+      const parsed = parseApiError(caught, 'No se pudo guardar la operación.', OPERATION_API_FIELDS);
+      setError(parsed.message || null);
+      f.fail(parsed.fields);
     } finally {
       setSaving(false);
     }
   };
 
-  const field = (key: string, label: string, input: ReactNode, hint?: string, labelHint?: string) => (
+  const field = (key: string, label: string, input: ReactElement<object>, hint?: string, labelHint?: string) => (
     <div>
       <div className="flex items-center gap-1">
         <label htmlFor={`${idPrefix}-${key}`} className={LABEL_CLASS}>{label}</label>
         {labelHint ? <InfoLabel label="" hint={labelHint} /> : null}
       </div>
-      {input}
+      {cloneElement(input, f.attrs(key))}
+      {f.message(key)}
       {hint ? <p className="mt-1 text-xs text-ink-muted">{hint}</p> : null}
     </div>
   );
 
   return (
-    <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+    <form onSubmit={submit} noValidate className="grid gap-3 sm:grid-cols-2">
       {field('account', 'Cuenta', (
         <select id={`${idPrefix}-account`} value={accountId} onChange={(e) => setAccountId(e.target.value)} className={FIELD_CLASS}>
           {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
@@ -435,7 +469,7 @@ function OperationForm({
           ), 'Por ejemplo, el FIX publicado en el DOF el día anterior.')}
         </>
       ) : null}
-      {error ? <p className="text-sm text-status-critical sm:col-span-2">{error}</p> : null}
+      {error ? <p role="alert" className="text-sm text-status-critical sm:col-span-2">{error}</p> : null}
       <button type="submit" disabled={saving} className={`${BUTTON_CLASS} sm:col-span-2`}>
         {saving ? 'Guardando' : 'Guardar operación'}
       </button>
