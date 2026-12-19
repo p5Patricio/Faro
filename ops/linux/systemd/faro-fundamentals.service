@@ -1,10 +1,12 @@
 [Unit]
 Description=Faro weekly fundamental ingestion
-After=network-online.target postgresql.service
+# PostgreSQL is a system unit a user unit cannot order after; db.wait polls it instead.
+After=network-online.target
 
 [Service]
 Type=oneshot
 WorkingDirectory=@REPO@
+ExecStartPre=@REPO@/.venv/bin/python -m db.wait --timeout 180
 ExecStart=@REPO@/.venv/bin/python -m collector.run_fundamental_ingestion --out artifacts/fund_coverage_weekly.json
 StandardOutput=append:@REPO@/logs/faro-fundamentals.log
 StandardError=append:@REPO@/logs/faro-fundamentals.log

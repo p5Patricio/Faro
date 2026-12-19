@@ -66,9 +66,10 @@ Phase 0 — operations (urgent, small)
   tolerant readers; macro and market cap emit lists; the notifier and `retrain_batched` read only through
   it; "DB unavailable" is `status: failed`, `failed: 1`, exit 1 (still non-fatal for the cycle). Tests: one
   per rule plus the real report shapes. Every other producer already wrote lists with `failed`.
-- B0.2 Database readiness (F2). Units: `Requires=`/`After=postgresql@18-main.service` and
-  `ExecStartPre=/usr/bin/pg_isready -p 5433 -t 90`; `db/wait.py` `wait_for_db(timeout)` with backoff,
-  called by the scheduler and every job entry point. Risk: item 5 (environment).
+- B0.2 Database readiness (F2). Faro's units are systemd *user* units, which cannot order themselves
+  after the *system* unit `postgresql@18-main.service`, so `After=postgresql.service` never waited. Every
+  database unit runs `ExecStartPre=.venv/bin/python -m db.wait --timeout 180` (`db/wait.py`: same DSN as
+  the jobs, exponential backoff, exit 1 after the timeout). Risk: item 5 (environment).
 
 Phase 1 — Python 3.14 and WSL only
 
@@ -165,7 +166,7 @@ Outside the repository
 |---|---|---|---|---|
 | T0 | S1–S7 | inline | done: this plan + feature list | — |
 | B0.1 | S4 | inline | done (RED 7 failing → GREEN; suite 1,028 passed) | see Log L4 |
-| B0.2 | S3, S4 | inline | pending | — |
+| B0.2 | S3, S4 | inline | done (unit test RED → GREEN; suite 1,038 passed) | see Log L5 |
 | B1.1 | S2 | 🧑 + inline | pending (user installs Python 3.14) | — |
 | B1.2 | S2, S4 | inline | pending | — |
 | B1.3 | S3 | delegated (Neon, bulk deletions/docs) | pending | — |
@@ -210,4 +211,9 @@ Outside the repository
   integer `errors` in macro/market cap) and renders `market_cap_job.json: failed=0 errors=2` instead of
   crashing; every other real report already carried `failed`, so the dropped `failed = len(errors)`
   fallback changes nothing for them. Risk: none.
-- Next: B0.2 (database readiness).
+- L5 (2026-12-18): B0.2 done inline on `claude/remediation-b0-2`. `tests/test_db_wait.py` 10 passed
+  (the unit-file test was RED for the 7 units before the edit; `wait_for_db` was written before its two
+  tests, so those were not observed RED). `python -m db.wait --timeout 5` against the live DB: ready after
+  1 attempt, exit 0. The installed units are refreshed only after merge (`ops/linux/install_systemd.sh`),
+  because the live services run from this working tree. Risk: item 5.
+- Next: B1.2 (pyproject.toml) and B1.4 (CI); B1.1 waits for the user to install Python 3.14.
