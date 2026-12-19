@@ -30,6 +30,8 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+from ops.job_report import issue_label, issues
+
 
 def _write_json_atomic(path: Path, obj: object) -> None:
     """Write via a temp file + os.replace so a kill mid-write never leaves a
@@ -74,8 +76,8 @@ def _classify(report: dict, ticker: str) -> tuple[str, str]:
         extra = f" cand={cand} inc={inc}" if (cand is not None or inc is not None) else ""
         bucket = "not_better" if reason == "candidate_not_better_than_incumbent" else reason
         return bucket, f"{reason}{extra} {s.get('detail', '')}".strip()
-    for e in report.get("errors") or []:
-        return "error", str(e.get("error"))[:200]
+    for e in issues(report, "errors"):
+        return "error", str(issue_label(e)["reason"])[:200]
     for sa in report.get("skipped_assets") or []:
         if str(sa.get("ticker", "")).upper() == want:
             return "no_dataset", str(sa.get("reason", "no materialized dataset"))
