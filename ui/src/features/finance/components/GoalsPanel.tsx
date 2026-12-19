@@ -5,7 +5,7 @@ import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonLines } from '../../../components/ui/Skeleton.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { BASE_CURRENCY, formatCents } from '../lib/format.ts';
-import { putGoal } from '../hooks/useFinanceApi.ts';
+import { usePutGoalMutation } from '../hooks/useFinanceApi.ts';
 import type { EmergencyFundSummary, FinanceGoal } from '../types.ts';
 
 interface GoalsPanelProps {
@@ -169,6 +169,7 @@ function EmergencyFundRow({ emergencyFund }: { emergencyFund: EmergencyFundSumma
 }
 
 function GoalCard({ goal, onChanged }: { goal: FinanceGoal; onChanged: () => void }) {
+  const putGoalMutation = usePutGoalMutation();
   const [current, setCurrent] = useState(String(goal.current_amount_cents / 100));
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -178,7 +179,7 @@ function GoalCard({ goal, onChanged }: { goal: FinanceGoal; onChanged: () => voi
     setSaving(true);
     setSaveError(null);
     try {
-      await putGoal({
+      await putGoalMutation.mutateAsync({
         id: goal.id,
         name: goal.name,
         target_amount_cents: goal.target_amount_cents,
@@ -237,6 +238,7 @@ function GoalCard({ goal, onChanged }: { goal: FinanceGoal; onChanged: () => voi
 }
 
 function GoalForm({ onSaved }: { onSaved: () => void }) {
+  const putGoalMutation = usePutGoalMutation();
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
   const [currentAmount, setCurrentAmount] = useState('0');
@@ -251,7 +253,7 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
     setSaving(true);
     setStatus(null);
     try {
-      await putGoal({
+      await putGoalMutation.mutateAsync({
         name: name.trim(),
         target_amount_cents: Math.round(Number(targetAmount) * 100),
         current_amount_cents: Math.round(Number(currentAmount || '0') * 100),

@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { MarketsOverview } from './MarketsOverview.tsx';
 import type { MarketsOverviewResponse } from './types.ts';
 
@@ -50,7 +51,7 @@ describe('MarketsOverview', () => {
   });
 
   it('renders signed changes and the stale badge with no demo banner', async () => {
-    render(<MarketsOverview />);
+    renderWithQuery(<MarketsOverview />);
 
     expect(await screen.findByText('+1.23%')).toBeInTheDocument();
     expect(screen.queryByText(/demostración|demo/i)).not.toBeInTheDocument();
@@ -77,7 +78,7 @@ describe('MarketsOverview', () => {
     ];
     vi.mocked(axios.get).mockResolvedValue({ data: { ...OVERVIEW, groups } });
 
-    render(<MarketsOverview />);
+    renderWithQuery(<MarketsOverview />);
 
     const flagsIn = (group: string) =>
       Array.from(screen.getByRole('region', { name: group }).querySelectorAll('[data-flag]')).map((flag) =>

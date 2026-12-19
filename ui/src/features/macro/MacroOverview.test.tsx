@@ -1,6 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { MacroOverview } from './MacroOverview.tsx';
 import type { MacroOverviewResponse } from './types.ts';
 
@@ -59,7 +60,7 @@ describe('MacroOverview', () => {
   });
 
   it('renders an ok series, a not-configured Mexican series and the real-rate callout', async () => {
-    render(<MacroOverview />);
+    renderWithQuery(<MacroOverview />);
 
     // ok series: percentage value, signed change in percentage points, local date, source, sparkline.
     const okCard = (await screen.findByText('Inflación anual México (INPC)')).closest('li')!;

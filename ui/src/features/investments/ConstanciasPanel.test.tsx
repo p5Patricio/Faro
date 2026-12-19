@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { ConstanciasPanel } from './ConstanciasPanel.tsx';
 
 vi.mock('axios', () => ({
@@ -40,7 +41,7 @@ describe('ConstanciasPanel', () => {
   it('shows documents, reconciliation statuses, real interest, warnings and the disclaimer', async () => {
     vi.mocked(axios.get).mockResolvedValue({ data: YEAR_DATA });
 
-    render(<ConstanciasPanel year={2025} />);
+    renderWithQuery(<ConstanciasPanel year={2025} />);
 
     expect(await screen.findByText('Coincide')).toBeInTheDocument();
     expect(screen.getByText('Falta en tu libro')).toBeInTheDocument();
@@ -51,7 +52,10 @@ describe('ConstanciasPanel', () => {
     expect(screen.getByText('$620.75')).toBeInTheDocument();
     expect(screen.getByText(/RFC genérico/)).toBeInTheDocument();
     expect(screen.getByText(YEAR_DATA.disclaimer)).toBeInTheDocument();
-    expect(vi.mocked(axios.get)).toHaveBeenCalledWith(expect.stringContaining('/investments/retentions'), { params: { year: 2025 } });
+    expect(vi.mocked(axios.get)).toHaveBeenCalledWith(
+      expect.stringContaining('/investments/retentions'),
+      expect.objectContaining({ params: { year: 2025 }, signal: expect.any(AbortSignal) }),
+    );
   });
 
   it('imports each selected file and reports created, existing and rejected ones', async () => {
@@ -61,7 +65,7 @@ describe('ConstanciasPanel', () => {
       .mockResolvedValueOnce({ data: { created: false } })
       .mockRejectedValueOnce({ isAxiosError: true, response: { data: { detail: 'El archivo no es XML válido.' } } });
     const user = userEvent.setup();
-    render(<ConstanciasPanel year={2025} />);
+    renderWithQuery(<ConstanciasPanel year={2025} />);
     await screen.findByText('Coincide');
 
     await user.upload(screen.getByLabelText(/Constancias de retenciones/), [
@@ -84,7 +88,7 @@ describe('ConstanciasPanel', () => {
       response: { status: 503, data: { detail: 'falta aplicar la migración 0018.' } },
     });
 
-    render(<ConstanciasPanel year={2025} />);
+    renderWithQuery(<ConstanciasPanel year={2025} />);
 
     expect(await screen.findByText('falta aplicar la migración 0018.')).toBeInTheDocument();
   });

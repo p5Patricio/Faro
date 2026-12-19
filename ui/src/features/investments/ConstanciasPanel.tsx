@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconFileText, IconInfoCircle } from '@tabler/icons-react';
 import { Badge } from '../../components/ui/Badge.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { XmlImportForm } from '../../components/ui/XmlImportForm.tsx';
+import { apiErrorDetail } from '../../lib/apiError.ts';
+import { queryKeys } from '../../lib/queryKeys.ts';
 import { formatCents, formatSignedCents } from '../finance/lib/format.ts';
 import {
-  errorDetail,
   fetchRetentions,
   putRetention,
   type ReconciliationConcept,
@@ -54,35 +55,24 @@ function findRow(rows: ReconciliationRow[], concept: ReconciliationConcept): Rec
  * reconciled against the investment ledger for `year`. Informational only.
  */
 export function ConstanciasPanel({ year }: { year: number }) {
-  const [data, setData] = useState<RetentionsYear | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const latestRequest = useRef(0);
+  const queryClient = useQueryClient();
+  const retentionsQuery = useQuery<RetentionsYear>({
+    queryKey: queryKeys.investments.retentions(year),
+    queryFn: ({ signal }) => fetchRetentions(year, signal),
+  });
 
-  const load = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    setError(null);
-    try {
-      const loaded = await fetchRetentions(year);
-      if (requestId === latestRequest.current) setData(loaded);
-    } catch (caught) {
-      if (requestId === latestRequest.current) {
-        setData(null);
-        setError(errorDetail(caught, 'No se pudieron cargar las constancias.'));
-      }
-    }
-  }, [year]);
-
-  useEffect(() => {
-    const requests = latestRequest;
-    queueMicrotask(() => void load());
-    return () => {
-      requests.current += 1;
-    };
-  }, [load]);
+  const data = retentionsQuery.data ?? null;
+  const error = retentionsQuery.error
+    ? apiErrorDetail(retentionsQuery.error, 'No se pudieron cargar las constancias.')
+    : null;
 
   return (
     <Panel title={`Constancias fiscales ${year}`} icon={<IconFileText aria-hidden="true" size={16} stroke={1.75} />}>
-      <XmlImportForm label="Constancias de retenciones (XML de tu intermediario)" upload={putRetention} onDone={() => void load()} />
+      <XmlImportForm
+        label="Constancias de retenciones (XML de tu intermediario)"
+        upload={putRetention}
+        onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.investments.retentions(year) })}
+      />
       <p className="mt-2 text-xs text-ink-muted">Se muestra el año seleccionado en «Papeles de trabajo para tu contador».</p>
       <div className="mt-4 border-t border-hairline/50 pt-4">
         {error ? (

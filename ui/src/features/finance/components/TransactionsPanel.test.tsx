@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
 import { TransactionsPanel } from './TransactionsPanel.tsx';
 import type { FinanceTransaction } from '../types.ts';
 
@@ -35,7 +36,7 @@ describe('TransactionsPanel delete', () => {
     vi.mocked(axios.put).mockRejectedValue(new Error('boom'));
     const user = userEvent.setup();
     const onChanged = vi.fn();
-    render(
+    renderWithQuery(
       <TransactionsPanel transactions={[TRANSACTION]} categories={[]} accounts={[]} onChanged={onChanged} />,
     );
 

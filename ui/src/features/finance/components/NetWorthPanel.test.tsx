@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
 import { formatCents } from '../lib/format.ts';
 import { NetWorthPanel } from './NetWorthPanel.tsx';
 import type { NetWorthSnapshot } from '../types.ts';
@@ -55,7 +56,7 @@ const MIXED_SNAPSHOT: NetWorthSnapshot = {
 };
 
 function renderPanel(snapshots: NetWorthSnapshot[] = []) {
-  return render(<NetWorthPanel snapshots={snapshots} onSaved={() => {}} />);
+  return renderWithQuery(<NetWorthPanel snapshots={snapshots} onSaved={() => {}} />);
 }
 
 // Testing Library collapses whitespace in the DOM text but not in the string

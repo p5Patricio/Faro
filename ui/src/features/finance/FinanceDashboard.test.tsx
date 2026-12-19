@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { FinanceDashboard } from './FinanceDashboard.tsx';
 import { formatCents } from './lib/format.ts';
 import type { FinanceSummary } from './types.ts';
@@ -197,7 +198,7 @@ describe('FinanceDashboard', () => {
   });
 
   it('renders the live empty state, not a $0.00 month, for a brand-new user', async () => {
-    render(<FinanceDashboard />);
+    renderWithQuery(<FinanceDashboard />);
 
     expect(await screen.findByRole('tablist', { name: 'Secciones de finanzas' })).toBeInTheDocument();
     expect(await screen.findByText(/Todavía no hay transacciones este mes/)).toBeInTheDocument();
@@ -208,7 +209,7 @@ describe('FinanceDashboard', () => {
 
   it('shows honest empty states on the category and surplus tabs for a brand-new user', async () => {
     const user = userEvent.setup();
-    render(<FinanceDashboard />);
+    renderWithQuery(<FinanceDashboard />);
     await screen.findByText(/Todavía no hay transacciones este mes/);
 
     await user.click(screen.getByRole('tab', { name: 'Categorías' }));
@@ -225,7 +226,7 @@ describe('FinanceDashboard', () => {
   it('shows the month with spending, saved and not-spent, and the uncategorized row in the breakdown', async () => {
     summary = ACTIVE_MONTH_SUMMARY;
     const user = userEvent.setup();
-    render(<FinanceDashboard />);
+    renderWithQuery(<FinanceDashboard />);
 
     expect(await screen.findByText(formatCents(350_000))).toBeInTheDocument(); // Gastos: without the savings bucket
     expect(screen.getByText(formatCents(150_000))).toBeInTheDocument(); // Ahorrado
@@ -243,7 +244,7 @@ describe('FinanceDashboard', () => {
   it('keeps the committed and overdue bills visible on the surplus tab when there is no income history', async () => {
     summary = ACTIVE_MONTH_SUMMARY;
     const user = userEvent.setup();
-    render(<FinanceDashboard />);
+    renderWithQuery(<FinanceDashboard />);
     await screen.findByText(formatCents(350_000));
 
     await user.click(screen.getByRole('tab', { name: 'Excedente' }));

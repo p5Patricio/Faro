@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
 import { GoalsPanel } from './GoalsPanel.tsx';
 import type { EmergencyFundSummary, FinanceGoal } from '../types.ts';
 
@@ -19,7 +20,7 @@ function makeFund(overrides: Partial<EmergencyFundSummary> = {}): EmergencyFundS
 }
 
 function renderPanel(emergencyFund: EmergencyFundSummary | null) {
-  return render(<GoalsPanel goals={[]} emergencyFund={emergencyFund} onChanged={() => undefined} />);
+  return renderWithQuery(<GoalsPanel goals={[]} emergencyFund={emergencyFund} onChanged={() => undefined} />);
 }
 
 describe('GoalsPanel emergency fund row', () => {
@@ -76,7 +77,7 @@ describe('GoalsPanel goal update', () => {
       purpose_note: null,
       is_achieved: false,
     } as FinanceGoal;
-    render(<GoalsPanel goals={[goal]} emergencyFund={null} onChanged={onChanged} />);
+    renderWithQuery(<GoalsPanel goals={[goal]} emergencyFund={null} onChanged={onChanged} />);
 
     await user.click(screen.getByRole('button', { name: 'Actualizar monto' }));
 

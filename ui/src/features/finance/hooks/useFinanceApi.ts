@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import { API_BASE_URL } from '../../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../../lib/apiError.ts';
+import { queryKeys } from '../../../lib/queryKeys.ts';
 import type {
   BudgetPayload,
   FinanceAccount,
@@ -23,6 +25,13 @@ import type {
 
 const FINANCE_BASE_URL = `${API_BASE_URL}/finance`;
 
+const EMPTY_CATEGORIES: FinanceCategory[] = [];
+const EMPTY_ACCOUNTS: FinanceAccount[] = [];
+const EMPTY_TRANSACTIONS: FinanceTransaction[] = [];
+const EMPTY_NET_WORTH: NetWorthSnapshot[] = [];
+const EMPTY_RECURRING_BILLS: RecurringBill[] = [];
+const EMPTY_GOALS: FinanceGoal[] = [];
+
 interface ResourceState<T> {
   data: T;
   loading: boolean;
@@ -30,307 +39,127 @@ interface ResourceState<T> {
   refetch: () => Promise<void>;
 }
 
-interface RequestGuard {
-  /** Starts a request; the returned check is true only while no newer request has begun. */
-  begin: () => () => boolean;
-  /** Marks every in-flight request stale (inputs changed or the component unmounted). */
-  invalidate: () => void;
-}
+function useFinanceQueryState<T>(
+  query: ReturnType<typeof useQuery<T>>,
+  fallbackData: T,
+  errorMessage: string,
+): ResourceState<T> {
+  const queryRefetch = query.refetch;
+  const refetch = useCallback(async () => {
+    await queryRefetch();
+  }, [queryRefetch]);
 
-/**
- * Sequence guard: responses can arrive out of order (flipping months quickly),
- * and only the latest request may write state, so a slow reply for month A never
- * lands under month B.
- */
-function useRequestGuard(): RequestGuard {
-  const latest = useRef(0);
-  return useMemo(
-    () => ({
-      begin: () => {
-        latest.current += 1;
-        const id = latest.current;
-        return () => id === latest.current;
-      },
-      invalidate: () => {
-        latest.current += 1;
-      },
-    }),
-    [],
-  );
+  return {
+    data: query.data ?? fallbackData,
+    loading: query.isLoading || (query.isFetching && query.data === undefined),
+    error: query.error ? apiErrorDetail(query.error, errorMessage) : null,
+    refetch,
+  };
 }
-
-/**
- * One small useState+useEffect+axios wrapper per GET resource — mirrors
- * `App.tsx`'s own imperative fetch style (no react-query in this repo).
- */
 
 export function useFinanceSummary(month: string): ResourceState<FinanceSummary | null> {
-  const [data, setData] = useState<FinanceSummary | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const guard = useRequestGuard();
-  const loadedMonth = useRef<string | null>(null);
+  const query = useQuery<FinanceSummary>({
+    queryKey: queryKeys.finance.summary(month),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<FinanceSummary>(`${FINANCE_BASE_URL}/summary`, {
+        params: { month },
+        signal,
+      });
+      return response.data;
+    },
+  });
 
-  const refetch = useCallback(async () => {
-    const isCurrent = guard.begin();
-    // Another month's figures must not sit under this month's heading while it loads.
-    if (loadedMonth.current !== month) setData(null);
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get<FinanceSummary>(`${FINANCE_BASE_URL}/summary`, { params: { month } });
-      if (!isCurrent()) return;
-      loadedMonth.current = month;
-      setData(response.data);
-    } catch (caught) {
-      if (!isCurrent()) return;
-      setError(apiErrorDetail(caught, 'No se pudo cargar el resumen del mes.'));
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [guard, month]);
-
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      guard.invalidate();
-    };
-  }, [guard, refetch]);
-
-  return { data, loading, error, refetch };
+  return useFinanceQueryState(query, null, 'No se pudo cargar el resumen del mes.');
 }
 
 export function useFinanceCategories(): ResourceState<FinanceCategory[]> {
-  const [data, setData] = useState<FinanceCategory[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const guard = useRequestGuard();
+  const query = useQuery<FinanceCategory[]>({
+    queryKey: queryKeys.finance.categories(),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<FinanceCategory[]>(`${FINANCE_BASE_URL}/categories`, { signal });
+      return response.data;
+    },
+  });
 
-  const refetch = useCallback(async () => {
-    const isCurrent = guard.begin();
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get<FinanceCategory[]>(`${FINANCE_BASE_URL}/categories`);
-      if (!isCurrent()) return;
-      setData(response.data);
-    } catch (caught) {
-      if (!isCurrent()) return;
-      setError(apiErrorDetail(caught, 'No se pudieron cargar las categorías.'));
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [guard]);
-
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      guard.invalidate();
-    };
-  }, [guard, refetch]);
-
-  return { data, loading, error, refetch };
+  return useFinanceQueryState(query, EMPTY_CATEGORIES, 'No se pudieron cargar las categorías.');
 }
 
 export function useFinanceAccounts(): ResourceState<FinanceAccount[]> {
-  const [data, setData] = useState<FinanceAccount[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const guard = useRequestGuard();
+  const query = useQuery<FinanceAccount[]>({
+    queryKey: queryKeys.finance.accounts(),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<FinanceAccount[]>(`${FINANCE_BASE_URL}/accounts`, { signal });
+      return response.data;
+    },
+  });
 
-  const refetch = useCallback(async () => {
-    const isCurrent = guard.begin();
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get<FinanceAccount[]>(`${FINANCE_BASE_URL}/accounts`);
-      if (!isCurrent()) return;
-      setData(response.data);
-    } catch (caught) {
-      if (!isCurrent()) return;
-      setError(apiErrorDetail(caught, 'No se pudieron cargar las cuentas.'));
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [guard]);
-
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      guard.invalidate();
-    };
-  }, [guard, refetch]);
-
-  return { data, loading, error, refetch };
+  return useFinanceQueryState(query, EMPTY_ACCOUNTS, 'No se pudieron cargar las cuentas.');
 }
 
 export function useFinanceTransactions(filters: TransactionFilters = {}): ResourceState<FinanceTransaction[]> {
   const { month, category_id: categoryId, account_id: accountId, limit } = filters;
-  const [data, setData] = useState<FinanceTransaction[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const guard = useRequestGuard();
-  const loadedFilters = useRef<string | null>(null);
+  const normalizedFilters = useMemo<TransactionFilters>(
+    () => ({ month, category_id: categoryId, account_id: accountId, limit }),
+    [month, categoryId, accountId, limit],
+  );
 
-  const refetch = useCallback(async () => {
-    const isCurrent = guard.begin();
-    const filtersKey = JSON.stringify([month, categoryId, accountId, limit]);
-    // Rows of other filters (another month) must not be shown while these load.
-    if (loadedFilters.current !== filtersKey) setData([]);
-    setLoading(true);
-    setError(null);
-    try {
+  const query = useQuery<FinanceTransaction[]>({
+    queryKey: queryKeys.finance.transactions(normalizedFilters),
+    queryFn: async ({ signal }) => {
       const response = await axios.get<FinanceTransaction[]>(`${FINANCE_BASE_URL}/transactions`, {
-        params: { month, category_id: categoryId, account_id: accountId, limit },
+        params: normalizedFilters,
+        signal,
       });
-      if (!isCurrent()) return;
-      loadedFilters.current = filtersKey;
-      setData(response.data);
-    } catch (caught) {
-      if (!isCurrent()) return;
-      setError(apiErrorDetail(caught, 'No se pudieron cargar las transacciones.'));
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [guard, month, categoryId, accountId, limit]);
+      return response.data;
+    },
+  });
 
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      guard.invalidate();
-    };
-  }, [guard, refetch]);
-
-  return { data, loading, error, refetch };
+  return useFinanceQueryState(query, EMPTY_TRANSACTIONS, 'No se pudieron cargar las transacciones.');
 }
 
 export function useFinanceNetWorth(limit = 24): ResourceState<NetWorthSnapshot[]> {
-  const [data, setData] = useState<NetWorthSnapshot[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const guard = useRequestGuard();
+  const query = useQuery<NetWorthSnapshot[]>({
+    queryKey: queryKeys.finance.netWorth(limit),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<NetWorthSnapshot[]>(`${FINANCE_BASE_URL}/net-worth`, {
+        params: { limit },
+        signal,
+      });
+      return response.data;
+    },
+  });
 
-  const refetch = useCallback(async () => {
-    const isCurrent = guard.begin();
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get<NetWorthSnapshot[]>(`${FINANCE_BASE_URL}/net-worth`, { params: { limit } });
-      if (!isCurrent()) return;
-      setData(response.data);
-    } catch (caught) {
-      if (!isCurrent()) return;
-      setError(apiErrorDetail(caught, 'No se pudieron cargar los patrimonios.'));
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [guard, limit]);
-
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      guard.invalidate();
-    };
-  }, [guard, refetch]);
-
-  return { data, loading, error, refetch };
+  return useFinanceQueryState(query, EMPTY_NET_WORTH, 'No se pudieron cargar los patrimonios.');
 }
 
 export function useFinanceRecurringBills(includeInactive = false): ResourceState<RecurringBill[]> {
-  const [data, setData] = useState<RecurringBill[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const guard = useRequestGuard();
-
-  const refetch = useCallback(async () => {
-    const isCurrent = guard.begin();
-    setLoading(true);
-    setError(null);
-    try {
+  const query = useQuery<RecurringBill[]>({
+    queryKey: queryKeys.finance.recurringBills(includeInactive),
+    queryFn: async ({ signal }) => {
       const response = await axios.get<RecurringBill[]>(`${FINANCE_BASE_URL}/recurring-bills`, {
         params: { include_inactive: includeInactive },
+        signal,
       });
-      if (!isCurrent()) return;
-      setData(response.data);
-    } catch (caught) {
-      if (!isCurrent()) return;
-      setError(apiErrorDetail(caught, 'No se pudieron cargar los pagos recurrentes.'));
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [guard, includeInactive]);
+      return response.data;
+    },
+  });
 
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      guard.invalidate();
-    };
-  }, [guard, refetch]);
-
-  return { data, loading, error, refetch };
+  return useFinanceQueryState(query, EMPTY_RECURRING_BILLS, 'No se pudieron cargar los pagos recurrentes.');
 }
 
 export function useFinanceGoals(): ResourceState<FinanceGoal[]> {
-  const [data, setData] = useState<FinanceGoal[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const guard = useRequestGuard();
+  const query = useQuery<FinanceGoal[]>({
+    queryKey: queryKeys.finance.goals(),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<FinanceGoal[]>(`${FINANCE_BASE_URL}/goals`, { signal });
+      return response.data;
+    },
+  });
 
-  const refetch = useCallback(async () => {
-    const isCurrent = guard.begin();
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get<FinanceGoal[]>(`${FINANCE_BASE_URL}/goals`);
-      if (!isCurrent()) return;
-      setData(response.data);
-    } catch (caught) {
-      if (!isCurrent()) return;
-      setError(apiErrorDetail(caught, 'No se pudieron cargar las metas.'));
-    } finally {
-      if (isCurrent()) setLoading(false);
-    }
-  }, [guard]);
-
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      guard.invalidate();
-    };
-  }, [guard, refetch]);
-
-  return { data, loading, error, refetch };
+  return useFinanceQueryState(query, EMPTY_GOALS, 'No se pudieron cargar las metas.');
 }
 
-// -- Mutations: plain async functions, called directly from forms ----------
+// -- Plain PUT functions (preserved for direct callers) ---------------------
 
 export async function putTransaction(payload: TransactionPayload): Promise<FinanceTransaction> {
   const response = await axios.put<FinanceTransaction>(`${FINANCE_BASE_URL}/transactions`, payload);
@@ -362,4 +191,78 @@ export async function putRecurringBillPayment(
 export async function putGoal(payload: GoalPayload): Promise<FinanceGoal> {
   const response = await axios.put<FinanceGoal>(`${FINANCE_BASE_URL}/goals`, payload);
   return response.data;
+}
+
+// -- Mutation hooks with targeted cache invalidation ------------------------
+
+export function usePutTransactionMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: putTransaction,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.transactionsAll() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() }),
+      ]);
+    },
+  });
+}
+
+export function usePutBudgetMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: putBudget,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() });
+    },
+  });
+}
+
+export function usePutNetWorthSnapshotMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: putNetWorthSnapshot,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.netWorthAll() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() }),
+      ]);
+    },
+  });
+}
+
+export function usePutRecurringBillMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: putRecurringBill,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.recurringBillsAll() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() }),
+      ]);
+    },
+  });
+}
+
+export function usePutRecurringBillPaymentMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: putRecurringBillPayment,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.recurringBillsAll() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() }),
+      ]);
+    },
+  });
+}
+
+export function usePutGoalMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: putGoal,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.finance.goals() });
+    },
+  });
 }
