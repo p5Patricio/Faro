@@ -167,7 +167,7 @@ Outside the repository
 | T0 | S1–S7 | inline | done: this plan + feature list | — |
 | B0.1 | S4 | inline | done (RED 7 failing → GREEN; suite 1,028 passed) | see Log L4 |
 | B0.2 | S3, S4 | inline | done (unit test RED → GREEN; suite 1,038 passed) | see Log L5 |
-| B1.1 | S2 | 🧑 + inline | pending (user installs Python 3.14) | — |
+| B1.1 | S2 | inline (uv, user space) | done; live `.venv` swap after merge | claude/remediation-b1-1 |
 | B1.2 | S2, S4 | inline + Neon (mechanical lint) | done | 857c9e4 |
 | B1.3 | S3 | delegated (Neon, bulk deletions/docs) | done | claude/remediation-b1-3 |
 | B1.4 | S2, S3 | inline | done (CI result on the PR) | ee8e866 |
@@ -316,4 +316,13 @@ Outside the repository
   (`aria-prohibited-attr` on tooltip triggers) fixed with `role="img"`. Lint clean, Vitest 251 passed, build
   OK. `npm audit` lists 3 transitive advisories (cross-spawn, semver, zod) that the base branch already
   reported. Risk: item 5 (dev dependencies).
-- Next: B5.6 waits for the user's yes; B1.1 waits for Python 3.14 (sudo or uv). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L27 (2026-12-18): user: "Use uv in user space". B1.1 inline: uv 0.14.0 in `~/.local/bin`, CPython 3.14.11
+  via `uv python install`; a separate `.venv-3.14` (live `.venv` untouched) with the #11 bumps (fastapi
+  0.143, scikit-learn 1.9.1, numpy 2.5.4, pandas 3.0.6, torch 2.14.1, transformers 5.19.0 …). Ruff, mypy
+  and pytest 1,099 passed on both 3.12 and 3.14 after one fix: FastAPI 0.143 keeps included routers nested
+  in `app.routes`, so the route-table test reads the OpenAPI schema (49 routes, same set on both).
+  Differentials on the live DB (read-only): 31 API routes identical; all 413 `models/*.joblib` give
+  identical probabilities (max delta 1e-12, no class change). sklearn warns about 1.8-pickled models on
+  load (70,839 warnings, no output change) until the weekly retrain regenerates them. `.venv*/` is now
+  in the tracked `.gitignore` (it was only in `.git/info/exclude`). Risk: item 5 (runtime and dependencies).
+- Next: after merge, swap `.venv-3.14` → `.venv` and restart the units; B5.6 waits for the user's yes. B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

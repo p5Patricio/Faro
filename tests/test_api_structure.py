@@ -6,7 +6,6 @@ import subprocess
 import sys
 
 from fastapi import APIRouter
-from fastapi.routing import APIRoute
 
 from api.main import app
 from api.routers import dashboard, finance
@@ -65,11 +64,14 @@ EXPECTED_ROUTES: set[tuple[str, str]] = {
 
 
 def test_route_table_is_unchanged() -> None:
+    # Read the OpenAPI schema: FastAPI >= 0.143 keeps included routers nested in
+    # app.routes, so walking APIRoute instances no longer sees every route.
+    http_methods = {"get", "put", "post", "delete", "patch"}
     actual = {
-        (method, route.path)
-        for route in app.routes
-        if isinstance(route, APIRoute)
-        for method in (route.methods or set())
+        (method.upper(), path)
+        for path, operations in app.openapi()["paths"].items()
+        for method in operations
+        if method in http_methods
     }
     assert actual == EXPECTED_ROUTES
 
