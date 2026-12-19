@@ -178,6 +178,7 @@ const POSITIONS = {
 const FIXTURES: Record<string, unknown> = {
   '/system/jobs': JOBS,
   '/telegram/status': TELEGRAM,
+  '/ai/status': { configured: true, models: [], window_timezone: 'America/Los_Angeles' },
   '/finance/summary': { ...FINANCE_SUMMARY, history: [{ month: '2026-11', income_cents: 5_000_000, spending_cents: 2_200_000 }] },
   '/investments/positions': POSITIONS,
   '/dashboard/signals': {
