@@ -97,8 +97,9 @@ def test_api_returns_429_once_the_window_is_exhausted(monkeypatch: pytest.Monkey
     client = TestClient(app)
 
     try:
-        assert client.get("/api/assets").status_code == 200
-        assert client.get("/api/assets").status_code == 200
+        # No database and no synthetic fallback: 503, but each request still counts.
+        assert client.get("/api/assets").status_code == 503
+        assert client.get("/api/assets").status_code == 503
         blocked = client.get("/api/assets")
     finally:
         app.dependency_overrides.clear()

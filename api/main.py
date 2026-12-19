@@ -4,8 +4,7 @@ import logging
 import sys
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime, timedelta
-from math import cos, sin
+from datetime import UTC, datetime
 
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
@@ -15,6 +14,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from api.errors import database_unavailable
 from api.rate_limit import FixedWindowRateLimiter, client_key_for
 from app_config import AppConfig
 from brain.feedback import analyze_prediction_feedback
@@ -146,7 +146,7 @@ from api.routers.finance import router as finance_router  # noqa: E402
 app.include_router(finance_router, prefix="/api/finance")
 
 # Same deferred-import reasoning as finance_router above: api/routers/heatmap.py
-# imports get_repository/get_app_config from this module. Mounted at prefix
+# imports get_repository from this module. Mounted at prefix
 # "/api" (not "/api/heatmap") because that router's own route is already
 # "/heatmap" -- it's a single endpoint, not a sub-resource collection like
 # finance's -- so this combination yields exactly `GET /api/heatmap`.
@@ -225,7 +225,6 @@ def get_health(
     return {
         "status": status,
         "environment": config.environment,
-        "allow_demo_fallback": config.allow_demo_fallback,
         "checks": checks,
         "timestamp": datetime.now(tz=UTC).isoformat(),
     }
@@ -234,11 +233,9 @@ def get_health(
 @app.get("/api/assets")
 def get_assets(
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_fallback(config)
-        return demo_assets()
+        raise database_unavailable()
 
     try:
         # Market-context instruments (indices, FX, commodities, yields) are not
@@ -251,8 +248,7 @@ def get_assets(
         ]
     except RuntimeError as error:
         log_repo_error(error)
-        require_demo_fallback(config)
-        return demo_assets()
+        raise database_unavailable() from error
 
 
 @app.get("/api/universe")
@@ -278,24 +274,19 @@ def get_prices(
     ticker: str,
     limit: int = Query(default=100, ge=1, le=5000),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        return demo_prices(ticker, limit=limit)
+        raise database_unavailable()
 
     try:
         asset_id = repository.get_asset_id(ticker)
         prices = repository.get_prices(asset_id, limit=limit, ascending=False)
         return prices.to_dict(orient="records")
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    return demo_prices(ticker, limit=limit)
+        raise database_unavailable() from error
 
 
 @app.get("/api/analysis/{ticker}")
@@ -304,17 +295,9 @@ def analyze_ticker(
     model_name: str | None = Query(default=None),
     model_version: str | None = Query(default=None),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        prices = demo_prices(ticker, limit=100)
-        return {
-            "ticker": ticker.upper(),
-            "timestamp": datetime.now(tz=UTC).isoformat(),
-            "source": "demo_indicators",
-            "analysis": generate_signals(prices),
-        }
+        raise database_unavailable()
 
     try:
         asset = repository.get_asset(ticker)
@@ -353,19 +336,10 @@ def analyze_ticker(
             "analysis": generate_signals(prices.to_dict(orient="records")),
         }
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    prices = demo_prices(ticker, limit=100)
-    return {
-        "ticker": ticker.upper(),
-        "timestamp": datetime.now(tz=UTC).isoformat(),
-        "source": "demo_indicators",
-        "analysis": generate_signals(prices),
-    }
+        raise database_unavailable() from error
 
 
 @app.get("/api/predictions/{ticker}")
@@ -376,11 +350,9 @@ def get_prediction_history(
     model_version: str | None = Query(default=None),
     only_evaluated: bool = Query(default=False),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        return []
+        raise database_unavailable()
 
     try:
         asset_id = repository.get_asset_id(ticker)
@@ -397,13 +369,10 @@ def get_prediction_history(
         records = feedback.astype(object).where(feedback.notna(), None).to_dict(orient="records")
         return [format_prediction_history_row(row) for row in records]
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    return []
+        raise database_unavailable() from error
 
 
 @app.get("/api/feedback/{ticker}")
@@ -413,11 +382,9 @@ def get_feedback_summary(
     model_name: str | None = Query(default=None),
     model_version: str | None = Query(default=None),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        return format_feedback_report(analyze_prediction_feedback(pd.DataFrame()))
+        raise database_unavailable()
 
     try:
         asset_id = repository.get_asset_id(ticker)
@@ -431,13 +398,10 @@ def get_feedback_summary(
         )
         return format_feedback_report(analyze_prediction_feedback(feedback))
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    return format_feedback_report(analyze_prediction_feedback(pd.DataFrame()))
+        raise database_unavailable() from error
 
 
 @app.get("/api/alerts/{ticker}")
@@ -448,21 +412,9 @@ def get_operational_alerts(
     min_accuracy: float = Query(default=DEFAULT_MIN_ACCURACY, ge=0, le=1),
     min_mean_outcome_return: float = Query(default=DEFAULT_MIN_MEAN_OUTCOME_RETURN, ge=-1, le=1),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        return format_operational_alerts(
-            ticker,
-            [
-                {
-                    "severity": "info",
-                    "code": "demo_data",
-                    "message": "Modo demo activo; las alertas no representan datos reales de mercado.",
-                    "details": {},
-                }
-            ],
-        )
+        raise database_unavailable()
 
     try:
         asset_id = repository.get_asset_id(ticker)
@@ -487,13 +439,10 @@ def get_operational_alerts(
         )
         return format_operational_alerts(ticker, alerts)
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    return format_operational_alerts(ticker, [])
+        raise database_unavailable() from error
 
 
 @app.get("/api/backtests/{ticker}")
@@ -501,48 +450,38 @@ def get_backtest_history(
     ticker: str,
     limit: int = Query(default=10, ge=1, le=50),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        return []
+        raise database_unavailable()
 
     try:
         asset_id = repository.get_asset_id(ticker)
         backtests = repository.get_backtests(asset_id=asset_id, limit=limit, ascending=False)
         return [format_backtest_history_row(row) for row in backtests.to_dict(orient="records")]
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    return []
+        raise database_unavailable() from error
 
 
 @app.get("/api/analyst-consensus/{ticker}", response_model=AnalystConsensusResponse | None)
 def get_analyst_consensus(
     ticker: str,
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        return demo_analyst_consensus(ticker)
+        raise database_unavailable()
 
     try:
         asset_id = repository.get_asset_id(ticker)
         snapshot = repository.get_latest_analyst_consensus(asset_id)
         return format_analyst_consensus(ticker, snapshot) if snapshot else None
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    return demo_analyst_consensus(ticker)
+        raise database_unavailable() from error
 
 
 @app.get("/api/paper-trading/{ticker}")
@@ -558,22 +497,9 @@ def get_paper_trading(
     allow_short: bool = Query(default=True),
     persist: bool = Query(default=False),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        result = run_paper_trading(
-            pd.DataFrame(),
-            pd.DataFrame(demo_prices(ticker, limit=limit)),
-            PaperTradingConfig(
-                initial_capital=initial_capital,
-                default_position_size=default_position_size,
-                fee_bps=fee_bps,
-                slippage_bps=slippage_bps,
-                allow_short=allow_short,
-            ),
-        )
-        return format_paper_trading_response(ticker, result)
+        raise database_unavailable()
 
     try:
         asset_id = repository.get_asset_id(ticker)
@@ -618,24 +544,10 @@ def get_paper_trading(
                 ) from None
         return format_paper_trading_response(ticker, result, persisted_run_id=persisted_run_id)
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    result = run_paper_trading(
-        pd.DataFrame(),
-        pd.DataFrame(demo_prices(ticker, limit=limit)),
-        PaperTradingConfig(
-            initial_capital=initial_capital,
-            default_position_size=default_position_size,
-            fee_bps=fee_bps,
-            slippage_bps=slippage_bps,
-            allow_short=allow_short,
-        ),
-    )
-    return format_paper_trading_response(ticker, result)
+        raise database_unavailable() from error
 
 
 @app.get("/api/paper-trading-runs/{ticker}")
@@ -644,11 +556,9 @@ def get_paper_trading_runs(
     limit: int = Query(default=10, ge=1, le=100),
     model_run_id: str | None = Query(default=None),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     if repository is None:
-        require_demo_ticker(ticker, config)
-        return []
+        raise database_unavailable()
 
     try:
         asset_id = repository.get_asset_id(ticker)
@@ -660,13 +570,10 @@ def get_paper_trading_runs(
         )
         return [format_paper_trading_run_row(row) for row in runs.to_dict(orient="records")]
     except ValueError:
-        if not should_use_demo_ticker(ticker, config):
-            raise HTTPException(status_code=404, detail="Activo no encontrado") from None
+        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
     except RuntimeError as error:
         log_repo_error(error, ticker=ticker)
-        require_demo_ticker(ticker, config)
-
-    return []
+        raise database_unavailable() from error
 
 
 @app.get("/api/risk-profile")
@@ -711,37 +618,17 @@ def update_risk_profile(
 
 
 def log_repo_error(error: Exception, *, ticker: str | None = None) -> None:
-    """A real repository failure is otherwise indistinguishable from the
-    benign 'no database configured' path -- both quietly serve demo data.
-    Log it so an operator can tell whether something actually broke. The
+    """Log repository failures so operators can diagnose 503 responses. The
     endpoint name is read from the calling handler's frame."""
     endpoint = sys._getframe(1).f_code.co_name
     logger.warning(
-        "endpoint=%s ticker=%s serving demo data after repository error: %s: %s",
+        "endpoint=%s ticker=%s repository error: %s: %s",
         endpoint,
         ticker or "-",
         type(error).__name__,
         error,
         exc_info=error,
     )
-
-
-def require_demo_fallback(config: AppConfig) -> None:
-    if not config.allow_demo_fallback:
-        raise HTTPException(
-            status_code=503,
-            detail="Fuente de datos no disponible y modo demo desactivado",
-        )
-
-
-def require_demo_ticker(ticker: str, config: AppConfig) -> None:
-    require_demo_fallback(config)
-    if not is_demo_ticker(ticker):
-        raise HTTPException(status_code=404, detail="Activo no encontrado") from None
-
-
-def should_use_demo_ticker(ticker: str, config: AppConfig) -> bool:
-    return config.allow_demo_fallback and is_demo_ticker(ticker)
 
 
 def format_risk_profile(profile: dict | None, source: str) -> dict:
@@ -1231,111 +1118,6 @@ def _isoformat_value(value) -> str | None:
     if value is None or pd.isna(value):
         return None
     return pd.Timestamp(value).isoformat()
-
-
-def demo_assets() -> list[dict]:
-    return [
-        {"id": "demo-btc-usd", "ticker": "BTC-USD", "name": "Bitcoin", "asset_class": "crypto"},
-        {"id": "demo-eth-usd", "ticker": "ETH-USD", "name": "Ethereum", "asset_class": "crypto"},
-        {"id": "demo-aapl", "ticker": "AAPL", "name": "Apple Inc.", "asset_class": "stock"},
-        {"id": "demo-msft", "ticker": "MSFT", "name": "Microsoft Corp.", "asset_class": "stock"},
-    ]
-
-
-def is_demo_ticker(ticker: str) -> bool:
-    return ticker.upper() in {asset["ticker"] for asset in demo_assets()}
-
-
-def demo_prices(ticker: str, limit: int = 100) -> list[dict]:
-    normalized = ticker.upper()
-    profiles = {
-        "BTC-USD": {"base": 106000.0, "trend": 0.0018, "cycle": 0.035, "period": 6.0, "phase": 0.0, "noise": 0.014},
-        "ETH-USD": {"base": 5200.0, "trend": 0.0012, "cycle": 0.052, "period": 4.2, "phase": 1.4, "noise": 0.019},
-        "AAPL": {"base": 225.0, "trend": 0.0007, "cycle": 0.018, "period": 9.0, "phase": 2.2, "noise": 0.006},
-        "MSFT": {"base": 495.0, "trend": 0.0010, "cycle": 0.024, "period": 7.4, "phase": 3.1, "noise": 0.008},
-    }
-    profile = profiles.get(
-        normalized,
-        {"base": 100.0, "trend": 0.001, "cycle": 0.02, "period": 8.0, "phase": 0.8, "noise": 0.007},
-    )
-    rows = []
-    today = datetime.now(tz=UTC).replace(hour=0, minute=0, second=0, microsecond=0)
-
-    for index in range(max(limit, 30)):
-        age = max(limit, 30) - index
-        trend = 1 + (index * profile["trend"])
-        cycle = sin((index / profile["period"]) + profile["phase"]) * profile["cycle"]
-        noise = cos((index * 1.7) + profile["phase"]) * profile["noise"]
-        close = profile["base"] * trend * (1 + cycle + noise)
-        rows.append(
-            {
-                "timestamp": (today - timedelta(days=age)).isoformat(),
-                "open": round(close * 0.992, 2),
-                "high": round(close * 1.018, 2),
-                "low": round(close * 0.982, 2),
-                "close": round(close, 2),
-                "volume": int(1_000_000 + index * 7_500),
-            }
-        )
-
-    return list(reversed(rows[-limit:]))
-
-
-def demo_analyst_consensus(ticker: str) -> dict:
-    normalized = ticker.upper()
-    profiles = {
-        "AAPL": {
-            "recommendation_key": "buy",
-            "recommendation_mean": 2.1,
-            "analyst_count": 42,
-            "strong_buy": 15,
-            "buy": 18,
-            "hold": 8,
-            "sell": 1,
-            "strong_sell": 0,
-            "target_mean": 255.0,
-            "target_median": 250.0,
-            "target_high": 300.0,
-            "target_low": 200.0,
-        },
-        "MSFT": {
-            "recommendation_key": "strong_buy",
-            "recommendation_mean": 1.6,
-            "analyst_count": 50,
-            "strong_buy": 30,
-            "buy": 17,
-            "hold": 3,
-            "sell": 0,
-            "strong_sell": 0,
-            "target_mean": 560.0,
-            "target_median": 555.0,
-            "target_high": 620.0,
-            "target_low": 480.0,
-        },
-    }
-    profile = profiles.get(
-        normalized,
-        {
-            "recommendation_key": "hold",
-            "recommendation_mean": 3.0,
-            "analyst_count": 12,
-            "strong_buy": 1,
-            "buy": 3,
-            "hold": 6,
-            "sell": 2,
-            "strong_sell": 0,
-            "target_mean": 100.0,
-            "target_median": 98.0,
-            "target_high": 130.0,
-            "target_low": 80.0,
-        },
-    )
-    return {
-        "ticker": normalized,
-        "source": "demo",
-        "fetched_at": datetime.now(tz=UTC).isoformat(),
-        **profile,
-    }
 
 
 if __name__ == "__main__":
