@@ -180,7 +180,7 @@ Outside the repository
 | B3.5 | S4 | inline | done (npm + Actions); Python bumps moved to B1.1 | claude/remediation-b3-5 |
 | B4.1 | S4 | delegated (Neon) | done | claude/remediation-b4-1 |
 | B4.2 | S4 | inline | pending | — |
-| B4.3 | S4 | delegated (Neon) | pending | — |
+| B4.3 | S4 | delegated (Neon) | done | claude/remediation-b4-3 |
 | B5.1 | S1, S4 | inline | pending | — |
 | B5.2 | S1 | delegated (Neon) | pending | — |
 | B5.3 | S1 | inline | pending | — |
@@ -284,4 +284,8 @@ Outside the repository
   reduced motion is on, one `useReducedMotion` hook (StaggeredMenu, MagicBento and friends skip
   animations), react vendor chunk. Main chunk 1,065 kB → 252 kB (84 kB gzip). Claude: lint clean, Vitest
   202 passed, build OK. Risk: none.
-- Next: B4.3 (split MarketsPage, HomeCards, TelegramPage). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L21 (2026-12-18): B4.3 by Neon: MarketsPage 2,243 → 359 lines (panels in `markets-detail/components/`,
+  `types.ts`, `format.ts`, `useMarketsRiskDraft.ts`), HomeCards → one file per card behind an index,
+  TelegramPage → sections, MagicBento 1,442 → 173 + `magic-bento/`; no UI file over 400 lines. Same
+  exports and DOM. Claude: lint clean, Vitest 202 passed, build OK. Risk: none.
+- Next: Phase 5 (B5.1 plain language). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
