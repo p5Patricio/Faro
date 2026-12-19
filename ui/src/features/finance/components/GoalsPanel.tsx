@@ -24,7 +24,7 @@ interface GoalsPanelProps {
  * not a separate widget.
  */
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 
 export function GoalsPanel({ goals, emergencyFund, loading, error, onChanged }: GoalsPanelProps) {
   const nameInputRef = useRef<HTMLInputElement>(null);
@@ -231,7 +231,7 @@ function GoalCard({ goal, onChanged }: { goal: FinanceGoal; onChanged: () => voi
           step="0.01"
           value={current}
           onChange={(event) => setCurrent(event.target.value)}
-          className="h-8 w-28 rounded-md border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="h-8 w-28 rounded-md border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring focus:border-cobalt/40 aria-invalid:border-status-critical"
           aria-label={`Monto actual de ${goal.name}`}
         />
         <button
@@ -325,7 +325,7 @@ function GoalForm({
           onChange={(event) => setName(event.target.value)}
           required
           placeholder="Fondo de emergencia, viaje, enganche..."
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('name')}
@@ -337,7 +337,7 @@ function GoalForm({
           type="text"
           value={BASE_CURRENCY}
           readOnly
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm uppercase text-ink-muted outline-none"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm uppercase text-ink-muted focus-ring"
         />
       </label>
 
@@ -352,7 +352,7 @@ function GoalForm({
           value={targetAmount}
           onChange={(event) => setTargetAmount(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('target')}
@@ -368,7 +368,7 @@ function GoalForm({
           step="0.01"
           value={currentAmount}
           onChange={(event) => setCurrentAmount(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('current')}
@@ -382,7 +382,7 @@ function GoalForm({
           type="date"
           value={targetDate}
           onChange={(event) => setTargetDate(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('date')}
@@ -394,7 +394,7 @@ function GoalForm({
           type="text"
           value={purposeNote}
           onChange={(event) => setPurposeNote(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
       </label>
 

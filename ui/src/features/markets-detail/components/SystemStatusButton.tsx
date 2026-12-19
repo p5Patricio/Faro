@@ -46,7 +46,7 @@ export function SystemStatusButton({
           <button
             {...props}
             type="button"
-            className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink transition hover:bg-inset focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+            className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink transition hover:bg-inset focus-ring touch-target"
           >
             <span className={`h-2 w-2 rounded-full ${dot}`} />
             <span className="hidden sm:inline">{text}</span>
@@ -97,7 +97,7 @@ function SystemHealthPanel({
         </div>
         <IconButton
           onClick={onRefresh}
-          className="h-8 w-8 rounded-md border border-hairline/70 bg-transparent text-ink-secondary hover:border-hairline/70 hover:bg-surface-2 hover:text-ink"
+          className="touch-target h-8 w-8 rounded-md border border-hairline/70 bg-transparent text-ink-secondary hover:border-hairline/70 hover:bg-surface-2 hover:text-ink"
           aria-label="Revisar sistema"
           tooltip="Revisar estado del sistema"
           side="left"

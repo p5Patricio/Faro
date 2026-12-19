@@ -182,7 +182,7 @@ export function DecisionHero({
               ref={editRiskButtonRef}
               type="button"
               onClick={onEditRisk}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-ink transition hover:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-ink transition hover:bg-surface-2 focus-ring touch-target"
             >
               <IconAdjustmentsHorizontal aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
               Ajustar perfil de riesgo

@@ -15,7 +15,7 @@ import { BudgetFlowDiagram } from './BudgetFlowDiagram.tsx';
 import type { MonthlySummary } from '../types.ts';
 
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 
 interface MonthSummaryPanelProps {
   summary: MonthlySummary | null;

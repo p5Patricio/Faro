@@ -40,7 +40,7 @@ const TX_TABLE_STYLE = `
 `;
 
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 
 interface TransactionsPanelProps {
   transactions: FinanceTransaction[];
@@ -199,7 +199,7 @@ export function TransactionsPanel({
                       <div className="flex items-center justify-end gap-1.5">
                         <IconButton
                           onClick={() => setEditing(row)}
-                          className="h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-ink-secondary"
+                          className="touch-target h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-ink-secondary"
                           aria-label={`Editar movimiento ${row.merchant ?? row.id}`}
                           tooltip="Editar movimiento"
                           side="top"
@@ -207,7 +207,7 @@ export function TransactionsPanel({
                         />
                         <IconButton
                           onClick={() => softDelete(row)}
-                          className="h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-status-critical/10 hover:text-status-critical"
+                          className="touch-target h-8 w-8 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-status-critical/10 hover:text-status-critical"
                           aria-label={`Eliminar movimiento ${row.merchant ?? row.id}`}
                           tooltip="Eliminar movimiento"
                           side="top"

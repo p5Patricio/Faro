@@ -4,7 +4,7 @@
  * Reference: https://github.com/Filsommer/rosencharts/blob/main/treemap-charts/1_TreemapChart_DIV.tsx
  * Copyright (c) 2025 Filipe Sommer — MIT License
  */
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { hierarchy, treemap, treemapSquarify, type HierarchyRectangularNode } from 'd3';
 import { cn } from '../../lib/cn.ts';
 import { GROUP_HEADER_PX, groupHeaderFits } from './treemapLayout.ts';
@@ -58,6 +58,9 @@ export function TreemapChart<TMeta = unknown>({
   className,
 }: TreemapChartProps<TMeta>) {
   const [activeTileId, setActiveTileId] = useState<string | null>(null);
+  // Roving tabindex: the whole treemap is one tab stop; arrows/Home/End move inside it.
+  const [rovingId, setRovingId] = useState<string | null>(null);
+  const tileRefs = useRef(new Map<string, HTMLButtonElement>());
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [size, setSize] = useState(FALLBACK_SIZE);
 
@@ -116,6 +119,36 @@ export function TreemapChart<TMeta = unknown>({
 
   if (leaves.length === 0) return null;
 
+  const leafIds = leaves.flatMap((node) => (isLeafDatum(node.data) ? [node.data.id] : []));
+  const tabStopId = rovingId !== null && leafIds.includes(rovingId) ? rovingId : leafIds[0];
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const current = leafIds.indexOf((event.target as HTMLElement).dataset.tileId ?? '');
+    if (current < 0) return;
+    let next: number;
+    switch (event.key) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        next = Math.min(leafIds.length - 1, current + 1);
+        break;
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        next = Math.max(0, current - 1);
+        break;
+      case 'Home':
+        next = 0;
+        break;
+      case 'End':
+        next = leafIds.length - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setRovingId(leafIds[next]);
+    tileRefs.current.get(leafIds[next])?.focus();
+  };
+
   const activeNode = activeTileId
     ? leaves.find((node) => isLeafDatum(node.data) && node.data.id === activeTileId) ?? null
     : null;
@@ -127,6 +160,7 @@ export function TreemapChart<TMeta = unknown>({
       aria-label={ariaLabel}
       className={cn('relative w-full overflow-hidden rounded-xl border border-hairline/60 bg-inset', heightClassName, className)}
       onMouseLeave={() => setActiveTileId(null)}
+      onKeyDown={handleKeyDown}
     >
       {groupNodes.map((groupNode) => {
         if (isLeafDatum(groupNode.data)) return null;
@@ -172,10 +206,19 @@ export function TreemapChart<TMeta = unknown>({
         return (
           <button
             key={leaf.id}
+            ref={(el) => {
+              if (el) tileRefs.current.set(leaf.id, el);
+              else tileRefs.current.delete(leaf.id);
+            }}
             type="button"
+            data-tile-id={leaf.id}
+            tabIndex={leaf.id === tabStopId ? 0 : -1}
             aria-label={leaf.ariaLabel}
             onMouseEnter={() => setActiveTileId(leaf.id)}
-            onFocus={() => setActiveTileId(leaf.id)}
+            onFocus={() => {
+              setActiveTileId(leaf.id);
+              setRovingId(leaf.id);
+            }}
             onBlur={() => setActiveTileId((current) => (current === leaf.id ? null : current))}
             className="absolute flex flex-col items-start justify-start overflow-hidden rounded-md border border-canvas/60 p-1.5 text-left transition-opacity hover:opacity-90 focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-cobalt"
             style={{

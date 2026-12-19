@@ -17,7 +17,7 @@ const KIND_LABELS: Record<FinanceCategoryKind, string> = {
  * never while they are still typing into it for the first time.
  */
 const FIELD_CLASS =
-  'mt-1.5 h-12 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink outline-none transition focus:border-cobalt/50 [&:user-invalid]:border-status-critical [&:user-invalid]:focus:border-status-critical aria-invalid:border-status-critical';
+  'mt-1.5 h-12 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus-ring transition focus:border-cobalt/50 [&:user-invalid]:border-status-critical [&:user-invalid]:focus:border-status-critical aria-invalid:border-status-critical';
 const LABEL_CLASS = 'block text-xs font-medium text-ink-muted';
 
 /** Where the last used category and account are remembered (ids only, never amounts). */
@@ -309,7 +309,7 @@ export function TransactionForm({
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           rows={2}
-          className="mt-1.5 min-h-12 w-full rounded-lg border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink outline-none transition focus:border-cobalt/50"
+          className="mt-1.5 min-h-12 w-full rounded-lg border border-hairline bg-canvas px-3 py-2.5 text-sm text-ink focus-ring transition focus:border-cobalt/50"
         />
       </div>
 

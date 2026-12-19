@@ -48,7 +48,7 @@ const RECONCILIATION_LABELS: Record<ReconciliationConcept, ReactNode> = {
 };
 
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 
 const STATUS_BADGES: Record<ReconciliationStatus, { label: string; tone: 'ok' | 'warning' | 'critical' | 'neutral' }> = {
   coincide: { label: 'Coincide', tone: 'ok' },

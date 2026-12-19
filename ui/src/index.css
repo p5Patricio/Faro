@@ -122,3 +122,50 @@ body {
 ::view-transition-new(root) {
   z-index: 9999;
 }
+
+/*
+ * Shared keyboard focus indicator (WCAG 2.4.7 / 2.4.11). Use `focus-ring` on every
+ * interactive element instead of `outline-none`. It is a solid 2px outline in the
+ * cobalt token, which keeps >= 3:1 against both the dark and the light canvas/surface.
+ */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Touch targets (WCAG 2.5.8): `touch-target` guarantees a 44x44 CSS px hit area without
+ * changing the visible size. The pseudo-element extends the clickable area only.
+ */
+@utility touch-target {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* Reduced motion (WCAG 2.3.3): no CSS animation, transition or smooth scroll. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

@@ -85,7 +85,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   remove(toast.id);
                   toast.action?.onAction();
                 }}
-                className="inline-flex h-9 items-center rounded-md px-3 font-medium text-cobalt hover:bg-cobalt/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50"
+                className="inline-flex h-9 items-center rounded-md px-3 font-medium text-cobalt hover:bg-cobalt/10 focus-ring touch-target"
               >
                 {toast.action.label}
               </button>

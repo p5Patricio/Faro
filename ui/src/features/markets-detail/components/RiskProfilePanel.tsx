@@ -87,7 +87,7 @@ export function RiskProfilePanel({
               type="text"
               value={draft.name}
               onChange={(event) => onChange('name', event.target.value)}
-              className="mt-1 h-9 w-full rounded-lg border border-hairline/70 bg-inset px-3 text-sm text-ink outline-none transition focus:border-cobalt/40"
+              className="mt-1 h-9 w-full rounded-lg border border-hairline/70 bg-inset px-3 text-sm text-ink focus-ring touch-target transition focus:border-cobalt/40"
             />
           </label>
 
@@ -171,7 +171,7 @@ function PercentField({ label, value, onChange }: { label: ReactNode; value: num
           step="1"
           value={percentInputValue(value)}
           onChange={(event) => onChange(Number(event.target.value || 0) / 100)}
-          className="h-9 w-full rounded-lg border border-hairline/70 bg-inset pl-3 pr-7 text-right text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="h-9 w-full rounded-lg border border-hairline/70 bg-inset pl-3 pr-7 text-right text-sm text-ink focus-ring touch-target transition focus:border-cobalt/40"
         />
         <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-xs text-ink-muted">%</span>
       </span>

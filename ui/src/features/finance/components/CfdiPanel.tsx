@@ -14,7 +14,7 @@ import { formatCents, formatShortDate } from '../lib/format.ts';
 
 const TH_CLASS = 'py-2 pr-3 font-medium';
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 
 /**
  * Expense invoices (CFDI 4.0): import the SAT XMLs and see the personal
@@ -58,7 +58,7 @@ export function CfdiPanel() {
               id={yearSelectId}
               value={year}
               onChange={(event) => setYear(Number(event.target.value))}
-              className="mt-1.5 h-11 w-36 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink outline-none transition focus:border-cobalt/50"
+              className="mt-1.5 h-11 w-36 rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus-ring transition focus:border-cobalt/50"
             >
               {[currentYear, currentYear - 1, currentYear - 2].map((option) => <option key={option} value={option}>{option}</option>)}
             </select>

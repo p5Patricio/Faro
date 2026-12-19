@@ -128,7 +128,7 @@ export function AppShell() {
 
               <Link
                 to="/"
-                className="flex items-center gap-2.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+                className="flex items-center gap-2.5 rounded-lg focus-ring touch-target"
               >
                 <img
                   src="/brand/faro-logo.png"

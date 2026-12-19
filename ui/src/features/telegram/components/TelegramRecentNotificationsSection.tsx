@@ -35,9 +35,10 @@ export function TelegramRecentNotificationsSection({
           inkColor="var(--color-canvas)"
         >
           <span
+            role="img"
             tabIndex={0}
             aria-label="Historial de notificaciones recientes"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-beam focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-beam focus-ring touch-target"
           >
             <IconBellRinging aria-hidden="true" size={18} stroke={1.75} />
           </span>
@@ -146,7 +147,7 @@ export function TelegramRecentNotificationsSection({
                             >
                               <span
                                 tabIndex={0}
-                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60 ${badgeClass}`}
+                                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium focus-ring touch-target ${badgeClass}`}
                               >
                                 {badge.tone === 'good' ? (
                                   <IconCheck aria-hidden="true" size={12} stroke={2} />
