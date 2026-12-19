@@ -261,7 +261,7 @@ advice. It prepares records and worksheets for the user's accountant.
   constancias issued to the generic RFC.
 - Decide: crypto cost method (average / FIFO / specific ID) and the 3-salaries-per-year exemption for
   crypto; when to apply the INPC cost update and with which series.
-- Configure `BANXICO_TOKEN`, `FINNHUB_API_KEY`, `SEC_USER_AGENT`, `GEMINI_API_KEY` (features say "no configurado" until then).
+- Configure `BANXICO_TOKEN`, `FINNHUB_API_KEY`, `SEC_USER_AGENT`, `GEMINI_API_KEY`, `FRED_API_KEY` (free; the keyless FRED CSV answers 403) (features say "no configurado" until then).
 - Keep an off-disk copy of the backups (an off-disk sync is set up) and review Dependabot PRs.
 
 ## 11. Improvement proposals not implemented

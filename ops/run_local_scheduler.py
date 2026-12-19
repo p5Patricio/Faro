@@ -280,6 +280,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def run(ns: argparse.Namespace, *, cwd: Path = REPO_ROOT, runner: Runner = subprocess.run) -> int:
     reports_dir = Path(ns.reports_dir)
     (cwd / reports_dir).mkdir(parents=True, exist_ok=True)
+    # The notifier summarizes every report in the folder; drop the previous
+    # run's files so a step that did not run now cannot resurface stale results.
+    for stale_report in (cwd / reports_dir).glob("*.json"):
+        stale_report.unlink()
 
     results: list[StepResult] = []
 
