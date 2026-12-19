@@ -5,8 +5,8 @@ import inspect
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from api.main import app, get_app_config, get_operational_alerts, get_repository, get_universe
-from app_config import AppConfig
+from api.errors import DATABASE_UNAVAILABLE_DETAIL
+from api.main import app, get_operational_alerts, get_repository, get_universe
 from collector.local_repository import LocalPostgresRepository
 from ops.notification_rules import (
     DEFAULT_MAX_PRICE_AGE_HOURS,
@@ -296,10 +296,6 @@ def clear_overrides() -> None:
     app.dependency_overrides.clear()
 
 
-def override_config(config: AppConfig) -> None:
-    app.dependency_overrides[get_app_config] = lambda: config
-
-
 def test_assets_endpoint_returns_repository_assets() -> None:
     override_repository(FakeRepository())
     client = TestClient(app)
@@ -571,15 +567,15 @@ def test_prediction_history_serves_unevaluated_predictions_as_null() -> None:
     assert response.json()[0]["feedback"] == {"actual_label": None, "is_correct": None, "outcome_return": None}
 
 
-def test_prediction_history_endpoint_returns_empty_demo_history() -> None:
+def test_prediction_history_endpoint_returns_503_when_database_unavailable() -> None:
     app.dependency_overrides[get_repository] = lambda: None
     client = TestClient(app)
 
     response = client.get("/api/predictions/BTC-USD")
 
     clear_overrides()
-    assert response.status_code == 200
-    assert response.json() == []
+    assert response.status_code == 503
+    assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
 def test_feedback_summary_endpoint_returns_model_quality() -> None:
@@ -616,15 +612,15 @@ def test_feedback_summary_endpoint_returns_model_quality() -> None:
     }
 
 
-def test_feedback_summary_endpoint_returns_empty_demo_report() -> None:
+def test_feedback_summary_endpoint_returns_503_when_database_unavailable() -> None:
     app.dependency_overrides[get_repository] = lambda: None
     client = TestClient(app)
 
     response = client.get("/api/feedback/BTC-USD")
 
     clear_overrides()
-    assert response.status_code == 200
-    assert response.json()["summary"]["evaluated_predictions"] == 0
+    assert response.status_code == 503
+    assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
 def test_operational_alerts_endpoint_defaults_match_notification_rules_constants() -> None:
@@ -727,17 +723,15 @@ def test_operational_alerts_endpoint_reports_stale_prices_and_low_accuracy() -> 
     assert {"stale_prices", "no_prediction", "low_accuracy", "negative_edge"}.issubset(codes)
 
 
-def test_operational_alerts_endpoint_reports_demo_mode() -> None:
+def test_operational_alerts_endpoint_returns_503_when_database_unavailable() -> None:
     app.dependency_overrides[get_repository] = lambda: None
     client = TestClient(app)
 
     response = client.get("/api/alerts/BTC-USD")
 
     clear_overrides()
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["status"] == "info"
-    assert payload["alerts"][0]["code"] == "demo_data"
+    assert response.status_code == 503
+    assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
 def test_backtest_history_endpoint_returns_model_metrics() -> None:
@@ -761,15 +755,15 @@ def test_backtest_history_endpoint_returns_model_metrics() -> None:
     }
 
 
-def test_backtest_history_endpoint_returns_empty_demo_history() -> None:
+def test_backtest_history_endpoint_returns_503_when_database_unavailable() -> None:
     app.dependency_overrides[get_repository] = lambda: None
     client = TestClient(app)
 
     response = client.get("/api/backtests/BTC-USD")
 
     clear_overrides()
-    assert response.status_code == 200
-    assert response.json() == []
+    assert response.status_code == 503
+    assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
 def test_analyst_consensus_endpoint_returns_latest_snapshot() -> None:
@@ -817,29 +811,15 @@ def test_analyst_consensus_endpoint_returns_null_when_no_snapshot_yet() -> None:
     assert response.json() is None
 
 
-def test_analyst_consensus_endpoint_returns_demo_data() -> None:
+def test_analyst_consensus_endpoint_returns_503_when_database_unavailable() -> None:
     app.dependency_overrides[get_repository] = lambda: None
-    client = TestClient(app)
-
-    response = client.get("/api/analyst-consensus/AAPL")
-
-    clear_overrides()
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["ticker"] == "AAPL"
-    assert payload["source"] == "demo"
-
-
-def test_analyst_consensus_endpoint_returns_unavailable_when_demo_is_disabled() -> None:
-    app.dependency_overrides[get_repository] = lambda: None
-    override_config(AppConfig(environment="production", allow_demo_fallback=False))
     client = TestClient(app)
 
     response = client.get("/api/analyst-consensus/BTC-USD")
 
     clear_overrides()
     assert response.status_code == 503
-    assert response.json()["detail"] == "Fuente de datos no disponible y modo demo desactivado"
+    assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
 def test_paper_trading_endpoint_simulates_prediction_stream() -> None:
@@ -954,17 +934,15 @@ def test_paper_trading_runs_endpoint_returns_persisted_summaries() -> None:
     }
 
 
-def test_paper_trading_endpoint_returns_flat_demo_result() -> None:
+def test_paper_trading_endpoint_returns_503_when_database_unavailable() -> None:
     app.dependency_overrides[get_repository] = lambda: None
     client = TestClient(app)
 
     response = client.get("/api/paper-trading/BTC-USD")
 
     clear_overrides()
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["metrics"]["open_position"] == "FLAT"
-    assert payload["timeline"] == []
+    assert response.status_code == 503
+    assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
 def test_prices_endpoint_returns_descending_prices() -> None:
@@ -980,44 +958,26 @@ def test_prices_endpoint_returns_descending_prices() -> None:
     assert rows[0]["timestamp"] > rows[-1]["timestamp"]
 
 
-def test_demo_mode_identifies_demo_source_and_varies_price_shape() -> None:
+def test_assets_endpoint_returns_503_when_database_unavailable() -> None:
     app.dependency_overrides[get_repository] = lambda: None
-    client = TestClient(app)
-
-    btc_prices = client.get("/api/prices/BTC-USD?limit=5")
-    eth_prices = client.get("/api/prices/ETH-USD?limit=5")
-    analysis = client.get("/api/analysis/BTC-USD")
-
-    clear_overrides()
-    assert btc_prices.status_code == 200
-    assert eth_prices.status_code == 200
-    assert analysis.status_code == 200
-    assert analysis.json()["source"] == "demo_indicators"
-    assert [row["close"] for row in btc_prices.json()] != [row["close"] for row in eth_prices.json()]
-
-
-def test_assets_endpoint_returns_unavailable_when_demo_is_disabled() -> None:
-    app.dependency_overrides[get_repository] = lambda: None
-    override_config(AppConfig(environment="production", allow_demo_fallback=False))
     client = TestClient(app)
 
     response = client.get("/api/assets")
 
     clear_overrides()
     assert response.status_code == 503
-    assert response.json()["detail"] == "Fuente de datos no disponible y modo demo desactivado"
+    assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
-def test_prices_endpoint_returns_unavailable_when_demo_is_disabled() -> None:
+def test_prices_endpoint_returns_503_when_database_unavailable() -> None:
     app.dependency_overrides[get_repository] = lambda: None
-    override_config(AppConfig(environment="production", allow_demo_fallback=False))
     client = TestClient(app)
 
     response = client.get("/api/prices/BTC-USD?limit=5")
 
     clear_overrides()
     assert response.status_code == 503
-    assert response.json()["detail"] == "Fuente de datos no disponible y modo demo desactivado"
+    assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
 def test_risk_profile_endpoint_returns_default_without_auth() -> None:

@@ -31,7 +31,6 @@ DEFAULT_ALLOWED_HOSTS = ("localhost", "127.0.0.1")
 @dataclass(frozen=True)
 class AppConfig:
     environment: str = "development"
-    allow_demo_fallback: bool = True
     cors_origins: tuple[str, ...] = DEFAULT_CORS_ORIGINS
     rate_limit_per_minute: int = DEFAULT_RATE_LIMIT_PER_MINUTE
     allowed_hosts: tuple[str, ...] = DEFAULT_ALLOWED_HOSTS
@@ -45,10 +44,6 @@ class AppConfig:
         environment = normalize_environment(os.getenv("APP_ENV", "development"))
         return cls(
             environment=environment,
-            allow_demo_fallback=parse_bool_env(
-                "ALLOW_DEMO_FALLBACK",
-                default=environment != "production",
-            ),
             cors_origins=parse_csv_env("API_CORS_ORIGINS", default=DEFAULT_CORS_ORIGINS),
             rate_limit_per_minute=parse_int_env(
                 "API_RATE_LIMIT_PER_MINUTE", default=DEFAULT_RATE_LIMIT_PER_MINUTE
