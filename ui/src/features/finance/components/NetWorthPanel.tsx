@@ -28,7 +28,7 @@ interface NetWorthPanelProps {
 }
 
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 
 /** Net-worth trend sparkline, latest breakdown, and a new-snapshot form. */
 export function NetWorthPanel({ snapshots, loading, error, onSaved }: NetWorthPanelProps) {
@@ -328,7 +328,7 @@ function NetWorthForm({
             onChange={(event) => setSnapshotDate(event.target.value)}
             required
             {...f.attrs('date')}
-            className="mt-1 h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+            className="mt-1 h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
           />
           {f.message('date')}
         </label>
@@ -338,7 +338,7 @@ function NetWorthForm({
             type="text"
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+            className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
           />
         </label>
       </div>
@@ -350,7 +350,7 @@ function NetWorthForm({
               <select
                 value={item.is_asset ? 'asset' : 'liability'}
                 onChange={(event) => updateItem(item.key, { is_asset: event.target.value === 'asset' })}
-                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 aria-invalid:border-status-critical"
+                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring focus:border-cobalt/40 aria-invalid:border-status-critical"
               >
                 <option value="asset">Activo</option>
                 <option value="liability">Pasivo</option>
@@ -363,7 +363,7 @@ function NetWorthForm({
                 {...f.attrs(`${item.key}:label`)}
                 value={item.label}
                 onChange={(event) => updateItem(item.key, { label: event.target.value })}
-                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 xl:col-span-2"
+                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring focus:border-cobalt/40 xl:col-span-2"
               />
               <input
                 type="text"
@@ -375,7 +375,7 @@ function NetWorthForm({
                     ...(item.liquid_touched ? {} : { is_liquid: defaultIsLiquid(event.target.value) }),
                   })
                 }
-                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 sm:w-28 xl:w-full"
+                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring focus:border-cobalt/40 sm:w-28 xl:w-full"
               />
               <input
                 type="number"
@@ -385,14 +385,14 @@ function NetWorthForm({
                 {...f.attrs(`${item.key}:amount`)}
                 value={item.amount}
                 onChange={(event) => updateItem(item.key, { amount: event.target.value })}
-                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40 sm:w-28 xl:w-full"
+                className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring focus:border-cobalt/40 sm:w-28 xl:w-full"
               />
               <div className="flex items-center gap-2">
                 <select
                   aria-label="Moneda"
                   value={item.currency}
                   onChange={(event) => updateItem(item.key, { currency: event.target.value })}
-                  className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 aria-invalid:border-status-critical"
+                  className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring focus:border-cobalt/40 aria-invalid:border-status-critical"
                 >
                   {SELECTABLE_CURRENCIES.map((code) => (
                     <option key={code} value={code}>
@@ -439,7 +439,7 @@ function NetWorthForm({
                   {...f.attrs(`${item.key}:fx`)}
                   value={item.fx}
                   onChange={(event) => updateItem(item.key, { fx: event.target.value })}
-                  className="h-9 w-32 rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40 aria-invalid:border-status-critical"
+                  className="h-9 w-32 rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring focus:border-cobalt/40 aria-invalid:border-status-critical"
                 />
               </label>
             ) : null}

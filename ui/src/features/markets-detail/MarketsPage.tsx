@@ -324,7 +324,7 @@ export function MarketsPage() {
               id={`evidencia-panel-${activeTab}`}
               aria-labelledby={`evidencia-tab-${activeTab}`}
               tabIndex={0}
-              className="focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/40"
+              className="focus-ring touch-target"
             >
               {tabContent}
             </div>

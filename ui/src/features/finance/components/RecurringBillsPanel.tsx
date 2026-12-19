@@ -45,7 +45,7 @@ interface RecurringBillsPanelProps {
  * traffic-light status pill.
  */
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 
 export function RecurringBillsPanel({
   bills,
@@ -185,7 +185,7 @@ function BillRow({
             aria-label={`Marcar ${bill.name} como pagado`}
             tooltip="Marcar como pagado"
             side="top"
-            className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-status-good"
+            className="touch-target h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-status-good"
             icon={<IconCircleCheck aria-hidden="true" size={16} stroke={1.75} />}
           />
           <IconButton
@@ -194,7 +194,7 @@ function BillRow({
             aria-label={`Omitir el pago de ${bill.name}`}
             tooltip="Omitir este pago"
             side="top"
-            className="h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-ink"
+            className="touch-target h-8 w-8 shrink-0 rounded-md border-0 bg-transparent text-ink-muted hover:border-0 hover:bg-surface-2 hover:text-ink"
             icon={<IconPlayerTrackNext aria-hidden="true" size={16} stroke={1.75} />}
           />
         </>
@@ -334,7 +334,7 @@ function RecurringBillForm({
           onChange={(event) => setName(event.target.value)}
           required
           placeholder="Netflix, renta, gimnasio..."
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('name')}
@@ -351,7 +351,7 @@ function RecurringBillForm({
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('amount')}
@@ -362,7 +362,7 @@ function RecurringBillForm({
         <select
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         >
           <option value="">Sin categoría</option>
           {categories.map((category) => (
@@ -379,7 +379,7 @@ function RecurringBillForm({
         <select
           value={accountId}
           onChange={(event) => setAccountId(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         >
           <option value="">Sin cuenta</option>
           {accounts.map((account) => (
@@ -396,7 +396,7 @@ function RecurringBillForm({
           type="text"
           value={BASE_CURRENCY}
           readOnly
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm uppercase text-ink-muted outline-none"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm uppercase text-ink-muted focus-ring"
         />
       </label>
 
@@ -405,7 +405,7 @@ function RecurringBillForm({
         <select
           value={frequency}
           onChange={(event) => setFrequency(event.target.value as BillFrequency)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         >
           {(Object.keys(FREQUENCY_LABELS) as BillFrequency[]).map((key) => (
             <option key={key} value={key}>
@@ -424,7 +424,7 @@ function RecurringBillForm({
           value={anchorDueDate}
           onChange={(event) => setAnchorDueDate(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('date')}
@@ -439,7 +439,7 @@ function RecurringBillForm({
           min="0"
           value={reminderDays}
           onChange={(event) => setReminderDays(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('reminder')}
@@ -461,7 +461,7 @@ function RecurringBillForm({
           type="text"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
       </label>
 

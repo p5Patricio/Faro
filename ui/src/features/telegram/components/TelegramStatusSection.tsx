@@ -65,9 +65,10 @@ export function TelegramStatusSection({
                 inkColor="var(--color-canvas)"
               >
                 <span
+                  role="img"
                   tabIndex={0}
                   aria-label={status.configured ? 'Bot configurado' : 'Bot no configurado'}
-                  className={`inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60 ${
+                  className={`inline-flex items-center focus-ring touch-target ${
                     status.configured ? 'text-status-good' : 'text-status-warning'
                   }`}
                 >
@@ -101,9 +102,10 @@ export function TelegramStatusSection({
                 inkColor="var(--color-canvas)"
               >
                 <span
+                  role="img"
                   tabIndex={0}
                   aria-label="Información de última sincronización"
-                  className="inline-flex items-center text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+                  className="inline-flex items-center text-cobalt focus-ring touch-target"
                 >
                   <IconClock aria-hidden="true" size={18} stroke={1.75} />
                 </span>
@@ -127,9 +129,10 @@ export function TelegramStatusSection({
                 inkColor="var(--color-canvas)"
               >
                 <span
+                  role="img"
                   tabIndex={0}
                   aria-label="Información de sincronizaciones recientes"
-                  className="inline-flex items-center text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+                  className="inline-flex items-center text-cobalt focus-ring touch-target"
                 >
                   <IconRepeat aria-hidden="true" size={18} stroke={1.75} />
                 </span>
@@ -151,9 +154,10 @@ export function TelegramStatusSection({
                 inkColor="var(--color-canvas)"
               >
                 <span
+                  role="img"
                   tabIndex={0}
                   aria-label="Información de mensajes importados"
-                  className="inline-flex items-center text-beam focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+                  className="inline-flex items-center text-beam focus-ring touch-target"
                 >
                   <IconMessageCheck aria-hidden="true" size={18} stroke={1.75} />
                 </span>
@@ -177,9 +181,10 @@ export function TelegramStatusSection({
             inkColor="var(--color-canvas)"
           >
             <span
+              role="img"
               tabIndex={0}
               aria-label="Próxima sincronización programada"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface text-beam focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface text-beam focus-ring touch-target"
             >
               <IconSparkles aria-hidden="true" size={18} stroke={1.75} />
             </span>

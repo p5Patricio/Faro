@@ -11,6 +11,7 @@ import WarmTooltip from './reactbits/WarmTooltip.tsx';
 import { IconButton } from './ui/IconButton.tsx';
 import { cn } from '../lib/cn.ts';
 import { matchScore } from '../lib/fuzzy.ts';
+import { modifierKeyLabel, shortcutHint } from '../lib/shortcutHint.ts';
 import type { AssetMemory } from '../hooks/useAssetMemory.ts';
 
 export interface SwitchableAsset {
@@ -66,7 +67,7 @@ export function AssetSwitcher({ assets, selectedTicker, onSelect, memory }: Asse
   return (
     <>
       <WarmTooltip
-        content="Cambiar de activo (Ctrl+K)"
+        content={`Cambiar de activo (${modifierKeyLabel()}+K)`}
         side="bottom"
         surfaceColor="var(--color-ink)"
         inkColor="var(--color-canvas)"
@@ -76,7 +77,7 @@ export function AssetSwitcher({ assets, selectedTicker, onSelect, memory }: Asse
           ref={triggerRef}
           type="button"
           onClick={() => setOpen(true)}
-          className="flex w-full items-center gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-left transition hover:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+          className="flex w-full items-center gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-left transition hover:bg-surface-2 focus-ring touch-target"
           aria-haspopup="dialog"
           aria-expanded={open}
         >
@@ -94,7 +95,7 @@ export function AssetSwitcher({ assets, selectedTicker, onSelect, memory }: Asse
             <span className="truncate text-xs text-ink-muted">{selected?.name ?? `${assets.length} disponibles`}</span>
           </span>
           <kbd className="hidden shrink-0 items-center gap-1 rounded border border-hairline/70 bg-surface px-1.5 py-0.5 font-mono text-xs text-ink-muted sm:inline-flex">
-            <span className="text-sm leading-none">⌘</span>K
+            {shortcutHint('K')}
           </kbd>
           <IconSelector aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-ink-muted" />
         </button>
@@ -222,7 +223,7 @@ function AssetPalette({ assets, selectedTicker, memory, onClose, onPick }: Asset
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder="Buscar por ticker o nombre…"
-            className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none"
+            className="h-11 w-full bg-transparent text-sm text-ink placeholder:text-ink-muted focus-ring rounded"
             aria-label="Buscar activo"
             role="combobox"
             aria-expanded="true"
@@ -378,7 +379,7 @@ export function Watchlist({ assets, selectedTicker, onSelect, memory }: Watchlis
               }}
               aria-current={active ? 'true' : undefined}
               className={cn(
-                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs transition focus:outline-none focus:ring-2 focus:ring-cobalt/50',
+                'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs transition focus-ring touch-target',
                 active
                   ? 'border-beam/50 bg-beam/10 text-beam'
                   : 'border-hairline/70 bg-inset text-ink-secondary hover:bg-surface-2',
