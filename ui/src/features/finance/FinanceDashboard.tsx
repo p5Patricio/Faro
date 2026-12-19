@@ -334,7 +334,7 @@ export function FinanceDashboard() {
         <div
           role="tablist"
           aria-label="Secciones de finanzas"
-          className="flex gap-6 overflow-x-auto"
+          className="flex gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           onKeyDown={(event) => {
             if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
             const index = MAIN_TABS.findIndex((option) => option.value === section);

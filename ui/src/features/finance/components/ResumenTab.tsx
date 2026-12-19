@@ -81,7 +81,7 @@ export function ResumenTab({ summary, month, loading, error, onAddTransaction, o
 
       <CategorizeBanner count={monthly.uncategorized_count ?? 0} month={month} onReview={() => onReviewMovements(null)} />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <SpendingBars breakdown={summary?.category_breakdown ?? []} onSelectCategory={(id) => onReviewMovements(id)} />
         <FixedBillsCard bills={bills.data} onGoToBills={onGoToBills} />
       </div>

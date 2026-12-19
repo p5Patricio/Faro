@@ -39,7 +39,7 @@ export function SpendingBars({ breakdown, onSelectCategory }: SpendingBarsProps)
                   type="button"
                   onClick={() => onSelectCategory(row.category_id)}
                   aria-label={`${label}: ${amount}, ${share}% del gasto. Ver movimientos`}
-                  className="focus-ring group relative grid w-full grid-cols-[minmax(0,9rem)_minmax(0,1fr)_auto] items-center gap-3 rounded-md px-1 py-1.5 text-left hover:bg-surface-2/60"
+                  className="focus-ring group relative grid w-full grid-cols-[minmax(0,12rem)_minmax(0,1fr)_7.5rem] items-center gap-3 rounded-md px-1 py-1.5 text-left hover:bg-surface-2/60"
                 >
                   <span className="flex items-center gap-1.5 truncate text-sm text-ink">
                     {row.emoji ? <span aria-hidden="true">{row.emoji}</span> : null}
@@ -51,7 +51,7 @@ export function SpendingBars({ breakdown, onSelectCategory }: SpendingBarsProps)
                       style={{ width: `${Math.max((row.actual_cents / max) * 100, 2)}%` }}
                     />
                   </span>
-                  <span className="text-sm tabular-nums text-ink-secondary">{amount}</span>
+                  <span className="text-right text-sm tabular-nums text-ink-secondary">{amount}</span>
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-7 right-2 z-10 hidden whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-canvas shadow group-hover:block group-focus-visible:block"

@@ -13,6 +13,9 @@ const VIZ_STYLE = `
 const shortMonth = (month: string) =>
   new Intl.DateTimeFormat('es-MX', { month: 'short' }).format(new Date(`${month}-01T00:00:00`));
 
+const formatCompact = (cents: number) =>
+  new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }).format(cents / 100);
+
 interface TrendCardProps {
   trend: FinanceTrend | null;
   loading: boolean;
@@ -56,7 +59,7 @@ export function TrendCard({ trend, loading, error, currentMonth }: TrendCardProp
                   tabIndex={0}
                   role="img"
                   aria-label={summary}
-                  className="focus-ring flex h-[calc(100%-1.5rem)] items-end justify-center gap-0.5 rounded-md"
+                  className="focus-ring flex h-[calc(100%-2.5rem)] items-end justify-center gap-0.5 rounded-md"
                 >
                   {[
                     ['var(--viz-in)', item.income_cents],
@@ -64,13 +67,22 @@ export function TrendCard({ trend, loading, error, currentMonth }: TrendCardProp
                   ].map(([color, value]) => (
                     <span
                       key={color as string}
-                      className={cn('w-full max-w-6 rounded-t-[4px]', !current && 'opacity-60')}
+                      className="w-full max-w-6 rounded-t-[4px]"
                       style={{ background: color as string, height: `${Math.max(((value as number) / max) * 100, 1)}%` }}
                     />
                   ))}
                 </div>
                 <span className={cn('mt-1.5 h-4 text-center text-xs capitalize', current ? 'font-semibold text-ink' : 'text-ink-muted')}>
                   {shortMonth(item.month)}
+                </span>
+                <span
+                  className={cn(
+                    'h-4 text-center text-[11px] tabular-nums',
+                    item.income_cents - item.expense_cents < 0 ? 'text-status-critical' : 'text-status-good',
+                  )}
+                >
+                  {item.income_cents - item.expense_cents < 0 ? 'Faltó ' : 'Sobró '}
+                  {formatCompact(Math.abs(item.income_cents - item.expense_cents))}
                 </span>
                 <span
                   aria-hidden="true"
