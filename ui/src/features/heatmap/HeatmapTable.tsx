@@ -28,7 +28,7 @@ const COLUMNS: Column<HeatmapTile>[] = [
     header: 'Cambio',
     numeric: true,
     render: (tile) =>
-      Number.isFinite(tile.change_pct) ? (
+      tile.change_pct !== null && Number.isFinite(tile.change_pct) ? (
         <span className={changeClass(tile.change_pct)}>{formatChangeWithMark(tile.change_pct)}</span>
       ) : (
         <MissingValue reason="Sin variación diaria" />
@@ -39,8 +39,8 @@ const COLUMNS: Column<HeatmapTile>[] = [
     header: 'Cap. de mercado',
     numeric: true,
     render: (tile) =>
-      Number.isFinite(tile.market_cap) ? (
-        `${formatMarketCap(tile.market_cap)}${tile.market_cap_estimated ? ' (estimada)' : ''}`
+      tile.market_cap !== null && Number.isFinite(tile.market_cap) ? (
+        formatMarketCap(tile.market_cap)
       ) : (
         <MissingValue reason="Sin capitalización de mercado" />
       ),
@@ -61,6 +61,6 @@ const COLUMNS: Column<HeatmapTile>[] = [
 
 /** The heatmap's data as a real table: the keyboard and screen-reader path through the 100+ tiles. */
 export function HeatmapTable({ tiles, ariaLabel }: { tiles: HeatmapTile[]; ariaLabel: string }) {
-  const rows = useMemo(() => [...tiles].sort((a, b) => b.market_cap - a.market_cap), [tiles]);
+  const rows = useMemo(() => [...tiles].sort((a, b) => (b.market_cap ?? -1) - (a.market_cap ?? -1)), [tiles]);
   return <DataTable columns={COLUMNS} rows={rows} getRowKey={(tile) => tile.ticker} ariaLabel={ariaLabel} />;
 }

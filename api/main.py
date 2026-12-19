@@ -584,12 +584,13 @@ def get_risk_profile(
 ):
     scope_type, scope_value = normalize_risk_profile_scope(scope_type, scope_value)
     if repository is None:
-        return format_risk_profile(None, source="default")
+        raise database_unavailable()
 
     try:
         profile = repository.get_scoped_risk_profile(scope_type, scope_value)
-    except RuntimeError:
-        profile = None
+    except RuntimeError as error:
+        log_repo_error(error)
+        raise database_unavailable() from error
     return format_risk_profile(profile, source="user" if profile else "default")
 
 
@@ -635,6 +636,7 @@ def format_risk_profile(profile: dict | None, source: str) -> dict:
     policy = risk_policy_from_profile(profile)
     return {
         "source": source,
+        "is_default": source != "user",
         "profile": {
             "name": (profile or {}).get("name", "default"),
             "scope_type": (profile or {}).get("scope_type", "default"),

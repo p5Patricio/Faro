@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { IconInfoCircle, IconReceipt } from '@tabler/icons-react';
 import { Badge } from '../../../components/ui/Badge.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
+import { MissingValue } from '../../../components/ui/MissingData.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../../components/ui/Skeleton.tsx';
 import { XmlImportForm } from '../../../components/ui/XmlImportForm.tsx';
@@ -139,12 +140,12 @@ function CfdiResult({ data }: { data: CfdiYear }) {
                   <tr key={document.uuid} className="border-t border-hairline/50">
                     <td className="py-2 pr-3 text-ink-secondary">{formatShortDate(document.issued_at)}</td>
                     <td className="py-2 pr-3">
-                      <span className="text-ink">{document.issuer_name ?? document.issuer_rfc ?? '—'}</span>
+                      <span className="text-ink">{document.issuer_name ?? document.issuer_rfc ?? <MissingValue />}</span>
                       {document.issuer_name && document.issuer_rfc ? (
                         <span className="block text-xs text-ink-muted">{document.issuer_rfc}</span>
                       ) : null}
                     </td>
-                    <td className="py-2 pr-3 text-ink-secondary">{document.uso_cfdi ?? '—'}</td>
+                    <td className="py-2 pr-3 text-ink-secondary">{document.uso_cfdi ?? <MissingValue />}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{formatCents(document.total_cents, document.currency)}</td>
                     <td className="py-2">{document.paid_in_cash ? <Badge tone="warning">Efectivo</Badge> : null}</td>
                   </tr>

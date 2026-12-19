@@ -57,7 +57,7 @@ function BentoMetricTile({
       ) : (
         <div className="min-w-0">
           <p className={`truncate text-lg font-semibold tracking-tight tabular-nums ${valueClassName}`}>{value}</p>
-          <p className="mt-0.5 truncate text-[11px] text-ink-muted">{detail}</p>
+          <p className="mt-0.5 truncate text-[11px] text-ink-muted" title={detail}>{detail}</p>
         </div>
       )}
     </div>
@@ -84,7 +84,7 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
       finReady && summary
         ? `Tasa de ahorro ${summary.savings_rate_pct.toFixed(1)}%`
         : fin.error
-          ? 'No disponible'
+          ? fin.error
           : 'Sin movimientos este mes';
     const netSavingsValue =
       finReady && summary ? (
@@ -110,7 +110,7 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
     const portfolioDetail = posReady
       ? `${positions.length} ${positions.length === 1 ? 'posición abierta' : 'posiciones abiertas'}`
       : pos.error
-        ? 'No disponible'
+        ? pos.error
         : 'Sin posiciones abiertas';
     const portfolioValue = posReady ? (
       formatCents(totalCostCents, BASE_CURRENCY)
@@ -126,7 +126,7 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
     const signalsDetail = sigReady
       ? `${promisingCount} con futuro · ${discardCount} a descartar`
       : sig.error
-        ? 'No disponible'
+        ? sig.error
         : 'Sin predicciones activas';
     const signalsValue = sigReady ? (
       <span>
@@ -149,7 +149,7 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
       btcReady && btc
         ? `${btc.ticker} · ${formatDecimalPrice(btc.last_close)}`
         : cry.error
-          ? 'No disponible'
+          ? cry.error
           : 'Sin cotización cripto';
     const btcValue =
       btcReady && btc && btc.change_1d_pct != null && btcChange.text !== 'Falta información' ? (
@@ -167,7 +167,7 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
       sentReady && sent
         ? `${sent.positive} pos · ${sent.neutral} neu · ${sent.negative} neg`
         : news.error
-          ? 'No disponible'
+          ? news.error
           : 'Sin noticias recientes';
     const balanceValue = sentReady ? (
       balance > 0 ? `+${balance}` : String(balance)
@@ -190,7 +190,7 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
       jobReady && soonest
         ? soonest.label
         : jobs.error
-          ? 'No disponible'
+          ? jobs.error
           : 'Sin tareas programadas';
     const jobValue =
       jobReady && soonest ? (

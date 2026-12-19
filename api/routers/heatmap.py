@@ -11,7 +11,6 @@ run) and uses ``api.errors.database_unavailable`` for the shared 503 response.
 
 from __future__ import annotations
 
-import hashlib
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -80,54 +79,26 @@ def _log_repo_error(error: Exception) -> None:
     )
 
 
-def _ticker_seed(key: str) -> int:
-    """Stable (cross-process, cross-run) integer derived from `key`, used to
-    deterministically vary the placeholder numbers below per ticker. NOT a
-    source of real financial data -- see `_placeholder_market_cap`."""
-    return int.from_bytes(hashlib.sha256(key.encode("utf-8")).digest()[:8], "big")
-
-
-def _placeholder_market_cap(ticker: str, price: float) -> float:
-    """PLACEHOLDER market-cap estimate -- NOT real data.
-
-    Used only for a ticker with no stored real market cap (`asset_market_caps`,
-    db/migrations/0015_asset_market_caps.sql, filled weekly by
-    `collector.run_market_cap_job`): while that table is missing or empty, or
-    before the job has covered the ticker. `_tile` flags every such tile with
-    `market_cap_estimated: true`.
-
-    A deterministic, per-ticker pseudo share count (stable across requests,
-    NOT sourced from any real filing) scaled into a plausible large-cap range
-    (300M-15.3B shares), multiplied by the REAL latest close price. This gives
-    the treemap varied tile sizes instead of one flat placeholder for every
-    ticker, but the resulting number must never be read as a real market cap.
-    """
-    placeholder_shares = 300_000_000 + (_ticker_seed(f"{ticker}|shares") % 15_000_000_000)
-    return round(price * placeholder_shares, 2)
-
-
 def _tile(
     *,
     ticker: str,
     name: str,
     sector: str,
     price: float,
-    change_pct: float,
+    change_pct: float | None,
     currency: str,
     market_cap: float | None,
 ) -> dict:
-    """`market_cap` is the latest stored real value; `None` means none is stored
-    yet, and the tile then carries the placeholder estimate, flagged."""
-    estimated = not market_cap
+    """`market_cap` is the latest stored real value or `None` when absent;
+    `change_pct` is `None` when fewer than two closes are available."""
     return {
         "ticker": ticker,
         "name": name,
         "sector": sector,
-        "market_cap": _placeholder_market_cap(ticker, price) if estimated else market_cap,
-        "change_pct": round(change_pct, 4),
+        "market_cap": market_cap if market_cap else None,
+        "change_pct": round(change_pct, 4) if change_pct is not None else None,
         "price": round(price, 4),
         "currency": currency,
-        "market_cap_estimated": estimated,
     }
 
 
@@ -172,7 +143,7 @@ def _build_live_heatmap(repository: LocalPostgresRepository, market_key: str) ->
             continue
         closes = [float(value) for value in rows["close"].tolist()]
         price = closes[0]
-        change_pct = 0.0
+        change_pct: float | None = None
         if len(closes) > 1 and closes[1]:
             change_pct = ((price - closes[1]) / closes[1]) * 100
 
@@ -197,11 +168,11 @@ def get_heatmap(
     repository: LocalPostgresRepository | None = Depends(get_repository),
 ):
     """Heatmap tiles for `market` (`us` S&P 100, `mx` IPC, `ca` S&P/TSX 60):
-    `{ticker, name, sector, market_cap, change_pct, price, currency,
-    market_cap_estimated}` per tracked stock. `market_cap` is the latest stored
-    real value (`asset_market_caps`); `market_cap_estimated` is true only when
-    none is stored and the placeholder estimate is used instead. Any other
-    `market` value is rejected rather than silently ignored."""
+    `{ticker, name, sector, market_cap, change_pct, price, currency}` per
+    tracked stock. `market_cap` is the latest stored real value
+    (`asset_market_caps`) or `null` when absent; `change_pct` is `null` when
+    fewer than two closes exist. Any other `market` value is rejected rather
+    than silently ignored."""
     market_key = market.strip().lower()
     if market_key not in HEATMAP_MARKETS:
         raise HTTPException(

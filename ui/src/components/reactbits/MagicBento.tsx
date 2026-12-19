@@ -7,12 +7,10 @@
 import {
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState,
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
-  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -29,7 +27,7 @@ import {
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export type MagicBentoVisual = 'analytics' | 'dashboard' | 'collaboration' | 'automation' | 'integration' | 'security';
+export type MagicBentoVisual = 'collaboration' | 'automation' | 'integration' | 'security';
 
 export interface MagicBentoItem {
   id?: string | number;
@@ -203,25 +201,6 @@ const TITLE_CLASS =
   'm-0 text-[15px] leading-5 font-semibold tracking-[-0.01em] text-[color:var(--mb-ink)] [[data-image]_&]:text-[#f4f4f5] [[data-autohide]_&]:line-clamp-1';
 const DESCRIPTION_CLASS =
   'm-0 text-[13px] leading-[1.45] text-[color:var(--mb-muted)] [[data-image]_&]:text-[rgba(244,244,245,0.72)] [[data-autohide]_&]:line-clamp-2';
-const CHART_CLASS = 'magic-bento__chart flex min-h-0 flex-1 touch-pan-y flex-col';
-const FIGURE_CLASS = 'flex min-w-0 items-baseline gap-1.5 whitespace-nowrap';
-const FIGURE_VALUE_CLASS =
-  'text-[15px] leading-[18px] font-semibold tracking-[-0.02em] text-[color:var(--mb-ink)] tabular-nums';
-const FIGURE_NOTE_CLASS =
-  'min-w-0 overflow-hidden text-ellipsis text-[11.5px] leading-[14px] text-[color:var(--mb-muted)] tabular-nums';
-const PLOT_CLASS =
-  'relative mt-1.5 min-h-0 flex-1 [&_svg]:absolute [&_svg]:inset-0 [&_svg]:block [&_svg]:h-full [&_svg]:w-full [&_svg]:overflow-visible';
-const CHART_AREA_CLASS = 'magic-bento__chart-area [fill:rgba(var(--mb-accent-rgb),0.14)]';
-const CHART_LINE_CLASS =
-  'magic-bento__chart-line fill-none [stroke:rgb(var(--mb-accent-rgb))] [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.6]';
-const SCRUB_CLASS =
-  'pointer-events-none absolute top-0 bottom-0 left-0 w-px opacity-0 transition-opacity duration-[180ms] [background:linear-gradient(to_bottom,rgba(var(--mb-accent-rgb),0),rgba(var(--mb-accent-rgb),0.35))] [[data-scrub]_&]:opacity-100';
-const SCRUB_DOT_CLASS =
-  'absolute top-0 left-0 -mt-[3.5px] -ml-[3px] h-[7px] w-[7px] rounded-full [background:rgb(var(--mb-accent-rgb))] [box-shadow:0_0_0_3px_var(--mb-ring)]';
-const BARS_CLASS = 'magic-bento__bars flex min-h-0 flex-1 flex-col';
-const BARS_PLOT_CLASS = 'mt-2 flex min-h-0 flex-1 items-end gap-[5px]';
-const BAR_CLASS =
-  'magic-bento__bar relative h-[calc(var(--h)*100%)] min-h-[3px] flex-1 origin-bottom rounded-[3px_3px_2px_2px] bg-[rgba(var(--mb-accent-rgb),0.18)] transition-[background-color,filter] duration-200 hover:bg-[rgba(var(--mb-accent-rgb),0.42)] data-[peak]:bg-[rgb(var(--mb-accent-rgb))] data-[peak]:hover:brightness-110';
 const COLLAB_CLASS =
   'relative flex min-h-0 flex-col overflow-hidden px-4 pt-4 pb-[22px] rounded-[var(--mb-inner-radius)] [background:var(--mb-well)] [box-shadow:inset_0_0_0_1px_var(--mb-well-edge)]';
 const DOC_TITLE_CLASS = 'text-[13px] leading-[18px] font-semibold text-[color:var(--mb-ink)]';
@@ -365,21 +344,6 @@ const STYLE = `
 @keyframes magic-bento-path-b{0%,100%{translate: 0 0}35%{translate: -40px 14px}70%{translate: -8px -22px}}
 `;
 
-const DEFAULT_ITEMS: MagicBentoItem[] = [
-  { title: 'Analytics', description: 'Track user behavior', visual: 'analytics' },
-  { title: 'Dashboard', description: 'Centralized data view', visual: 'dashboard' },
-  {
-    title: 'Collaboration',
-    description: 'Work together seamlessly',
-    visual: 'collaboration',
-    colSpan: 2,
-    rowSpan: 2,
-  },
-  { title: 'Automation', description: 'Streamline workflows', visual: 'automation', colSpan: 2, rowSpan: 2 },
-  { title: 'Integration', description: 'Connect favorite tools', visual: 'integration' },
-  { title: 'Security', description: 'Enterprise-grade protection', visual: 'security' },
-];
-
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 const vars = (values: Record<string, string | number>) => values as CSSProperties;
@@ -403,178 +367,6 @@ const inkFor = (rgb: number[]) => {
   const [r, g, b] = rgb.map((channel) => channel / 255);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? '#121016' : '#ffffff';
 };
-
-const CHART = [3.1, 3.8, 3.5, 4.9, 4.4, 5.8, 5.3, 6.9, 6.5, 8.2, 9.4, 12.4];
-
-const curve = (values: number[], width: number, height: number) => {
-  const top = 6;
-  const bottom = 2;
-  const low = Math.min(...values) * 0.7;
-  const high = Math.max(...values);
-  const points: number[][] = values.map((value, index) => [
-    (index / (values.length - 1)) * width,
-    top + (1 - (value - low) / (high - low)) * (height - top - bottom),
-  ]);
-  const count = points.length;
-  const slopes: number[] = [];
-  for (let i = 0; i < count - 1; i++) {
-    slopes.push((points[i + 1][1] - points[i][1]) / (points[i + 1][0] - points[i][0]));
-  }
-  const tangents = points.map((_, i) => {
-    if (i === 0) return slopes[0];
-    if (i === count - 1) return slopes[count - 2];
-    return slopes[i - 1] * slopes[i] > 0 ? (slopes[i - 1] + slopes[i]) / 2 : 0;
-  });
-  for (let i = 0; i < count - 1; i++) {
-    if (slopes[i] === 0) {
-      tangents[i] = 0;
-      tangents[i + 1] = 0;
-      continue;
-    }
-    const a = tangents[i] / slopes[i];
-    const b = tangents[i + 1] / slopes[i];
-    const length = a * a + b * b;
-    if (length > 9) {
-      const scale = 3 / Math.sqrt(length);
-      tangents[i] = scale * a * slopes[i];
-      tangents[i + 1] = scale * b * slopes[i];
-    }
-  }
-  let line = `M${points[0][0].toFixed(2)},${points[0][1].toFixed(2)}`;
-  const samples: number[][] = [];
-  for (let i = 0; i < count - 1; i++) {
-    const [x0, y0] = points[i];
-    const [x1, y1] = points[i + 1];
-    const third = (x1 - x0) / 3;
-    const c1 = [x0 + third, y0 + tangents[i] * third];
-    const c2 = [x1 - third, y1 - tangents[i + 1] * third];
-    line += ` C${c1[0].toFixed(2)},${c1[1].toFixed(2)} ${c2[0].toFixed(2)},${c2[1].toFixed(2)} ${x1.toFixed(2)},${y1.toFixed(2)}`;
-    for (let step = 0; step < 12; step++) {
-      const t = step / 12;
-      const u = 1 - t;
-      samples.push([
-        u * u * u * x0 + 3 * u * u * t * c1[0] + 3 * u * t * t * c2[0] + t * t * t * x1,
-        u * u * u * y0 + 3 * u * u * t * c1[1] + 3 * u * t * t * c2[1] + t * t * t * y1,
-      ]);
-    }
-  }
-  samples.push(points[count - 1]);
-  const area = `${line} L${width.toFixed(2)},${height.toFixed(2)} L0,${height.toFixed(2)} Z`;
-  return { line, area, samples };
-};
-
-const sampleAt = (samples: number[][], x: number) => {
-  let index = 1;
-  while (index < samples.length - 1 && samples[index][0] < x) index++;
-  const [x0, y0] = samples[index - 1];
-  const [x1, y1] = samples[index];
-  const t = x1 === x0 ? 0 : clamp((x - x0) / (x1 - x0), 0, 1);
-  return y0 + (y1 - y0) * t;
-};
-
-const AnalyticsVisual = () => {
-  const chartRef = useRef<HTMLDivElement>(null);
-  const plotRef = useRef<HTMLDivElement>(null);
-  const scrubRef = useRef<HTMLSpanElement>(null);
-  const dotRef = useRef<HTMLSpanElement>(null);
-  const valueRef = useRef<HTMLSpanElement>(null);
-  const noteRef = useRef<HTMLSpanElement>(null);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-
-  useIsomorphicLayoutEffect(() => {
-    const plot = plotRef.current;
-    if (!plot) return;
-    const update = () => {
-      const next = { width: plot.clientWidth, height: plot.clientHeight };
-      setSize((previous) =>
-        previous && previous.width === next.width && previous.height === next.height ? previous : next,
-      );
-    };
-    update();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(update);
-    observer.observe(plot);
-    return () => observer.disconnect();
-  }, []);
-
-  const shape = useMemo(
-    () => (size && size.width > 4 && size.height > 4 ? curve(CHART, size.width, size.height) : null),
-    [size],
-  );
-
-  const scrub = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const plot = plotRef.current;
-    const chart = chartRef.current;
-    const line = scrubRef.current;
-    const dot = dotRef.current;
-    const label = valueRef.current;
-    const note = noteRef.current;
-    if (!shape || !plot || !chart || !line || !dot || !label || !note) return;
-    const rect = plot.getBoundingClientRect();
-    const x = clamp(event.clientX - rect.left, 0, rect.width);
-    const y = sampleAt(shape.samples, x);
-    const position = (x / Math.max(1, rect.width)) * (CHART.length - 1);
-    const index = Math.floor(position);
-    const next = Math.min(CHART.length - 1, index + 1);
-    const value = CHART[index] + (CHART[next] - CHART[index]) * (position - index);
-    chart.dataset.scrub = '';
-    line.style.transform = `translateX(${x.toFixed(1)}px)`;
-    dot.style.transform = `translateY(${y.toFixed(1)}px)`;
-    label.textContent = `${value.toFixed(1)}k`;
-    note.textContent = `Oct ${Math.round(position) + 1}`;
-  };
-
-  const rest = () => {
-    if (chartRef.current) delete chartRef.current.dataset.scrub;
-    if (valueRef.current) valueRef.current.textContent = `${CHART[CHART.length - 1].toFixed(1)}k`;
-    if (noteRef.current) noteRef.current.textContent = '+18%';
-  };
-
-  return (
-    <div ref={chartRef} className={CHART_CLASS} onPointerMove={scrub} onPointerDown={scrub} onPointerLeave={rest}>
-      <div className={FIGURE_CLASS}>
-        <span ref={valueRef} className={FIGURE_VALUE_CLASS}>
-          {CHART[CHART.length - 1].toFixed(1)}k
-        </span>
-        <span ref={noteRef} className={FIGURE_NOTE_CLASS}>
-          +18%
-        </span>
-      </div>
-      <div ref={plotRef} className={PLOT_CLASS}>
-        {shape && size && (
-          <svg viewBox={`0 0 ${size.width} ${size.height}`} aria-hidden="true">
-            <path className={CHART_AREA_CLASS} d={shape.area} />
-            <path className={CHART_LINE_CLASS} d={shape.line} pathLength="1" />
-          </svg>
-        )}
-        <span ref={scrubRef} className={SCRUB_CLASS}>
-          <span ref={dotRef} className={SCRUB_DOT_CLASS} />
-        </span>
-      </div>
-    </div>
-  );
-};
-
-const BARS = [42, 58, 49, 71, 63, 88, 76];
-
-const DashboardVisual = () => (
-  <div className={BARS_CLASS}>
-    <div className={FIGURE_CLASS}>
-      <span className={FIGURE_VALUE_CLASS}>$48.2k</span>
-      <span className={FIGURE_NOTE_CLASS}>Weekly</span>
-    </div>
-    <div className={BARS_PLOT_CLASS}>
-      {BARS.map((height, index) => (
-        <span
-          key={index}
-          className={BAR_CLASS}
-          data-peak={height === Math.max(...BARS) ? '' : undefined}
-          style={vars({ '--h': height / 100, '--i': index })}
-        />
-      ))}
-    </div>
-  </div>
-);
 
 const ARROW = (
   <svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true">
@@ -712,8 +504,6 @@ const SecurityVisual = () => (
 );
 
 const VISUALS: Record<string, () => ReactNode> = {
-  analytics: AnalyticsVisual,
-  dashboard: DashboardVisual,
   collaboration: CollaborationVisual,
   automation: AutomationVisual,
   integration: IntegrationVisual,
@@ -758,7 +548,7 @@ function resolveColumnCount(width: number, columns: number, gap: number, minColu
 }
 
 const MagicBento = ({
-  items = DEFAULT_ITEMS,
+  items = [],
   columns = 4,
   minColumnWidth = MIN_CELL,
   rowHeight = 200,
