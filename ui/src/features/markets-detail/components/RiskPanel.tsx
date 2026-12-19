@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { IconAlertTriangle, IconShieldCheck } from '@tabler/icons-react';
 import { MissingData, MissingValue } from '../../../components/ui/MissingData.tsx';
 import { DEFAULT_RISK_PROFILE_LABEL, humanizeReason } from '../format.ts';
-import { formatPercent } from '../marketsCopy.ts';
+import { actionLabel, formatPercent } from '../marketsCopy.ts';
 import type { Analysis, RiskProfileResponse } from '../types.ts';
-import { SmallMetric } from './MarketPrimitives.tsx';
+import { MetricLabel, SmallMetric } from './MarketPrimitives.tsx';
 
 export function RiskPanel({
   analysis,
@@ -37,12 +37,19 @@ export function RiskPanel({
     <MissingValue />
   );
 
+  const rawBaseSignal = risk?.pre_risk_action ?? analysis?.signal;
+
   return (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <IconShieldCheck aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
-          <h2 className="text-sm font-medium text-ink">Riesgo</h2>
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <IconShieldCheck aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
+            <h2 className="text-sm font-medium text-ink">Riesgo</h2>
+          </div>
+          <p className="mt-1 text-xs text-ink-secondary">
+            Límites configurados para controlar tu exposición en este activo.
+          </p>
         </div>
         <div className="flex items-center gap-2">
           {analysis && !analysisError ? (
@@ -69,14 +76,17 @@ export function RiskPanel({
       ) : (
         <>
           <div className="grid grid-cols-3 gap-3">
-            <SmallMetric label="Tamaño" value={formatPercent(risk?.position_size)} />
-            <SmallMetric label="Stop" value={formatPercent(risk?.stop_loss)} />
-            <SmallMetric label="Objetivo" value={formatPercent(risk?.take_profit)} />
+            <SmallMetric label={<MetricLabel term="positionSize" />} value={formatPercent(risk?.position_size)} />
+            <SmallMetric label={<MetricLabel term="stopLoss" />} value={formatPercent(risk?.stop_loss)} />
+            <SmallMetric label={<MetricLabel term="takeProfit" />} value={formatPercent(risk?.take_profit)} />
           </div>
 
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <SmallMetric label="Perfil" value={profileLabel} />
-            <SmallMetric label="Base" value={risk?.pre_risk_action ?? analysis?.signal ?? <MissingValue />} />
+            <SmallMetric label={<MetricLabel term="riskProfile" />} value={profileLabel} />
+            <SmallMetric
+              label={<MetricLabel term="baseSignal" />}
+              value={rawBaseSignal ? actionLabel(rawBaseSignal) : <MissingValue />}
+            />
           </div>
 
           {blocked.length > 0 && (

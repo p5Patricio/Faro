@@ -6,6 +6,7 @@ import {
   formatAbsoluteEsMx,
   formatNotificationKind,
   formatNotificationStatus,
+  formatNotificationTitle,
 } from '../format.ts';
 
 export function TelegramRecentNotificationsSection({
@@ -94,7 +95,7 @@ export function TelegramRecentNotificationsSection({
                     <td className="whitespace-nowrap px-3.5 py-3 align-top text-ink-secondary">
                       {formatNotificationKind(item.kind)}
                     </td>
-                    <td className="px-3.5 py-3 align-top text-ink">{item.title}</td>
+                    <td className="px-3.5 py-3 align-top text-ink">{formatNotificationTitle(item.title)}</td>
                     <td className="whitespace-nowrap px-3.5 py-3 text-right align-top">
                       <WarmTooltip
                         content={

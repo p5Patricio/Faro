@@ -8,6 +8,7 @@ import {
 } from '@tabler/icons-react';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
+import { InfoLabel } from '../../../components/ui/Tooltip.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { BASE_CURRENCY, formatCents, formatSignedCents } from '../lib/format.ts';
 import type {
@@ -54,7 +55,17 @@ export function InvestableSurplusPanel({
       {investableSurplus.data_sufficient ? (
         <InsightCard investableSurplus={investableSurplus} emergencyFund={emergencyFund} />
       ) : (
-        <Panel title="Excedente invertible" icon={<IconPigMoney aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
+        <Panel
+          title={(
+            <h2 className="truncate text-sm font-medium text-ink">
+              <InfoLabel
+                label="Excedente invertible"
+                hint="Dinero que te sobró en el mes después de gastos y que queda disponible una vez cubierto tu fondo de emergencia."
+              />
+            </h2>
+          )}
+          icon={<IconPigMoney aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
+        >
           <EmptyState
             icon={<IconPigMoney aria-hidden="true" size={24} stroke={1.75} />}
             title="Todavía no hay suficiente información"
@@ -285,7 +296,12 @@ function InsightCard({
         "after:pointer-events-none after:absolute after:[inset:-40%_-10%_auto_auto] after:h-[260px] after:w-[260px] after:rounded-full after:bg-[radial-gradient(circle,color-mix(in_srgb,var(--color-beam)_20%,transparent),transparent_70%)] after:content-['']",
       )}
     >
-      <p className="relative text-[11px] font-semibold uppercase tracking-wider text-beam">Excedente invertible</p>
+      <p className="relative text-[11px] font-semibold uppercase tracking-wider text-beam">
+        <InfoLabel
+          label="Excedente invertible"
+          hint="Dinero que te sobró en el mes después de gastos y que queda disponible una vez cubierto tu fondo de emergencia."
+        />
+      </p>
       <p className="font-display relative mt-2.5 max-w-[70ch] text-[26px] leading-[1.28] text-cream">{sentence}</p>
       {followUp ? (
         <p className="relative mt-3 max-w-[70ch] text-[13px] leading-relaxed text-ink-secondary">{followUp}</p>

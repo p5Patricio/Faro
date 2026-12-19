@@ -37,7 +37,7 @@ export function MetricLabel({ term }: { term: keyof typeof METRIC_COPY }) {
   return <InfoLabel label={METRIC_COPY[term].label} hint={METRIC_COPY[term].hint} />;
 }
 
-export function InfoRow({ label, value }: { label: string; value: ReactNode }) {
+export function InfoRow({ label, value }: { label: ReactNode; value: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-hairline/45 pb-2 last:border-b-0 last:pb-0">
       <span className="text-ink-muted">{label}</span>

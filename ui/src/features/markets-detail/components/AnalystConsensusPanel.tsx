@@ -8,7 +8,7 @@ import {
   recommendationTone,
 } from '../format.ts';
 import type { AnalystConsensusResponse } from '../types.ts';
-import { SmallMetric } from './MarketPrimitives.tsx';
+import { MetricLabel, SmallMetric } from './MarketPrimitives.tsx';
 
 export function AnalystConsensusPanel({
   consensus,
@@ -21,13 +21,18 @@ export function AnalystConsensusPanel({
 }) {
   return (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <IconUsers aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
-          <h2 className="text-sm font-medium text-ink">Consenso de analistas</h2>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2">
+            <IconUsers aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
+            <h2 className="text-sm font-medium text-ink">Consenso de analistas</h2>
+          </div>
+          <p className="mt-1 text-xs text-ink-secondary">
+            Referencia pública de analistas externos; no es asesoría de inversión.
+          </p>
         </div>
         {consensus ? (
-          <span className={`rounded-md px-2 py-1 text-xs ${recommendationTone(consensus.recommendation_key)}`}>
+          <span className={`shrink-0 rounded-md px-2 py-1 text-xs ${recommendationTone(consensus.recommendation_key)}`}>
             {recommendationLabel(consensus.recommendation_key)}
           </span>
         ) : null}
@@ -44,10 +49,10 @@ export function AnalystConsensusPanel({
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-3">
-            <SmallMetric label="Analistas" value={formatCount(consensus.analyst_count)} />
-            <SmallMetric label="Objetivo medio" value={formatCurrencyOrNA(consensus.target_mean)} />
+            <SmallMetric label={<MetricLabel term="analystCount" />} value={formatCount(consensus.analyst_count)} />
+            <SmallMetric label={<MetricLabel term="analystTargetMean" />} value={formatCurrencyOrNA(consensus.target_mean)} />
             <SmallMetric
-              label="Rango"
+              label={<MetricLabel term="analystTargetRange" />}
               value={`${formatCurrencyOrNA(consensus.target_low)} - ${formatCurrencyOrNA(consensus.target_high)}`}
             />
           </div>

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { IconTrendingDown, IconTrendingUp } from '@tabler/icons-react';
 import { MissingValue } from '../../../../components/ui/MissingData.tsx';
+import { actionLabel } from '../../../../lib/actionLabel.ts';
 import { useHomeResource, type HomeResourceState } from '../../hooks/useHomeResource.ts';
 import type { DashboardSignalItem, DashboardSignalsResponse } from '../../types.ts';
 import { DashboardCard } from '../DashboardCard.tsx';
@@ -56,7 +57,7 @@ function SignalList({
                     <span className="ml-1.5 truncate text-ink-secondary">{item.name}</span>
                   </div>
                   <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold ${pillClass}`}>
-                    {item.signal}
+                    {actionLabel(item.signal)}
                   </span>
                 </div>
                 <div className="mt-1.5 flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { actionLabel, humanizeBlockedReason } from './marketsCopy.ts';
 import type { FeedbackMetadata, RiskProfileScopeType, Signal } from './types.ts';
 
 export const DEFAULT_RISK_PROFILE_LABEL = 'Perfil predeterminado (aún no guardas uno)';
@@ -44,17 +45,17 @@ export function alertTone(status: string) {
 }
 
 export function statusLabel(status: string) {
-  if (status === 'critical') return 'Critica';
-  if (status === 'warning') return 'Revision';
-  if (status === 'info') return 'Info';
-  if (status === 'ok') return 'OK';
+  if (status === 'critical') return 'Crítica';
+  if (status === 'warning') return 'Revisión';
+  if (status === 'info') return 'Informativa';
+  if (status === 'ok') return 'Correcto';
   return 'Falta información';
 }
 
 export function scopeLabel(scopeType: RiskProfileScopeType, scopeValue: string) {
-  if (scopeType === 'ticker') return `Ticker ${scopeValue || 'sin activo'}`;
-  if (scopeType === 'asset_class') return `Clase ${scopeValue || 'sin clase'}`;
-  return 'Perfil global del usuario';
+  if (scopeType === 'ticker') return `Solo para ${scopeValue || 'este activo'}`;
+  if (scopeType === 'asset_class') return `Categoría ${scopeValue || 'sin categoría'}`;
+  return 'Perfil general (todos los activos)';
 }
 
 export function hasProbabilities(probabilities?: Record<string, number | null | undefined> | null): boolean {
@@ -174,17 +175,13 @@ export function formatShortDate(value: string) {
 }
 
 export function humanizeReason(reason: string) {
-  const map: Record<string, string> = {
-    confidence_below_trade_threshold: 'Confianza insuficiente',
-    short_disabled: 'Ventas en corto desactivadas',
-    expected_risk_above_limit: 'Riesgo esperado sobre el límite',
-  };
-  return map[reason] ?? reason.replaceAll('_', ' ');
+  return humanizeBlockedReason(reason);
 }
 
 export function feedbackLabel(feedback?: FeedbackMetadata) {
   if (!feedback || feedback.actual_label === undefined || feedback.actual_label === null) return 'Pendiente';
-  if (feedback.is_correct === true) return `Acertó (${feedback.actual_label})`;
-  if (feedback.is_correct === false) return `Falló (${feedback.actual_label})`;
-  return feedback.actual_label;
+  const label = actionLabel(feedback.actual_label);
+  if (feedback.is_correct === true) return `Acertó (${label})`;
+  if (feedback.is_correct === false) return `Falló (${label})`;
+  return label;
 }
