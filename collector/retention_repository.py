@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from collector.local_repository import LocalPostgresRepository
@@ -25,19 +26,21 @@ class RetentionRepository(LocalPostgresRepository):
         """Insert once per UUID; returns False when it was already imported."""
         columns = (*SUMMARY_COLUMNS, "details", "xml")
         values = [*(document[c] for c in SUMMARY_COLUMNS), Jsonb(document), xml]
+        query = sql.SQL(
+            "INSERT INTO retention_documents ({cols}) VALUES ({placeholders}) ON CONFLICT (uuid) DO NOTHING"
+        ).format(
+            cols=sql.SQL(", ").join(sql.Identifier(c) for c in columns),
+            placeholders=sql.SQL(", ").join(sql.Placeholder() for _ in columns),
+        )
         with self._cursor() as cur:
-            cur.execute(
-                f"INSERT INTO retention_documents ({', '.join(columns)}) "
-                f"VALUES ({', '.join(['%s'] * len(columns))}) ON CONFLICT (uuid) DO NOTHING",
-                values,
-            )
+            cur.execute(query, values)
             return cur.rowcount == 1
 
     def get_documents(self, year: int) -> list[dict[str, Any]]:
+        query = sql.SQL(
+            "SELECT {cols}, details, imported_at FROM retention_documents "
+            "WHERE year = %s ORDER BY month_start, concept, uuid"
+        ).format(cols=sql.SQL(", ").join(sql.Identifier(c) for c in SUMMARY_COLUMNS))
         with self._cursor() as cur:
-            cur.execute(
-                f"SELECT {', '.join(SUMMARY_COLUMNS)}, details, imported_at FROM retention_documents "
-                "WHERE year = %s ORDER BY month_start, concept, uuid",
-                (year,),
-            )
+            cur.execute(query, (year,))
             return cur.fetchall()

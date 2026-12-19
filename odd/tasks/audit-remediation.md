@@ -174,7 +174,7 @@ Outside the repository
 | B2.1 | S1 | delegated (Neon) | done | claude/remediation-b2-1 |
 | B2.2 | S1 | delegated (Neon) | done | claude/remediation-b2-2 |
 | B3.1 | S4 | delegated (Neon) | done | claude/remediation-b3-1 |
-| B3.2 | S4 | delegated (Neon) | pending | — |
+| B3.2 | S4 | delegated (Neon) | done | claude/remediation-b3-2 |
 | B3.3 | S4 | inline | pending | — |
 | B3.4 | S4 | delegated (Neon) | pending | — |
 | B3.5 | S4 | inline | pending | — |
@@ -249,4 +249,10 @@ Outside the repository
   FastAPI imports; `tests/test_api_structure.py` pins the 49 routes. Differential by Claude against the
   live DB (read-only GETs, base `claude/remediation-b2-2` in a temp worktree vs this branch): 17 routes,
   identical status and bodies. Pytest 1,071 passed, ruff clean. Risk: none.
-- Next: B3.2 (split `collector/local_repository.py`). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L13 (2026-12-18): B3.2 by Neon: `collector/local_repository.py` 2,166 → 88-line facade over
+  `collector/repositories/` (base + 10 domain mixins, all < 370 lines); dynamic SQL via `psycopg.sql` and
+  `validate_order_direction` (F10), also in the CFDI and retention repositories; 65 public methods pinned
+  by `tests/test_repository_structure.py`. Differential by Claude on the live DB: 29 GET routes (market,
+  finance, investments, CFDI, retentions, dashboard, macro) identical except `configured` on news/Telegram,
+  explained by the base worktree having no `.env` (environment, not code). Pytest 1,080 passed. Risk: none.
+- Next: B3.3 (Decimal, defusedxml, CORS, ruff/mypy). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
