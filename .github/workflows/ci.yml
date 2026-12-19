@@ -48,6 +48,9 @@ jobs:
       - name: Lint
         run: ruff check .
 
+      - name: Type check
+        run: mypy api
+
       - name: Apply local Postgres migrations
         run: python -m db.migrate
 

@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from api.main import get_repository
+from api.dependencies import get_repository
 from brain.investments.ledger import LedgerError, compute_ledger, yearly_worksheet
 from brain.investments.retenciones import (
     GENERIC_RFC,

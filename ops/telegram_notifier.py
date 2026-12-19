@@ -150,7 +150,7 @@ def _endpoint(token: str) -> str:
 def _response_detail(response: Any) -> str:
     try:
         return str(response.json())
-    except Exception:
+    except (ValueError, TypeError, AttributeError):
         return str(getattr(response, "text", "") or getattr(response, "url", ""))
 
 
@@ -196,7 +196,7 @@ def send_telegram_message(
                     return {"sent": False, "reason": "telegram_rate_limited"}
                 try:
                     retry_after = int(response.json()["parameters"]["retry_after"])
-                except Exception:
+                except (ValueError, TypeError, KeyError, AttributeError):
                     retry_after = 1
                 sleep(retry_after)
                 attempt += 1

@@ -39,6 +39,13 @@ class AppConfig:
     # dodge the rate limiter by rotating that header.
     trust_proxy: bool = False
 
+    def __post_init__(self) -> None:
+        if self.environment != "test" and "*" in self.cors_origins:
+            raise ValueError(
+                "API_CORS_ORIGINS cannot contain '*' outside the 'test' environment; "
+                "specify explicit allowed origins instead."
+            )
+
     @classmethod
     def from_env(cls) -> AppConfig:
         environment = normalize_environment(os.getenv("APP_ENV", "development"))

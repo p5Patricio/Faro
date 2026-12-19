@@ -11,10 +11,10 @@ from typing import Any
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from collector.repositories.base import _json_safe, _timestamp_or_none, _where_clause
+from collector.repositories.base import _json_safe, _RepositoryBase, _timestamp_or_none, _where_clause
 
 
-class IngestionMixin:
+class IngestionMixin(_RepositoryBase):
     def insert_ingestion_run(
         self,
         source: str,

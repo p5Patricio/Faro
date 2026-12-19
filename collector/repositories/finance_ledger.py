@@ -12,10 +12,10 @@ from typing import Any
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from collector.repositories.base import _json_safe, _timestamp_or_none, _where_clause
+from collector.repositories.base import _json_safe, _RepositoryBase, _timestamp_or_none, _where_clause
 
 
-class FinanceLedgerMixin:
+class FinanceLedgerMixin(_RepositoryBase):
     def get_finance_categories(self) -> list[dict[str, Any]]:
         """Active categories, for ``ops/finance_bot.py``'s free-text matcher
         AND ``api/routers/finance.py``'s ``GET /categories`` (which also
@@ -166,4 +166,4 @@ class FinanceLedgerMixin:
                 "SELECT * FROM finance_transactions WHERE client_id = %s",
                 (row["client_id"],),
             )
-            return cur.fetchone()
+            return self._require_row(cur, "UPSERT finance_transactions")

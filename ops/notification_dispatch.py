@@ -22,6 +22,7 @@ propagating.
 
 from __future__ import annotations
 
+import logging
 import time
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -42,6 +43,8 @@ from ops.notification_rules import (
     evaluate_stale_data,
 )
 from ops.telegram_notifier import TelegramConfig, escape_html, send_telegram_message
+
+logger = logging.getLogger(__name__)
 
 # The scheduler's inference step writes its report under this name (design.md
 # section 7-B: "The dispatcher reads reports/inference_job.json via the
@@ -285,7 +288,8 @@ def _signal_transition_events(
         resolved_asset_id: str | None
         try:
             resolved_asset_id = repository.get_asset_id(ticker)
-        except Exception:
+        except Exception as error:
+            logger.warning("Could not resolve asset_id for %s: %s: %s", ticker, type(error).__name__, error)
             resolved_asset_id = None
 
         if rule_asset_id is not None and resolved_asset_id != rule_asset_id:

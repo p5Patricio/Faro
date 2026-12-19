@@ -18,12 +18,13 @@ from collector.repositories.base import (
     _json_value,
     _limit_clause,
     _order_sql,
+    _RepositoryBase,
     _timestamp_or_none,
     _where_clause,
 )
 
 
-class ModelsMixin:
+class ModelsMixin(_RepositoryBase):
     # -- Model runs / predictions --------------------------------------------
 
     def create_model_run(
@@ -62,7 +63,7 @@ class ModelsMixin:
                     artifact_uri,
                 ),
             )
-            row = cur.fetchone()
+            row = self._require_row(cur, "INSERT INTO model_runs")
         return row["id"]
 
     def get_model_run(self, model_name: str, model_version: str) -> dict[str, Any]:
@@ -230,7 +231,7 @@ class ModelsMixin:
                     Jsonb(_json_safe(metrics)),
                 ),
             )
-            row = cur.fetchone()
+            row = self._require_row(cur, "INSERT INTO backtests")
         return row["id"]
 
     def get_backtests(

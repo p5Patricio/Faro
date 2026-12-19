@@ -53,7 +53,6 @@ from collector.repositories.risk_profiles import RiskProfilesMixin
 
 
 class LocalPostgresRepository(
-    _RepositoryBase,
     MarketDataMixin,
     FundamentalsMixin,
     ModelsMixin,
@@ -64,6 +63,7 @@ class LocalPostgresRepository(
     FinanceLedgerMixin,
     FinancePlanningMixin,
     FinanceRecurringBillsMixin,
+    _RepositoryBase,
 ):
     """Thin psycopg3 repository facade for the local Postgres database.
 

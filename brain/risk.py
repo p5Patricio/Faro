@@ -59,7 +59,7 @@ def _blocked_reasons(
     expected_risk: float | None,
     policy: RiskPolicy,
 ) -> list[str]:
-    reasons = []
+    reasons: list[str] = []
     if action not in TRADE_ACTIONS:
         return reasons
     if action == "SELL" and not policy.allow_short:

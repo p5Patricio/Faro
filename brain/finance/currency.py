@@ -6,9 +6,9 @@ currency from here. Pure module -- no I/O, no third-party imports -- so the
 repository can import it without pulling in the ML stack.
 
 Money never touches binary floats on the way to the ledger: the FX rate
-arrives as a float from the API, is converted through ``Decimal(str(x))`` (so
-``17.5`` stays exactly ``17.5``) and the product with integer cents is rounded
-half-up back to integer cents.
+arrives as a ``Decimal`` from the API (and any ``float`` caller is converted
+through ``Decimal(str(x))`` so ``17.5`` stays exactly ``17.5``) and the
+product with integer cents is rounded half-up back to integer cents.
 """
 
 from __future__ import annotations
