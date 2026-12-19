@@ -186,7 +186,7 @@ Outside the repository
 | B5.3 | S1 | delegated (Neon) | done | claude/remediation-b5-3 |
 | B5.4 | S4 | delegated (Claude Sonnet; Neon quota exhausted) | done | claude/remediation-b5-4 |
 | B5.5 | S4 | delegated (Claude Sonnet; Neon quota exhausted) | done | claude/remediation-b5-5 |
-| B5.6 | — | inline | waiting for the user's yes | — |
+| B5.6 | — | delegated (Claude Sonnet) | done (user said "Yes, build it") | claude/remediation-b5-6 |
 
 ## Log
 
@@ -325,4 +325,12 @@ Outside the repository
   identical probabilities (max delta 1e-12, no class change). sklearn warns about 1.8-pickled models on
   load (70,839 warnings, no output change) until the weekly retrain regenerates them. `.venv*/` is now
   in the tracked `.gitignore` (it was only in `.git/info/exclude`). Risk: item 5 (runtime and dependencies).
-- Next: after merge, swap `.venv-3.14` → `.venv` and restart the units; B5.6 waits for the user's yes. B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L28 (2026-12-18): user: "Yes, build it". B5.6 by a Claude Sonnet writer: "Requiere atención" card on Inicio
+  from existing endpoints only (`buildAttentionItems` is pure): failed jobs from `job_failure`
+  notifications (`/api/system/jobs` has no failure field), late daily/weekly jobs, stale crypto (> 1 d),
+  news (> 1 d) and predictions (> 2 d), missing Gemini/Telegram/Finnhub configuration, previous-year
+  constancia not imported (info before Feb 1, warning after); failed sources listed as "No se pudo
+  revisar"; calm state only when every source answered. Lint clean, Vitest 261 passed, build OK. Live
+  check (browser agent): card renders with 2 real items (crypto prices and predictions stale, caused by
+  the broken daily cycle that #53/#54 fix), 10 requests all 200, no console errors. Risk: none.
+- Next: the user merges #53-#73; after merge, recreate `.venv` on 3.14 and restart the units. B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

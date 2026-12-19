@@ -30,6 +30,8 @@ function resolveHomeQueryKey(path: string, params?: Record<string, string | numb
       return queryKeys.dashboard.news(Number(params?.limit ?? 8));
     case '/markets/overview':
       return queryKeys.markets.overview();
+    case '/ai/status':
+      return queryKeys.ai.status();
     case '/telegram/status':
       return queryKeys.telegram.status();
     default:

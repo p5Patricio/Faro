@@ -20,6 +20,9 @@ export const queryKeys = {
     jobs: () => ['system', 'jobs'] as const,
     health: () => ['system', 'health'] as const,
   },
+  ai: {
+    status: () => ['ai', 'status'] as const,
+  },
   telegram: {
     all: ['telegram'] as const,
     status: () => ['telegram', 'status'] as const,
