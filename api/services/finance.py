@@ -1,0 +1,307 @@
+"""Pure validation, transformation, and summary composition helpers for personal finance."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+from api.schemas import FinanceNetWorthItemPayload
+from brain.finance.analytics import (
+    MIN_TRANSACTIONS_PER_TRAILING_MONTH,
+    TRAILING_MONTHS_CONSIDERED,
+    compute_cash_flow_forecast,
+    compute_category_breakdown,
+    compute_emergency_fund_status,
+    compute_fire_number,
+    compute_investable_surplus,
+    compute_monthly_summary,
+    compute_subscription_total,
+    compute_trailing_baseline,
+)
+from brain.finance.currency import (
+    BASE_CURRENCY,
+    base_amount_cents,
+    normalize_currency,
+    resolve_fx_and_base,
+)
+from brain.finance.liquidity import is_liquidity_classified, summarize_net_worth_liquidity
+from brain.finance.recurrence import occurrence_on_or_after
+from collector.local_repository import LocalPostgresRepository
+
+# ``YYYY-MM`` with a real month; year 1000+ keeps ``YYYY-MM-01`` a valid date.
+# (Pydantic's regex engine has no look-around, hence the explicit ranges.)
+MONTH_PATTERN = r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$"
+
+
+class FinanceValidationError(ValueError):
+    """Domain validation error surfaced as HTTP 422 by finance routers."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+def require_base_currency(currency: str, *, subject: str) -> str:
+    """Bills, goals and budgets are base-currency only in v1: they have no
+    FX-rate column and their totals are summed as plain base cents, so any
+    other currency is refused up front instead of being summed at face value.
+    Returns the normalized (upper-case) code."""
+    normalized = normalize_currency(currency)
+    if normalized != BASE_CURRENCY:
+        raise FinanceValidationError(
+            f"{subject} solo admiten {BASE_CURRENCY} por ahora (se recibió {normalized})."
+        )
+    return normalized
+
+
+def fx_required_detail(currency: str) -> str:
+    return (
+        f"Una transacción en {currency} necesita un tipo de cambio a {BASE_CURRENCY} mayor que cero, "
+        f"y su monto convertido no puede exceder el límite permitido."
+    )
+
+
+def apply_transaction_base_amounts(
+    row: dict[str, Any], *, account: dict[str, Any] | None, existing: dict[str, Any] | None
+) -> None:
+    """Validate ``row``'s currency against its account and set the
+    materialized ``fx_rate_to_base`` / ``amount_base_cents`` on ``row``.
+
+    Rules (decision D1): the transaction's currency must be its account's;
+    the base currency always gets rate 1; a foreign currency needs a
+    positive rate. The base amount is computed here, never taken from the
+    client.
+
+    ``row`` only holds the fields the client sent (``exclude_unset``), and
+    ``amount_cents`` / ``currency`` are always among them. So "the edit does
+    not touch the money" is decided by comparing them with the stored row: a
+    foreign-currency edit that leaves amount and currency unchanged and sends
+    no rate (a notes edit, a soft-delete) leaves the stored rate and base
+    amount untouched instead of failing or clobbering them. An amount-only
+    edit reuses the stored rate; a new row must carry its own.
+    """
+    if account is None:
+        raise FinanceValidationError("La cuenta indicada no existe.")
+    currency = row["currency"]
+    account_currency = normalize_currency(account["currency"])
+    if currency != account_currency:
+        raise FinanceValidationError(
+            f"La moneda de la transacción ({currency}) debe ser la de la cuenta ({account_currency})."
+        )
+
+    fx_rate = row.get("fx_rate_to_base")
+    if currency != BASE_CURRENCY and fx_rate is None and existing is not None:
+        if normalize_currency(existing["currency"]) == currency:
+            if existing["amount_cents"] == row["amount_cents"]:
+                row.pop("fx_rate_to_base", None)
+                return
+            fx_rate = existing.get("fx_rate_to_base")
+
+    try:
+        stored_rate, base_cents = resolve_fx_and_base(row["amount_cents"], currency, fx_rate)
+    except (ValueError, ArithmeticError):
+        # decimal.InvalidOperation is an ArithmeticError, not a ValueError.
+        raise FinanceValidationError(fx_required_detail(currency)) from None
+    row["fx_rate_to_base"] = stored_rate
+    row["amount_base_cents"] = base_cents
+
+
+def with_liquidity(snapshot: dict[str, Any], *, flags_available: bool) -> dict[str, Any]:
+    """A snapshot plus its liquidity figures: ``liquid_assets_cents`` (the
+    base amounts of the assets flagged liquid, liabilities NOT subtracted;
+    null when the database has no liquidity flags), the counts of liquid and
+    unclassified assets, and ``liquidity_flags_available``."""
+    return {
+        **snapshot,
+        **summarize_net_worth_liquidity(snapshot["items"], flags_available=flags_available),
+    }
+
+
+def resolve_net_worth_item(item: FinanceNetWorthItemPayload) -> dict[str, Any]:
+    """One worksheet line with its materialized base amount. The base
+    currency gets rate 1; a foreign currency must bring a positive rate
+    (422 naming the offending line, so a mixed worksheet is never summed at
+    face value).
+
+    ``is_liquid`` is passed on only when the client sent it (a liability never
+    carries one); when absent, the repository decides (see
+    ``LocalPostgresRepository._resolve_liquidity_flag``)."""
+    data = item.model_dump(exclude={"is_liquid"})
+    if not item.is_asset:
+        data["is_liquid"] = None
+    elif "is_liquid" in item.model_fields_set:
+        data["is_liquid"] = item.is_liquid
+    data["currency"] = normalize_currency(data["currency"])
+    try:
+        data["fx_rate_to_base"], data["amount_base_cents"] = resolve_fx_and_base(
+            data["amount_cents"], data["currency"], data["fx_rate_to_base"]
+        )
+    except (ValueError, ArithmeticError):
+        raise FinanceValidationError(
+            f"El concepto «{data['label']}» está en {data['currency']}: "
+            f"indica un tipo de cambio a {BASE_CURRENCY} mayor que cero "
+            f"y un monto que no exceda el límite."
+        ) from None
+    return data
+
+
+def with_next_due_date(bills: list[dict[str, Any]], *, today: date) -> list[dict[str, Any]]:
+    """Every ACTIVE bill gets a next due date. Saving a bill persists its
+    pending occurrence, so this only fills in for a bill that has none (one
+    written before occurrences were generated, or inserted by hand): its next
+    due date is derived, read-only, as the earliest schedule date on or after
+    ``today``. Marking that date paid upserts the row, so the derived date
+    behaves like a stored one."""
+    completed: list[dict[str, Any]] = []
+    for bill in bills:
+        if bill["is_active"] and bill.get("next_due_date") is None:
+            bill = {
+                **bill,
+                "next_due_date": occurrence_on_or_after(bill["anchor_due_date"], bill["frequency"], today),
+                "next_status": "pending",
+            }
+        completed.append(bill)
+    return completed
+
+
+def trailing_months(month: str, *, count: int) -> list[str]:
+    """The `count` calendar months strictly BEFORE `month`, oldest first --
+    never includes the still-in-progress current month, so a trailing
+    average is only ever built from completed months."""
+    year, mon = (int(part) for part in month.split("-"))
+    months: list[str] = []
+    for _ in range(count):
+        mon -= 1
+        if mon == 0:
+            mon = 12
+            year -= 1
+        months.append(f"{year:04d}-{mon:02d}")
+    return list(reversed(months))
+
+
+def build_finance_summary(
+    repository: LocalPostgresRepository,
+    *,
+    target_month: str,
+    today: date,
+) -> dict[str, Any]:
+    """Compose the personal-finance overview payload for ``target_month``."""
+    categories = repository.get_finance_categories()
+    transactions = repository.get_finance_transactions(month=target_month, limit=10_000)
+    monthly_summary = compute_monthly_summary(transactions, categories)
+    budget_limits = {
+        budget["category_id"]: budget["limit_cents"]
+        for budget in repository.get_finance_budgets(month=target_month)
+    }
+    category_breakdown = compute_category_breakdown(transactions, categories, budget_limits)
+
+    # Baselines over the completed months before `target_month`. Only a
+    # month that meets the coverage rule counts (decision D2); the rest
+    # are skipped, not averaged in as zeros, and their unconverted rows
+    # are still reported through `history`.
+    baseline = compute_trailing_baseline(
+        [
+            compute_monthly_summary(
+                repository.get_finance_transactions(month=trailing_month, limit=10_000), categories
+            )
+            for trailing_month in trailing_months(target_month, count=TRAILING_MONTHS_CONSIDERED)
+        ]
+    )
+    history_sufficient = baseline["months_used"] > 0
+
+    snapshots = repository.get_finance_net_worth_snapshots(limit=1)
+    latest_snapshot = snapshots[0] if snapshots else None
+    net_worth_sufficient = latest_snapshot is not None
+    net_worth_cents = latest_snapshot["net_worth_cents"] if latest_snapshot else 0
+
+    # Liquid assets: only the asset items the user flagged liquid, in base
+    # cents, liabilities NOT subtracted. The database may not have the
+    # flags yet (migration 0013 unapplied): that reads as "unclassified".
+    liquidity_flags_available = repository.net_worth_liquidity_flags_available()
+    liquidity = summarize_net_worth_liquidity(
+        latest_snapshot["items"] if latest_snapshot else [], flags_available=liquidity_flags_available
+    )
+
+    # Emergency fund: liquid assets over essential (necesidad) expenses,
+    # or an explicit "unclassified" status when nothing says which assets
+    # are liquid. FIRE: TOTAL net worth over spending without the savings
+    # bucket (decision D3).
+    emergency_fund_status = compute_emergency_fund_status(
+        liquidity["liquid_assets_cents"] or 0,
+        baseline["avg_necesidad_cents"],
+        liquidity_classified=latest_snapshot is None or is_liquidity_classified(liquidity),
+    )
+    # Naive annualization: 12x the trailing monthly average, ignoring
+    # seasonality -- consistent with this module's "genuinely simple"
+    # mandate.
+    fire_number = compute_fire_number(net_worth_cents, baseline["avg_spending_cents"] * 12)
+    investable_surplus = compute_investable_surplus(monthly_summary, emergency_fund_status)
+
+    recurring_bills = with_next_due_date(
+        repository.get_finance_recurring_bills(include_inactive=False), today=today
+    )
+    subscriptions = compute_subscription_total(recurring_bills)
+    # Each bill's NEXT pending occurrence seeds the forecast (0008's
+    # design keeps one pending row per bill), and the forecast expands the
+    # bill's later occurrences inside the horizon from its anchor.
+    # Amounts go in as BASE cents; a bill that cannot be converted
+    # (legacy non-base row) is left out, same as in the subscription total.
+    pending_bill_payments: list[dict[str, Any]] = []
+    for bill in recurring_bills:
+        bill_base_cents = base_amount_cents(bill)
+        if bill.get("next_due_date") is None or bill_base_cents is None:
+            continue
+        pending_bill_payments.append(
+            {
+                "due_date": bill["next_due_date"],
+                "amount_cents": bill_base_cents,
+                "anchor_due_date": bill["anchor_due_date"],
+                "frequency": bill["frequency"],
+            }
+        )
+    # No income projection without an income baseline: `None`, never a
+    # made-up $0 (a covered month that logged only expenses says nothing
+    # about what comes in).
+    income_baseline_cents = baseline["avg_income_cents"] if baseline["avg_income_cents"] > 0 else None
+    cash_flow_forecast = compute_cash_flow_forecast(
+        pending_bill_payments, income_baseline_cents, horizon_days=30, today=today
+    )
+    forecast_has_bills = (
+        cash_flow_forecast["committed_bills_cents"] > 0 or cash_flow_forecast["overdue_bills_count"] > 0
+    )
+
+    combined_sufficient = net_worth_sufficient and history_sufficient
+
+    return {
+        "month": target_month,
+        "monthly_summary": {
+            "data_sufficient": monthly_summary["converted_transactions"] > 0,
+            **monthly_summary,
+        },
+        "category_breakdown": category_breakdown,
+        "history": {
+            "months_used": baseline["months_used"],
+            "months_considered": baseline["months_considered"],
+            "min_transactions_per_month": MIN_TRANSACTIONS_PER_TRAILING_MONTH,
+            "unconverted_transactions": baseline["unconverted_transactions"],
+        },
+        "net_worth": {
+            "data_sufficient": net_worth_sufficient,
+            "snapshot_date": latest_snapshot["snapshot_date"] if latest_snapshot else None,
+            "total_assets_cents": latest_snapshot["total_assets_cents"] if latest_snapshot else None,
+            "total_liabilities_cents": latest_snapshot["total_liabilities_cents"] if latest_snapshot else None,
+            "net_worth_cents": latest_snapshot["net_worth_cents"] if latest_snapshot else None,
+            "liquid_assets_cents": liquidity["liquid_assets_cents"] if latest_snapshot else None,
+            "liquid_items_count": liquidity["liquid_items_count"],
+            "unclassified_items_count": liquidity["unclassified_items_count"],
+            "liquidity_flags_available": liquidity["liquidity_flags_available"],
+        },
+        "emergency_fund": {"data_sufficient": combined_sufficient, **emergency_fund_status},
+        "fire_number": {"data_sufficient": combined_sufficient, **fire_number},
+        "investable_surplus": {"data_sufficient": combined_sufficient, **investable_surplus},
+        "subscriptions": {"data_sufficient": True, **subscriptions},
+        "cash_flow_forecast": {
+            "data_sufficient": forecast_has_bills or cash_flow_forecast["income_data_sufficient"],
+            **cash_flow_forecast,
+        },
+    }
