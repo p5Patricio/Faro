@@ -176,7 +176,7 @@ Outside the repository
 | B3.1 | S4 | delegated (Neon) | done | claude/remediation-b3-1 |
 | B3.2 | S4 | delegated (Neon) | done | claude/remediation-b3-2 |
 | B3.3 | S4 | inline | pending | — |
-| B3.4 | S4 | delegated (Neon) | pending | — |
+| B3.4 | S4 | delegated (Neon) | done | claude/remediation-b3-4 |
 | B3.5 | S4 | inline | pending | — |
 | B4.1 | S4 | delegated (Neon) | pending | — |
 | B4.2 | S4 | inline | pending | — |
@@ -263,4 +263,9 @@ Outside the repository
 - L15 (2026-12-18): independent Neon verifier on B3.3 (item 2): no blockers; defusedxml parsing identical on
   all fixtures, attacks rejected with the same 422; CORS guard and Decimal shapes as specified. Advisory fixed:
   Telegram `retry_after` now also catches `OverflowError`. CI green on #53-#60.
-- Next: B3.4 (split `finance_bot` and the finance router). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L16 (2026-12-18): B3.4 by Neon: `ops/finance_bot.py` 669 → 245 (CLI + polling) over pure
+  `finance_bot_parsing.py`/`finance_bot_replies.py` and `finance_bot_handlers.py`; `api/routers/finance.py`
+  → `api/routers/finance/` package (7 modules) over `api/services/finance.py`; dashboard router split into
+  market/system routers over `api/services/dashboard.py`. Differential by Claude on the live DB: 18 routes
+  identical (incl. 404 and 422 cases). Ruff, mypy (41 files) clean; pytest 1,095 passed. Risk: none.
+- Next: B3.5 (Dependabot #9-#11), then Phase 4. B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

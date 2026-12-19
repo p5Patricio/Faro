@@ -715,3 +715,29 @@ def test_a_failing_write_gets_no_ok_and_does_not_block_the_later_messages(
     assert result["write_failed_count"] == 1
     assert [row["client_id"] for row in repository.upsert_calls[-1]] == [str(derive_client_id(701))]
     assert repository.batch_calls[0]["error_reason"] == "ledger_write_failed"
+
+
+def test_finance_bot_reexports_and_pure_modules_have_no_io_imports() -> None:
+    import subprocess
+    import sys
+
+    for name in (
+        "run_poll",
+        "process_updates",
+        "parse_message",
+        "parse_amount_cents",
+        "derive_client_id",
+        "FinanceBotConfig",
+        "MessageRejected",
+    ):
+        assert hasattr(finance_bot, name), f"Missing re-export: {name}"
+
+    check = (
+        "import sys; "
+        "from ops.finance_bot_parsing import parse_amount_cents, parse_message, derive_client_id; "
+        "from ops.finance_bot_replies import format_cents, format_reply_texts; "
+        "assert 'psycopg' not in sys.modules; "
+        "assert 'requests' not in sys.modules"
+    )
+    result = subprocess.run([sys.executable, "-c", check], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
