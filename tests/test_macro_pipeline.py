@@ -173,3 +173,52 @@ def test_repository_upsert_overwrites_the_value_and_returns_the_latest_readings(
     assert repository.get_recent_observations(["mx_cetes_28d"], 2) == {
         "mx_cetes_28d": [(date(2026, 9, 22), 7.05), (date(2026, 9, 29), 7.1)]
     }
+
+
+class _Response:
+    def __init__(self, status_code: int, payload: object = None, text: str = "") -> None:
+        self.status_code = status_code
+        self.ok = status_code < 400
+        self._payload = payload
+        self.text = text
+
+    def json(self) -> object:
+        return self._payload
+
+    def raise_for_status(self) -> None:
+        if not self.ok:
+            raise requests.HTTPError(str(self.status_code))
+
+
+def test_fred_uses_the_official_api_when_a_key_is_set(monkeypatch) -> None:
+    from collector.providers import fred_provider
+
+    calls: list[tuple[str, dict]] = []
+    payload = {"observations": [{"date": "2026-09-29", "value": "4.1"}, {"date": "2026-09-30", "value": "."}]}
+
+    def fake_get(url: str, params: dict, timeout: int) -> _Response:
+        calls.append((url, params))
+        return _Response(200, payload)
+
+    monkeypatch.setenv("FRED_API_KEY", "synthetic-key")
+    monkeypatch.setattr(fred_provider.requests, "get", fake_get)
+
+    text = fred_provider.fetch_fred_csv("DFF", date(2026, 9, 1))
+
+    assert calls[0][0] == fred_provider.FRED_API_URL
+    assert calls[0][1]["observation_start"] == "2026-09-01"
+    assert parse_fred_csv(text) == [(date(2026, 9, 29), 4.1)]  # "." stays a missing value
+
+
+def test_fred_errors_name_the_fix_and_never_the_key(monkeypatch) -> None:
+    from collector.providers import fred_provider
+
+    monkeypatch.setattr(fred_provider.requests, "get", lambda url, params, timeout: _Response(403))
+    monkeypatch.delenv("FRED_API_KEY", raising=False)
+    with pytest.raises(RuntimeError, match="set FRED_API_KEY"):
+        fred_provider.fetch_fred_csv("CPIAUCNS")
+
+    monkeypatch.setenv("FRED_API_KEY", "synthetic-key")
+    with pytest.raises(RuntimeError) as error:
+        fred_provider.fetch_fred_csv("CPIAUCNS")
+    assert "synthetic-key" not in str(error.value)
