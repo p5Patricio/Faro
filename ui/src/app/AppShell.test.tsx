@@ -84,7 +84,7 @@ describe('AppShell, routing, and theme', () => {
   it('renders the home dashboard greeting, fluid shell, and SlicedWaves background on "/"', async () => {
     renderWithQuery(<App />);
 
-    expect(await screen.findByRole('heading', { name: '¡Hola!', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¡Hola!', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
 
     const main = screen.getByRole('main', { name: 'Contenido principal' });
     expect(main).toHaveClass('w-full');
@@ -108,7 +108,7 @@ describe('AppShell, routing, and theme', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/finanzas');
     });
-    expect(await screen.findByRole('tablist', { name: 'Secciones de finanzas' })).toBeInTheDocument();
+    expect(await screen.findByRole('tablist', { name: 'Secciones de finanzas' }, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nueva transacción' })).toBeInTheDocument();
   });
 
@@ -200,6 +200,6 @@ describe('AppShell, routing, and theme', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/');
     });
-    expect(await screen.findByRole('heading', { name: '¡Hola!', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¡Hola!', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
   });
 });

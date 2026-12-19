@@ -131,10 +131,10 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
         ? sig.error
         : 'Sin predicciones activas';
     const signalsValue = sigReady ? (
-      <span>
-        <span className="text-status-good">{promisingCount}</span>
-        <span className="mx-1 text-ink-muted">/</span>
-        <span className="text-status-critical">{discardCount}</span>
+      <span className="text-sm font-semibold">
+        <span className="text-status-good">{promisingCount} compra</span>
+        <span className="mx-1.5 text-ink-muted">·</span>
+        <span className="text-status-critical">{discardCount} venta</span>
       </span>
     ) : (
       <MissingValue reason={signalsDetail} className="text-sm" />
@@ -167,12 +167,18 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
     const balance = sentReady && sent ? sent.positive - sent.negative : 0;
     const sentDetail =
       sentReady && sent
-        ? `${sent.positive} pos · ${sent.neutral} neu · ${sent.negative} neg`
+        ? `${sent.positive} positivas · ${sent.neutral} neutrales · ${sent.negative} negativas (${sent.window_days} d)`
         : news.error
           ? news.error
           : 'Sin noticias recientes';
     const balanceValue = sentReady ? (
-      balance > 0 ? `+${balance}` : String(balance)
+      balance > 0 ? (
+        `${balance} más ${balance === 1 ? 'positiva' : 'positivas'}`
+      ) : balance < 0 ? (
+        `${Math.abs(balance)} más ${Math.abs(balance) === 1 ? 'negativa' : 'negativas'}`
+      ) : (
+        'Equilibrado'
+      )
     ) : (
       <MissingValue reason={sentDetail} className="text-sm" />
     );

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Literal
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 MEXICO_TZ = ZoneInfo("America/Mexico_City")
@@ -251,6 +252,113 @@ def build_crypto_response(series_list: list[dict[str, Any]], *, now: datetime) -
     }
 
 
+def normalize_headline(headline: str) -> str:
+    """Normalize a news headline for case- and whitespace-insensitive deduplication."""
+    return " ".join(headline.split()).casefold()
+
+
+def filter_article_url(url: str | None) -> str | None:
+    """Return an http(s) article URL, rejecting Finnhub API endpoints (`finnhub.io/api/...`)."""
+    if not url:
+        return None
+    trimmed = url.strip()
+    if not trimmed:
+        return None
+    parsed = urlsplit(trimmed)
+    if parsed.scheme.lower() not in {"http", "https"} or not parsed.netloc:
+        return None
+    host = (parsed.hostname or "").lower()
+    path = parsed.path.lower()
+    if (host == "finnhub.io" or host.endswith(".finnhub.io")) and (path == "/api" or path.startswith("/api/")):
+        return None
+    return trimmed
+
+
+def _published_sort_key(value: datetime | None) -> tuple[int, str]:
+    if value is None:
+        return (0, "")
+    return (1, value.isoformat())
+
+
+def group_news_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Collapse duplicate headlines (case/whitespace-insensitive) preserving newest-first order."""
+    grouped: dict[str, dict[str, Any]] = {}
+    source_keys: dict[str, set[str]] = {}
+    ticker_keys: dict[str, set[str]] = {}
+    order: list[str] = []
+
+    for row in rows:
+        raw_headline = str(row.get("headline") or "").strip()
+        key = normalize_headline(raw_headline)
+        if not key:
+            continue
+
+        ticker_raw = str(row.get("ticker") or "").strip()
+        source_raw = str(row.get("source") or "").strip()
+        safe_url = filter_article_url(row.get("url"))
+        published_at = row.get("published_at")
+        score = row.get("sentiment_score")
+        label = row.get("sentiment_label")
+
+        if key not in grouped:
+            order.append(key)
+            grouped[key] = {
+                "ticker": ticker_raw,
+                "tickers": [],
+                "headline": raw_headline,
+                "source": None,
+                "sources": [],
+                "url": safe_url,
+                "published_at": published_at,
+                "sentiment_score": score,
+                "sentiment_label": label,
+            }
+            source_keys[key] = set()
+            ticker_keys[key] = set()
+        else:
+            entry = grouped[key]
+            if entry["url"] is None and safe_url is not None:
+                entry["url"] = safe_url
+            if _published_sort_key(published_at) > _published_sort_key(entry["published_at"]):
+                entry["published_at"] = published_at
+            if entry["sentiment_label"] is None and entry["sentiment_score"] is None and (
+                label is not None or score is not None
+            ):
+                entry["sentiment_score"] = score
+                entry["sentiment_label"] = label
+
+        entry = grouped[key]
+        if ticker_raw:
+            norm_ticker = ticker_raw.upper()
+            if norm_ticker not in ticker_keys[key]:
+                ticker_keys[key].add(norm_ticker)
+                entry["tickers"].append(norm_ticker)
+        if source_raw:
+            norm_source = source_raw.casefold()
+            if norm_source not in source_keys[key]:
+                source_keys[key].add(norm_source)
+                entry["sources"].append(source_raw)
+
+    result: list[dict[str, Any]] = []
+    for key in order:
+        entry = grouped[key]
+        sources = entry["sources"]
+        result.append(
+            {
+                "ticker": entry["ticker"],
+                "tickers": entry["tickers"],
+                "headline": entry["headline"],
+                "source": sources[0] if sources else None,
+                "sources": sources,
+                "url": entry["url"],
+                "published_at": isoformat_or_none(entry["published_at"]),
+                "sentiment_score": entry["sentiment_score"],
+                "sentiment_label": entry["sentiment_label"],
+            }
+        )
+    return result
+
+
 def build_news_response(
     rows: list[dict[str, Any]],
     sentiment_summary: dict[str, Any],
@@ -259,19 +367,11 @@ def build_news_response(
     normalized_ticker: str | None,
     finnhub_configured: bool,
     now: datetime,
+    limit: int | None = None,
 ) -> dict[str, Any]:
-    items = [
-        {
-            "ticker": r["ticker"],
-            "headline": r["headline"],
-            "source": r["source"],
-            "url": r["url"],
-            "published_at": isoformat_or_none(r["published_at"]),
-            "sentiment_score": r["sentiment_score"],
-            "sentiment_label": r["sentiment_label"],
-        }
-        for r in rows
-    ]
+    items = group_news_rows(rows)
+    if limit is not None:
+        items = items[:limit]
 
     if not table_has_rows:
         data_sufficient = False

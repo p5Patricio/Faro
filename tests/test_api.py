@@ -1132,3 +1132,41 @@ def test_health_endpoint_schema_check_succeeds_against_real_database(
     assert payload["checks"]["database"]["status"] == "ok"
     assert payload["checks"]["schema"]["status"] == "ok"
     assert payload["checks"]["schema"]["missing"] == []
+
+
+def test_format_prediction_analysis_includes_model_trained_at_and_prediction_created_at() -> None:
+    from api.services.predictions import format_prediction_analysis, format_prediction_history_row
+
+    parsed = format_prediction_analysis(
+        {
+            "predicted_action": "BUY",
+            "confidence": 0.75,
+            "model_name": "extra_trees",
+            "model_version": "auto_AAPL_20261026020907",
+            "timestamp": "2026-12-18T00:00:00+00:00",
+            "prediction_created_at": "2026-12-18T06:25:00+00:00",
+        }
+    )
+    assert parsed["model"]["trained_at"] == "2026-10-26T02:09:07+00:00"
+    assert parsed["prediction_created_at"] == "2026-12-18T06:25:00+00:00"
+
+    explicit = format_prediction_analysis(
+        {
+            "predicted_action": "HOLD",
+            "confidence": 0.5,
+            "model_name": "extra_trees",
+            "model_version": "v1",
+            "model_trained_at": "2026-11-01T12:00:00+00:00",
+        }
+    )
+    assert explicit["model"]["trained_at"] == "2026-11-01T12:00:00+00:00"
+
+    unknown_version = format_prediction_history_row(
+        {
+            "predicted_action": "SELL",
+            "model_name": "baseline",
+            "model_version": "v1",
+            "timestamp": "2026-12-18T00:00:00+00:00",
+        }
+    )
+    assert unknown_version["model"]["trained_at"] is None

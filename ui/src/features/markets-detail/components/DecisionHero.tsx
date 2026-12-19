@@ -1,17 +1,17 @@
 import type { RefObject } from 'react';
 import {
   IconAdjustmentsHorizontal,
-  IconClockHour3,
   IconGauge,
   IconShieldCheck,
 } from '@tabler/icons-react';
 import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
+import { DataBadge } from '../../../components/ui/DataBadge.tsx';
 import { Gauge as ConfidenceGauge } from '../../../components/ui/Gauge.tsx';
 import { MissingData, MissingValue } from '../../../components/ui/MissingData.tsx';
 import { ProbabilityBar } from '../../../components/ui/ProbabilityBar.tsx';
 import { SignalSparkline } from '../../../components/ui/SignalSparkline.tsx';
 import { InfoLabel } from '../../../components/ui/Tooltip.tsx';
-import { formatDateTime, hasProbabilities, humanizeReason, signalTone } from '../format.ts';
+import { hasProbabilities, humanizeReason, signalTone } from '../format.ts';
 import { actionLabel, formatPercent, formatReasonChip } from '../marketsCopy.ts';
 import type { Analysis, Asset, Signal } from '../types.ts';
 import { MetricBox, MetricInline, MetricLabel, SignalIcon } from './MarketPrimitives.tsx';
@@ -77,12 +77,18 @@ export function DecisionHero({
             </div>
           </div>
 
-          {analysis.prediction_timestamp ? (
-            <p className="flex items-center gap-1.5 text-xs text-ink-muted">
-              <IconClockHour3 aria-hidden="true" size={14} stroke={1.75} />
-              Predicción del {formatDateTime(analysis.prediction_timestamp)}
-            </p>
-          ) : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <DataBadge
+              source="Predicción"
+              timestamp={analysis.prediction_timestamp ?? analysis.prediction_created_at ?? null}
+              staleAfterHours={72}
+            />
+            <DataBadge
+              source="Modelo"
+              timestamp={analysis.model?.trained_at ?? analysis.model?.created_at ?? null}
+              staleAfterHours={30 * 24}
+            />
+          </div>
 
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div aria-live="polite">

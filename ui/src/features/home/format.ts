@@ -121,11 +121,28 @@ export function formatMarketQuote(last: number, unit: 'points' | 'price' | 'perc
   return new Intl.NumberFormat('es-MX', { maximumFractionDigits: 2 }).format(last);
 }
 
-/** Allows only http/https links from external news items. */
+/** Normalizes a headline for case- and whitespace-insensitive grouping. */
+export function normalizeHeadline(headline: string): string {
+  return headline.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** Allows only http/https original article links; rejects `finnhub.io/api/...` endpoints. */
 export function safeExternalUrl(url: string | null | undefined): string | null {
   if (!url) return null;
   const trimmed = url.trim();
-  return /^https?:\/\//i.test(trimmed) ? trimmed : null;
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+    if ((host === 'finnhub.io' || host.endsWith('.finnhub.io')) && (path === '/api' || path.startsWith('/api/'))) {
+      return null;
+    }
+    return trimmed;
+  } catch {
+    return null;
+  }
 }
 
 export function toneTextClass(tone: ChangeTone): string {

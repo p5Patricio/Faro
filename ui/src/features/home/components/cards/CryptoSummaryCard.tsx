@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { IconCurrencyBitcoin } from '@tabler/icons-react';
 import { SparklineChart } from '../../../../components/charts/SparklineChart.tsx';
+import { DataBadge } from '../../../../components/ui/DataBadge.tsx';
 import { formatDecimalPrice, formatSignedPctString, toneTextClass } from '../../format.ts';
 import { useHomeResource, type HomeResourceState } from '../../hooks/useHomeResource.ts';
 import type { DashboardCryptoResponse } from '../../types.ts';
@@ -20,6 +22,20 @@ export function CryptoSummaryCard({
   );
   const { data, loading, error, refetch } = resource ?? internal;
 
+  const latestPriceAsOf = useMemo(() => {
+    let bestMs = -Infinity;
+    let bestIso: string | null = null;
+    for (const coin of data?.items ?? []) {
+      if (!coin.as_of) continue;
+      const ms = Date.parse(coin.as_of);
+      if (!Number.isNaN(ms) && ms > bestMs) {
+        bestMs = ms;
+        bestIso = coin.as_of;
+      }
+    }
+    return bestIso;
+  }, [data?.items]);
+
   const insufficient = !loading && !error && (!data || !data.data_sufficient);
   const emptyReason = insufficient ? (data?.reason ?? 'Aún no hay precios de criptomonedas disponibles.') : null;
 
@@ -36,7 +52,9 @@ export function CryptoSummaryCard({
       className={className}
     >
       {!emptyReason && data ? (
-        <ul className="space-y-2.5">
+        <div className="space-y-2.5">
+          <DataBadge source="Precios" timestamp={latestPriceAsOf} staleAfterHours={24} />
+          <ul className="space-y-2.5">
           {(data.items ?? []).map((coin) => {
             const d1 = formatSignedPctString(coin.change_1d_pct);
             const d7 = formatSignedPctString(coin.change_7d_pct);
@@ -77,7 +95,8 @@ export function CryptoSummaryCard({
               </li>
             );
           })}
-        </ul>
+          </ul>
+        </div>
       ) : null}
     </DashboardCard>
   );
