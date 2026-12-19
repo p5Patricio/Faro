@@ -89,6 +89,7 @@ describe('TransactionForm currency handling', () => {
         amount_cents: 5000,
         fx_rate_to_base: 17.5,
       }),
+      { params: { space: 'personal' } },
     );
   });
 
@@ -131,6 +132,7 @@ describe('TransactionForm currency handling', () => {
     expect(axios.put).toHaveBeenCalledWith(
       expect.stringContaining('/finance/transactions'),
       expect.objectContaining({ client_id: 'client-1', currency: 'USD', fx_rate_to_base: 17.5 }),
+      { params: { space: 'personal' } },
     );
   });
 });

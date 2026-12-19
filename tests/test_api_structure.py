@@ -28,6 +28,7 @@ EXPECTED_ROUTES: set[tuple[str, str]] = {
     ("GET", "/api/finance/goals"),
     ("GET", "/api/finance/net-worth"),
     ("GET", "/api/finance/recurring-bills"),
+    ("GET", "/api/finance/spaces"),
     ("GET", "/api/finance/summary"),
     ("GET", "/api/finance/transactions"),
     ("GET", "/api/health"),

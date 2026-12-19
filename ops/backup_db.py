@@ -65,6 +65,7 @@ ENCRYPTED_SUFFIX = ".tar.gpg"
 
 # The user's own records: what cannot be re-downloaded from a market data source.
 EXPORT_TABLES: tuple[str, ...] = (
+    "finance_spaces",
     "finance_accounts",
     "finance_categories",
     "finance_transactions",

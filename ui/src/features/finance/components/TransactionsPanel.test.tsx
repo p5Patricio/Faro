@@ -61,6 +61,7 @@ describe('TransactionsPanel delete', () => {
     expect(axios.put).toHaveBeenCalledWith(
       expect.stringContaining('/finance/transactions'),
       expect.objectContaining({ client_id: 'client-1', deleted_at: expect.any(String) }),
+      { params: { space: 'personal' } },
     );
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
