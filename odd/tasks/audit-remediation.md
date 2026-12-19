@@ -173,7 +173,7 @@ Outside the repository
 | B1.4 | S2, S3 | inline | done (CI result on the PR) | ee8e866 |
 | B2.1 | S1 | delegated (Neon) | done | claude/remediation-b2-1 |
 | B2.2 | S1 | delegated (Neon) | done | claude/remediation-b2-2 |
-| B3.1 | S4 | delegated (Neon) | pending | — |
+| B3.1 | S4 | delegated (Neon) | done | claude/remediation-b3-1 |
 | B3.2 | S4 | delegated (Neon) | pending | — |
 | B3.3 | S4 | inline | pending | — |
 | B3.4 | S4 | delegated (Neon) | pending | — |
@@ -244,4 +244,9 @@ Outside the repository
   heatmap market caps shown as "estimada", `change_pct = 0` with one close, risk profile defaults on DB
   error, `?? 0` amounts, swallowed 503 details in macro/finance/home). One correction batch by Neon fixed
   all; checked by Claude: ruff clean, pytest 1,070 passed, Vitest 193 passed, build OK.
-- Next: Phase 3 (B3.1 split `api/main.py`). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L12 (2026-12-18): B3.1 by Neon: `api/main.py` 1,128 → 133 lines (app factory + middleware);
+  `api/dependencies.py`, `api/schemas.py`, `api/errors.py`, six HTTP-only routers, `api/services/` with no
+  FastAPI imports; `tests/test_api_structure.py` pins the 49 routes. Differential by Claude against the
+  live DB (read-only GETs, base `claude/remediation-b2-2` in a temp worktree vs this branch): 17 routes,
+  identical status and bodies. Pytest 1,071 passed, ruff clean. Risk: none.
+- Next: B3.2 (split `collector/local_repository.py`). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

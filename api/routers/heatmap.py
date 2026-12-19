@@ -3,26 +3,18 @@
 
 No fallback data: when the database is unavailable or raises ``RuntimeError``,
 returns 503 via ``api.errors.database_unavailable``.
-
-Import-order note: this module imports ``get_repository`` from ``api.main``
-(defined near the top of that module, before its deferred router-mount imports
-run) and uses ``api.errors.database_unavailable`` for the shared 503 response.
 """
 
 from __future__ import annotations
 
-import logging
-
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from api.errors import database_unavailable
-from api.main import get_repository
+from api.dependencies import get_repository
+from api.errors import database_unavailable, log_repo_error
 from collector.local_repository import LocalPostgresRepository
 from collector.universe import HEATMAP_MARKETS, HeatmapMarket, load_universe_document
 
 router = APIRouter()
-
-logger = logging.getLogger("faro.api")
 
 # Static, best-effort GICS-style sector classification for the S&P 100
 # universe (config/universe.sp100.json). This is public reference data
@@ -68,15 +60,6 @@ SECTOR_BY_TICKER: dict[str, str] = {
     "V": "Financials", "VZ": "Communication Services", "WFC": "Financials",
     "WMT": "Consumer Staples", "XOM": "Energy",
 }
-
-
-def _log_repo_error(error: Exception) -> None:
-    logger.warning(
-        "endpoint=get_heatmap repository error: %s: %s",
-        type(error).__name__,
-        error,
-        exc_info=error,
-    )
 
 
 def _tile(
@@ -186,5 +169,5 @@ def get_heatmap(
     try:
         return _build_live_heatmap(repository, market_key)
     except RuntimeError as error:
-        _log_repo_error(error)
+        log_repo_error(error)
         raise database_unavailable() from error
