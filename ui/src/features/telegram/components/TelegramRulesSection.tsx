@@ -2,7 +2,7 @@ import { IconAlertCircle, IconBellCog } from '@tabler/icons-react';
 import SquishSwitch from '../../../components/reactbits/SquishSwitch.tsx';
 import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
 import type { TelegramNotificationRule, TelegramStatusResponse } from '../../home/types.ts';
-import { getRuleDescription } from '../format.ts';
+import { formatRuleLabel, getRuleDescription } from '../format.ts';
 
 export function TelegramRulesSection({
   status,
@@ -75,18 +75,14 @@ export function TelegramRulesSection({
           {status.notification_rules.map((rule) => {
             const isPending = pendingRuleIds.has(rule.id);
             const ruleError = ruleErrors[rule.id];
-            const switchActionLabel = `${rule.enabled ? 'Desactivar' : 'Activar'} regla ${rule.name}`;
+            const ruleLabel = formatRuleLabel(rule);
+            const switchActionLabel = `${rule.enabled ? 'Desactivar' : 'Activar'} regla ${ruleLabel}`;
 
             return (
               <li key={rule.id} className="p-4">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-semibold text-ink">{rule.name}</span>
-                      <span className="rounded bg-inset px-1.5 py-0.5 font-mono text-[11px] text-ink-muted">
-                        {rule.kind}
-                      </span>
-                    </div>
+                    <span className="text-sm font-semibold text-ink">{ruleLabel}</span>
                     <p className="mt-1 text-xs text-ink-secondary">
                       {getRuleDescription(rule.kind)}
                     </p>

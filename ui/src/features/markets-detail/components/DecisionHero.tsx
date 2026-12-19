@@ -12,9 +12,9 @@ import { ProbabilityBar } from '../../../components/ui/ProbabilityBar.tsx';
 import { SignalSparkline } from '../../../components/ui/SignalSparkline.tsx';
 import { InfoLabel } from '../../../components/ui/Tooltip.tsx';
 import { formatDateTime, hasProbabilities, humanizeReason, signalTone } from '../format.ts';
-import { actionLabel, formatPercent } from '../marketsCopy.ts';
+import { actionLabel, formatPercent, formatReasonChip } from '../marketsCopy.ts';
 import type { Analysis, Asset, Signal } from '../types.ts';
-import { MetricBox, MetricInline, SignalIcon } from './MarketPrimitives.tsx';
+import { MetricBox, MetricInline, MetricLabel, SignalIcon } from './MarketPrimitives.tsx';
 
 export function DecisionHero({
   asset,
@@ -53,7 +53,8 @@ export function DecisionHero({
 
   const signal = analysis.signal;
   const tone = signalTone(signal);
-  const reasons = analysis.reasons ?? (analysis.reason ? [analysis.reason] : []);
+  const rawReasons = analysis.reasons ?? (analysis.reason ? [analysis.reason] : []);
+  const reasons = [...new Set(rawReasons.map(formatReasonChip))];
   const baseSignal = analysis.risk?.pre_risk_action;
   const isUserProfile = analysis.risk?.profile_source === 'user';
   const wasAdjusted = Boolean(baseSignal && baseSignal !== signal);
@@ -86,7 +87,7 @@ export function DecisionHero({
           <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
             <div aria-live="polite">
               <p className="text-sm text-ink-secondary">
-                <InfoLabel label="Decisión" hint="Lo que sugiere el modelo hoy: comprar, mantener o vender." />
+                <InfoLabel label="Decisión" hint="Señal informativa del modelo hoy: comprar, mantener o vender. No es asesoría de inversión." />
               </p>
               <p className={`text-4xl font-semibold tracking-normal ${tone.text}`}>
                 {actionLabel(signal)}
@@ -98,7 +99,7 @@ export function DecisionHero({
               </p>
             </div>
             {baseSignal && baseSignal !== signal ? (
-              <MetricInline label="Modelo base" value={actionLabel(baseSignal)} />
+              <MetricInline label={<MetricLabel term="baseSignal" />} value={actionLabel(baseSignal)} />
             ) : null}
             <MetricInline
               label={<InfoLabel label="Horizonte" hint="A cuántos días hacia adelante mira la predicción." />}
@@ -156,12 +157,12 @@ export function DecisionHero({
         <div className="space-y-3">
           <MetricBox
             icon={<IconShieldCheck aria-hidden="true" size={16} stroke={1.75} />}
-            label={<InfoLabel label="Posición" hint="Qué parte de tu capital sugiere usar el perfil de riesgo en este activo." />}
+            label={<InfoLabel label="Posición" hint="Proporción de referencia según tu perfil de riesgo (uso informativo, no es asesoría)." />}
             value={formatPercent(analysis.risk?.position_size)}
           />
           <MetricBox
             icon={<IconGauge aria-hidden="true" size={16} stroke={1.75} />}
-            label="Riesgo esperado"
+            label={<MetricLabel term="expectedRisk" />}
             value={formatPercent(analysis.expected_risk ?? null)}
           />
           <WarmTooltip
@@ -202,11 +203,11 @@ function RiskAdjustmentNotice({
 }) {
   const adjusted = baseSignal !== finalSignal;
   const title = adjusted
-    ? `El modelo sugería ${actionLabel(baseSignal).toLowerCase()}, pero la decisión final es ${actionLabel(finalSignal).toLowerCase()}`
-    : `Decisión con el perfil ${profileName ?? 'predeterminado'}`;
+    ? `El modelo arrojó ${actionLabel(baseSignal).toLowerCase()}, pero la señal final es ${actionLabel(finalSignal).toLowerCase()}`
+    : `Señal evaluada con el perfil ${profileName ?? 'predeterminado'}`;
   const detail = adjusted
-    ? 'Las reglas de riesgo ajustaron la decisión final antes de mostrarla como recomendación.'
-    : 'La recomendación respeta los límites del perfil: tamaño de la posición, stop, objetivo y bloqueos.';
+    ? 'Las reglas de riesgo ajustaron la señal final antes de mostrarla. Es solo referencia informativa.'
+    : 'La señal informativa respeta los límites del perfil: tamaño máximo, límite de pérdida, meta de ganancia y bloqueos.';
 
   return (
     <div className="mt-4 rounded-lg border border-cobalt/20 bg-cobalt/10 p-3">

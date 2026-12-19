@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { actionLabel, formatCostPercent, formatPercent, paperTradingNote, positionLabel } from './marketsCopy.ts';
+import {
+  DEFAULT_FEATURE_SET_LABEL,
+  DEFAULT_LABEL_METHOD_LABEL,
+  DEFAULT_MODEL_LABEL,
+  actionLabel,
+  featureSetLabel,
+  formatCostPercent,
+  formatPercent,
+  formatReasonChip,
+  labelMethodLabel,
+  modelLabel,
+  paperTradingNote,
+  positionLabel,
+} from './marketsCopy.ts';
 
 describe('marketsCopy', () => {
   it('says in plain words why a simulation has no trades, and stays silent when it traded', () => {
@@ -39,5 +52,29 @@ describe('marketsCopy', () => {
       '0%',
     ]);
     expect(formatPercent(null)).toBe('Falta información');
+  });
+
+  it('maps known model, feature set, label method, and raw backend chips with safe fallbacks', () => {
+    expect(modelLabel('extra_trees')).toBe('Modelo de árboles (Extra Trees)');
+    expect(modelLabel('extra_trees:auto_20261026')).toBe('Modelo de árboles (Extra Trees)');
+    expect(modelLabel('baseline_hist_gradient_boosting')).toBe('Árboles reforzados (Gradient Boosting)');
+    expect(modelLabel('custom_unknown_model')).toBe(DEFAULT_MODEL_LABEL);
+    expect(modelLabel(null)).toBe(DEFAULT_MODEL_LABEL);
+
+    expect(featureSetLabel('technical_v2')).toBe('Indicadores técnicos v2');
+    expect(featureSetLabel('fundamental_v1')).toBe('Indicadores técnicos y fundamentales');
+    expect(featureSetLabel('unknown_features')).toBe(DEFAULT_FEATURE_SET_LABEL);
+
+    expect(labelMethodLabel('triple_barrier')).toBe('Etiquetado por barreras de precio');
+    expect(labelMethodLabel('fixed_horizon')).toBe('Etiquetado por horizonte fijo');
+    expect(labelMethodLabel('custom_label')).toBe(DEFAULT_LABEL_METHOD_LABEL);
+
+    expect(formatReasonChip('Modelo extra_trees:auto_20261026')).toBe('Modelo de árboles (Extra Trees)');
+    expect(formatReasonChip('Feature set technical_v2')).toBe('Indicadores técnicos v2');
+    expect(formatReasonChip('Label triple_barrier')).toBe('Etiquetado por barreras de precio');
+    expect(formatReasonChip('Bloqueada por riesgo: short_disabled, confidence_below_trade_threshold')).toBe(
+      'Ajustada por riesgo: Ventas en corto desactivadas, Confianza insuficiente',
+    );
+    expect(formatReasonChip('Texto ya legible')).toBe('Texto ya legible');
   });
 });
