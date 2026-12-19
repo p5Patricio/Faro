@@ -197,4 +197,13 @@ describe('NetWorthPanel form', () => {
     expect(axios.put).not.toHaveBeenCalled();
     expect(screen.getByText(/tipo de cambio a MXN de cada concepto/)).toBeInTheDocument();
   });
+
+  it('focuses the first concept input from the empty-state action', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('button', { name: 'Registrar patrimonio' }));
+
+    expect(screen.getByPlaceholderText(/Concepto/)).toHaveFocus();
+  });
 });

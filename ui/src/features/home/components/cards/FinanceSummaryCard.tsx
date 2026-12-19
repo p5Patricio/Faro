@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router';
 import { IconWallet } from '@tabler/icons-react';
 import { GroupedBarChart } from '../../../../components/charts/GroupedBarChart.tsx';
 import { MissingValue } from '../../../../components/ui/MissingData.tsx';
@@ -19,6 +20,7 @@ export function FinanceSummaryCard({
   resource?: HomeResourceState<HomeFinanceSummaryResponse>;
   className?: string;
 } = {}) {
+  const navigate = useNavigate();
   const currentMonth = useMemo(() => formatMonth(), []);
   const params = useMemo(() => ({ month: currentMonth }), [currentMonth]);
   const internal = useHomeResource<HomeFinanceSummaryResponse>(
@@ -80,6 +82,15 @@ export function FinanceSummaryCard({
       error={error}
       onRetry={() => void refetch()}
       emptyReason={emptyReason}
+      emptyAction={
+        <button
+          type="button"
+          onClick={() => navigate('/finanzas')}
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-xs font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50"
+        >
+          + Nueva transacción
+        </button>
+      }
       className={className}
     >
       {!emptyReason && summary ? (

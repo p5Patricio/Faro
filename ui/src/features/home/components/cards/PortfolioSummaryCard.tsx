@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useNavigate } from 'react-router';
 import { IconBriefcase, IconInfoCircle } from '@tabler/icons-react';
 import { DonutChart } from '../../../../components/charts/DonutChart.tsx';
 import { BASE_CURRENCY, formatCents } from '../../../finance/lib/format.ts';
@@ -21,6 +22,7 @@ export function PortfolioSummaryCard({
   resource?: HomeResourceState<HomePositionsResponse>;
   className?: string;
 } = {}) {
+  const navigate = useNavigate();
   const internal = useHomeResource<HomePositionsResponse>(
     '/investments/positions',
     'No se pudo cargar tu portafolio de inversiones.',
@@ -63,6 +65,15 @@ export function PortfolioSummaryCard({
       error={error}
       onRetry={() => void refetch()}
       emptyReason={emptyReason}
+      emptyAction={
+        <button
+          type="button"
+          onClick={() => navigate('/inversiones')}
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-xs font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50"
+        >
+          + Registrar operación
+        </button>
+      }
       className={className}
     >
       <div className="space-y-3">

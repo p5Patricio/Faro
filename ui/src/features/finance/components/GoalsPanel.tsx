@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { IconAlertTriangle, IconTarget } from '@tabler/icons-react';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
@@ -22,7 +22,16 @@ interface GoalsPanelProps {
  * savings goal (name + target line, thin beam-colored track, figures row),
  * not a separate widget.
  */
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+
 export function GoalsPanel({ goals, emergencyFund, loading, error, onChanged }: GoalsPanelProps) {
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const focusGoalForm = () => {
+    nameInputRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    nameInputRef.current?.focus();
+  };
+
   return (
     <Panel title="Metas y fondo de emergencia" icon={<IconTarget aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)] xl:items-start">
@@ -46,6 +55,11 @@ export function GoalsPanel({ goals, emergencyFund, loading, error, onChanged }: 
                     icon={<IconTarget aria-hidden="true" size={24} stroke={1.75} />}
                     title="Sin metas registradas"
                     hint="Crea tu primera meta con el formulario de abajo."
+                    action={
+                      <button type="button" onClick={focusGoalForm} className={ACTION_BUTTON_CLASS}>
+                        + Nueva meta
+                      </button>
+                    }
                   />
                 </div>
               ) : (
@@ -60,7 +74,7 @@ export function GoalsPanel({ goals, emergencyFund, loading, error, onChanged }: 
         </div>
 
         <div className="border-t border-hairline/60 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
-          <GoalForm onSaved={onChanged} />
+          <GoalForm onSaved={onChanged} nameInputRef={nameInputRef} />
         </div>
       </div>
     </Panel>
@@ -237,7 +251,13 @@ function GoalCard({ goal, onChanged }: { goal: FinanceGoal; onChanged: () => voi
   );
 }
 
-function GoalForm({ onSaved }: { onSaved: () => void }) {
+function GoalForm({
+  onSaved,
+  nameInputRef,
+}: {
+  onSaved: () => void;
+  nameInputRef: RefObject<HTMLInputElement | null>;
+}) {
   const putGoalMutation = usePutGoalMutation();
   const [name, setName] = useState('');
   const [targetAmount, setTargetAmount] = useState('');
@@ -282,6 +302,7 @@ function GoalForm({ onSaved }: { onSaved: () => void }) {
       <label className="block text-xs text-ink-muted sm:col-span-2">
         Nombre
         <input
+          ref={nameInputRef}
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}

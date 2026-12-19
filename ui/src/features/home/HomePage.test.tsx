@@ -357,4 +357,33 @@ describe('HomePage', () => {
     expect(within(cryptoCard).getByText('Precios')).toBeInTheDocument();
     expect(within(cryptoCard).getByText('Desactualizado')).toBeInTheDocument();
   });
+
+  it('renders top primary action buttons in empty finance and portfolio cards', async () => {
+    mockEndpoints({
+      '/finance/summary': {
+        month: '2026-11',
+        data_sufficient: false,
+        reason: 'Sin movimientos este mes.',
+        monthly_summary: { data_sufficient: false },
+        history: [],
+      },
+      '/investments/positions': {
+        data_sufficient: false,
+        reason: 'Sin posiciones abiertas.',
+        positions: [],
+        disclaimer: 'Informativo.',
+      },
+    });
+    renderHome();
+
+    const financeCard = screen.getByRole('region', { name: 'Mis finanzas' });
+    const financeButton = await within(financeCard).findByRole('button', { name: '+ Nueva transacción' });
+    const financeReason = within(financeCard).getByText('Sin movimientos este mes.');
+    expect(Boolean(financeButton.compareDocumentPosition(financeReason) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+    const portfolioCard = screen.getByRole('region', { name: 'Mi portafolio' });
+    const portfolioButton = await within(portfolioCard).findByRole('button', { name: '+ Registrar operación' });
+    const portfolioReason = within(portfolioCard).getByText('Sin posiciones abiertas.');
+    expect(Boolean(portfolioButton.compareDocumentPosition(portfolioReason) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+  });
 });

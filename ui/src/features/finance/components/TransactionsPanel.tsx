@@ -37,6 +37,9 @@ const TX_TABLE_STYLE = `
   }
 `;
 
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+
 interface TransactionsPanelProps {
   transactions: FinanceTransaction[];
   categories: FinanceCategory[];
@@ -44,6 +47,7 @@ interface TransactionsPanelProps {
   loading?: boolean;
   error?: string | null;
   onChanged: () => void;
+  onAddTransaction?: () => void;
 }
 
 /** Recent transactions for the month, with edit and soft-delete affordances. */
@@ -54,6 +58,7 @@ export function TransactionsPanel({
   loading,
   error,
   onChanged,
+  onAddTransaction,
 }: TransactionsPanelProps) {
   const putTransactionMutation = usePutTransactionMutation();
   const [editing, setEditing] = useState<FinanceTransaction | null>(null);
@@ -106,6 +111,13 @@ export function TransactionsPanel({
           icon={<IconReceipt aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin movimientos este mes"
           hint="Usa “+ Nueva transacción” para empezar a registrar tus finanzas."
+          action={
+            onAddTransaction ? (
+              <button type="button" onClick={onAddTransaction} className={ACTION_BUTTON_CLASS}>
+                + Nueva transacción
+              </button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="max-h-[420px] overflow-auto rounded-xl border border-hairline [overflow-anchor:none] xl:max-h-[65vh]">
