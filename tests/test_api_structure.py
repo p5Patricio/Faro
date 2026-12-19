@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
+
+from fastapi import APIRouter
 from fastapi.routing import APIRoute
 
 from api.main import app
+from api.routers import dashboard, finance
 
 EXPECTED_ROUTES: set[tuple[str, str]] = {
     ("GET", "/"),
@@ -67,3 +72,15 @@ def test_route_table_is_unchanged() -> None:
         for method in (route.methods or set())
     }
     assert actual == EXPECTED_ROUTES
+
+
+def test_refactored_routers_and_pure_services() -> None:
+    assert isinstance(finance.router, APIRouter)
+    assert isinstance(dashboard.router, APIRouter)
+    check = (
+        "import sys; "
+        "import api.services.finance, api.services.dashboard; "
+        "assert 'fastapi' not in sys.modules"
+    )
+    result = subprocess.run([sys.executable, "-c", check], capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stderr
