@@ -175,13 +175,13 @@ Outside the repository
 | B2.2 | S1 | delegated (Neon) | done | claude/remediation-b2-2 |
 | B3.1 | S4 | delegated (Neon) | done | claude/remediation-b3-1 |
 | B3.2 | S4 | delegated (Neon) | done | claude/remediation-b3-2 |
-| B3.3 | S4 | inline | pending | — |
+| B3.3 | S4 | delegated (Neon) | done (verifier: no blockers) | claude/remediation-b3-3 |
 | B3.4 | S4 | delegated (Neon) | done | claude/remediation-b3-4 |
 | B3.5 | S4 | inline | done (npm + Actions); Python bumps moved to B1.1 | claude/remediation-b3-5 |
 | B4.1 | S4 | delegated (Neon) | done | claude/remediation-b4-1 |
-| B4.2 | S4 | inline | pending | — |
+| B4.2 | S4 | delegated (Neon) | done | claude/remediation-b4-2 |
 | B4.3 | S4 | delegated (Neon) | done | claude/remediation-b4-3 |
-| B5.1 | S1, S4 | inline | pending | — |
+| B5.1 | S1, S4 | delegated (Neon) | done | claude/remediation-b5-1 |
 | B5.2 | S1 | delegated (Neon) | pending | — |
 | B5.3 | S1 | inline | pending | — |
 | B5.4 | S4 | delegated (Neon) | pending | — |
