@@ -98,6 +98,7 @@ export function FinanceDashboard() {
   const transactions = useFinanceTransactions({ month, limit: 100 });
 
   const noopRefresh = useCallback(() => undefined, []);
+  const openNewTransaction = useCallback(() => setDrawerOpen(true), []);
 
   const firstLoad = summary.loading && !summary.data && categories.loading;
   const referenceDataFailed = Boolean(categories.error || accounts.error);
@@ -109,6 +110,8 @@ export function FinanceDashboard() {
         summary={summary.data?.monthly_summary ?? null}
         loading={summary.loading}
         error={summary.error}
+        onAddTransaction={openNewTransaction}
+        onGoToTransactions={() => setSection('movimientos')}
       />
     );
   } else if (section === 'categorias') {
@@ -162,6 +165,8 @@ export function FinanceDashboard() {
         emergencyFund={summary.data.emergency_fund}
         history={summary.data.history}
         netWorth={summary.data.net_worth}
+        onAddTransaction={openNewTransaction}
+        onNavigateSection={setSection}
       />
     ) : (
       <Panel
@@ -196,6 +201,7 @@ export function FinanceDashboard() {
         loading={transactions.loading}
         error={transactions.error}
         onChanged={noopRefresh}
+        onAddTransaction={openNewTransaction}
       />
     );
   }
@@ -319,6 +325,7 @@ export function FinanceDashboard() {
         <TransactionForm
           categories={categories.data}
           accounts={accounts.data}
+          autoFocusFirstField
           onSaved={() => {
             setDrawerOpen(false);
           }}

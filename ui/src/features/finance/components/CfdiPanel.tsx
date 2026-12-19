@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconInfoCircle, IconReceipt } from '@tabler/icons-react';
 import { Badge } from '../../../components/ui/Badge.tsx';
@@ -13,6 +13,8 @@ import { fetchCfdis, putCfdi, type CfdiYear } from '../lib/cfdi.ts';
 import { formatCents, formatShortDate } from '../lib/format.ts';
 
 const TH_CLASS = 'py-2 pr-3 font-medium';
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
 
 /**
  * Expense invoices (CFDI 4.0): import the SAT XMLs and see the personal
@@ -20,9 +22,16 @@ const TH_CLASS = 'py-2 pr-3 font-medium';
  */
 export function CfdiPanel() {
   const yearSelectId = useId();
+  const importContainerRef = useRef<HTMLDivElement>(null);
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(currentYear);
   const queryClient = useQueryClient();
+
+  const focusImport = () => {
+    const fileInput = importContainerRef.current?.querySelector<HTMLInputElement>('input[type="file"]');
+    fileInput?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    fileInput?.focus();
+  };
 
   const cfdiQuery = useQuery<CfdiYear>({
     queryKey: queryKeys.finance.cfdi(year),
@@ -36,11 +45,13 @@ export function CfdiPanel() {
     <Panel title="Facturas (CFDI)" icon={<IconReceipt aria-hidden="true" size={16} stroke={1.75} />}>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[340px_minmax(0,1fr)] xl:items-start">
         <div className="space-y-4">
-          <XmlImportForm
-            label="Facturas CFDI 4.0 (XML descargados del SAT)"
-            upload={putCfdi}
-            onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.finance.cfdi(year) })}
-          />
+          <div ref={importContainerRef}>
+            <XmlImportForm
+              label="Facturas CFDI 4.0 (XML descargados del SAT)"
+              upload={putCfdi}
+              onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.finance.cfdi(year) })}
+            />
+          </div>
           <div className="border-t border-hairline/50 pt-4">
             <label htmlFor={yearSelectId} className="block text-xs font-medium text-ink-muted">Año</label>
             <select
@@ -60,7 +71,7 @@ export function CfdiPanel() {
           ) : !data ? (
             <SkeletonLines rows={3} />
           ) : (
-            <CfdiResult data={data} />
+            <CfdiResult data={data} onFocusImport={focusImport} />
           )}
         </div>
       </div>
@@ -68,7 +79,7 @@ export function CfdiPanel() {
   );
 }
 
-function CfdiResult({ data }: { data: CfdiYear }) {
+function CfdiResult({ data, onFocusImport }: { data: CfdiYear; onFocusImport: () => void }) {
   const cashCount = data.paid_in_cash_count;
   return (
     <div className="space-y-5">
@@ -80,7 +91,16 @@ function CfdiResult({ data }: { data: CfdiYear }) {
       ) : null}
 
       {data.documents.length === 0 ? (
-        <p className="text-sm text-ink-muted">Aún no hay facturas importadas para {data.year}.</p>
+        <EmptyState
+          icon={<IconReceipt aria-hidden="true" size={24} stroke={1.75} />}
+          title={`Aún no hay facturas importadas para ${data.year}`}
+          hint="Importa tus archivos XML descargados del SAT para ver el resumen de gastos personales."
+          action={
+            <button type="button" onClick={onFocusImport} className={ACTION_BUTTON_CLASS}>
+              Importar facturas XML
+            </button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 gap-5 2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] 2xl:items-start">
           <div className="overflow-x-auto">

@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconFileText, IconInfoCircle } from '@tabler/icons-react';
 import { Badge } from '../../components/ui/Badge.tsx';
+import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { InfoLabel } from '../../components/ui/Tooltip.tsx';
@@ -46,11 +47,14 @@ const RECONCILIATION_LABELS: Record<ReconciliationConcept, ReactNode> = {
   ),
 };
 
-const STATUS_BADGES: Record<ReconciliationStatus, { label: string; tone: 'ok' | 'warning' | 'neutral' }> = {
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+
+const STATUS_BADGES: Record<ReconciliationStatus, { label: string; tone: 'ok' | 'warning' | 'critical' | 'neutral' }> = {
   coincide: { label: 'Coincide', tone: 'ok' },
-  difiere: { label: 'Difiere', tone: 'warning' },
+  difiere: { label: 'Difiere', tone: 'critical' },
   sin_libro: { label: 'Falta en tu libro', tone: 'warning' },
-  sin_constancia: { label: 'Falta constancia', tone: 'neutral' },
+  sin_constancia: { label: 'Aún sin constancia', tone: 'neutral' },
 };
 
 const TH_CLASS = 'py-2 pr-3 font-medium';
@@ -72,11 +76,18 @@ function findRow(rows: ReconciliationRow[], concept: ReconciliationConcept): Rec
  * reconciled against the investment ledger for `year`. Informational only.
  */
 export function ConstanciasPanel({ year }: { year: number }) {
+  const importContainerRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const retentionsQuery = useQuery<RetentionsYear>({
     queryKey: queryKeys.investments.retentions(year),
     queryFn: ({ signal }) => fetchRetentions(year, signal),
   });
+
+  const focusImport = () => {
+    const fileInput = importContainerRef.current?.querySelector<HTMLInputElement>('input[type="file"]');
+    fileInput?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    fileInput?.focus();
+  };
 
   const data = retentionsQuery.data ?? null;
   const error = retentionsQuery.error
@@ -95,11 +106,13 @@ export function ConstanciasPanel({ year }: { year: number }) {
       )}
       icon={<IconFileText aria-hidden="true" size={16} stroke={1.75} />}
     >
-      <XmlImportForm
-        label="Constancias de retenciones (XML de tu intermediario)"
-        upload={putRetention}
-        onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.investments.retentions(year) })}
-      />
+      <div ref={importContainerRef}>
+        <XmlImportForm
+          label="Constancias de retenciones (XML de tu intermediario)"
+          upload={putRetention}
+          onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.investments.retentions(year) })}
+        />
+      </div>
       <p className="mt-2 text-xs text-ink-muted">Se muestra el año seleccionado en «Papeles de trabajo para tu contador».</p>
       <div className="mt-4 border-t border-hairline/50 pt-4">
         {error ? (
@@ -107,14 +120,14 @@ export function ConstanciasPanel({ year }: { year: number }) {
         ) : !data ? (
           <SkeletonLines rows={3} />
         ) : (
-          <ConstanciasResult data={data} />
+          <ConstanciasResult data={data} onFocusImport={focusImport} />
         )}
       </div>
     </Panel>
   );
 }
 
-function ConstanciasResult({ data }: { data: RetentionsYear }) {
+function ConstanciasResult({ data, onFocusImport }: { data: RetentionsYear; onFocusImport: () => void }) {
   const interest = findRow(data.reconciliation, 'interest');
   const dividends = findRow(data.reconciliation, 'dividends');
   const extras: Array<{ key: string; label: ReactNode; cents: number }> = [];
@@ -155,6 +168,8 @@ function ConstanciasResult({ data }: { data: RetentionsYear }) {
     });
   }
 
+  const hasMismatch = data.documents.length > 0 && data.reconciliation.some((row) => row.status === 'difiere');
+
   return (
     <div className="space-y-5">
       {data.warnings.length > 0 ? (
@@ -163,10 +178,25 @@ function ConstanciasResult({ data }: { data: RetentionsYear }) {
         </ul>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-5 2xl:grid-cols-2 2xl:items-start">
-        {data.documents.length === 0 ? (
-          <p className="text-sm text-ink-muted">Aún no hay constancias importadas para {data.year}.</p>
-        ) : (
+      {hasMismatch ? (
+        <p role="alert" className="rounded-lg border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm text-status-critical">
+          Hay diferencias entre tus constancias importadas y tu libro de inversiones. Revísalas con tu intermediario y tu contador.
+        </p>
+      ) : null}
+
+      {data.documents.length === 0 ? (
+        <EmptyState
+          icon={<IconInfoCircle aria-hidden="true" size={24} stroke={1.75} />}
+          title={`Aún no importas la constancia de ${data.year}.`}
+          hint="Tu casa de bolsa la emite entre enero y febrero del año siguiente; impórtala en Inversiones → Constancias."
+          action={
+            <button type="button" onClick={onFocusImport} className={ACTION_BUTTON_CLASS}>
+              Importar constancia
+            </button>
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-5 2xl:grid-cols-2 2xl:items-start">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">Constancias importadas de {data.year}</caption>
@@ -199,41 +229,41 @@ function ConstanciasResult({ data }: { data: RetentionsYear }) {
               </tbody>
             </table>
           </div>
-        )}
 
-        {data.reconciliation.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <caption className="mb-2 text-left text-xs font-medium text-ink-muted">Constancias contra tu libro de inversiones</caption>
-              <thead className="text-left text-xs text-ink-muted">
-                <tr>
-                  <th scope="col" className={TH_CLASS}>Concepto</th>
-                  <th scope="col" className={`${TH_CLASS} text-right`}>
-                    <InfoLabel
-                      label="Constancia"
-                      hint="Monto reportado en los archivos XML emitidos por tu intermediario."
-                    />
-                  </th>
-                  <th scope="col" className={`${TH_CLASS} text-right`}>Tu libro</th>
-                  <th scope="col" className={`${TH_CLASS} text-right`}>Diferencia</th>
-                  <th scope="col" className="py-2 font-medium">Estado</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.reconciliation.map((row) => (
-                  <tr key={row.concept} className="border-t border-hairline/50">
-                    <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">{RECONCILIATION_LABELS[row.concept]}</th>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatCents(row.constancia_cents)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatCents(row.ledger_cents)}</td>
-                    <td className="py-2 pr-3 text-right tabular-nums">{formatSignedCents(row.difference_cents)}</td>
-                    <td className="py-2"><Badge tone={STATUS_BADGES[row.status].tone}>{STATUS_BADGES[row.status].label}</Badge></td>
+          {data.reconciliation.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <caption className="mb-2 text-left text-xs font-medium text-ink-muted">Constancias contra tu libro de inversiones</caption>
+                <thead className="text-left text-xs text-ink-muted">
+                  <tr>
+                    <th scope="col" className={TH_CLASS}>Concepto</th>
+                    <th scope="col" className={`${TH_CLASS} text-right`}>
+                      <InfoLabel
+                        label="Constancia"
+                        hint="Monto reportado en los archivos XML emitidos por tu intermediario."
+                      />
+                    </th>
+                    <th scope="col" className={`${TH_CLASS} text-right`}>Tu libro</th>
+                    <th scope="col" className={`${TH_CLASS} text-right`}>Diferencia</th>
+                    <th scope="col" className="py-2 font-medium">Estado</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </div>
+                </thead>
+                <tbody>
+                  {data.reconciliation.map((row) => (
+                    <tr key={row.concept} className="border-t border-hairline/50">
+                      <th scope="row" className="py-2 pr-3 text-left font-medium text-ink">{RECONCILIATION_LABELS[row.concept]}</th>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatCents(row.constancia_cents)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatCents(row.ledger_cents)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatSignedCents(row.difference_cents)}</td>
+                      <td className="py-2"><Badge tone={STATUS_BADGES[row.status].tone}>{STATUS_BADGES[row.status].label}</Badge></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </div>
+      )}
 
       {extras.length > 0 ? (
         <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[auto_auto] sm:justify-start">

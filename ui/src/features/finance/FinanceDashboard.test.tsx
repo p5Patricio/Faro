@@ -204,7 +204,22 @@ describe('FinanceDashboard', () => {
     expect(await screen.findByText(/Todavía no hay transacciones este mes/)).toBeInTheDocument();
     expect(screen.getByText(/Registra tus movimientos/)).toBeInTheDocument();
     expect(screen.queryByText('Sin gastar')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Nueva transacción/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Nueva transacción/ })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: '+ Nueva transacción' })).toBeInTheDocument();
+  });
+
+  it('places the empty-state action button before the title and opens/focuses the transaction form', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<FinanceDashboard />);
+
+    const actionButton = await screen.findByRole('button', { name: '+ Nueva transacción' });
+    const title = screen.getByText('Todavía no hay transacciones este mes');
+    expect(Boolean(actionButton.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+    await user.click(actionButton);
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Categoría')).toHaveFocus();
   });
 
   it('shows honest empty states on the category and surplus tabs for a brand-new user', async () => {
