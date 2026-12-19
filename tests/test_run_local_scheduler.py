@@ -486,3 +486,24 @@ def test_main_returns_run_exit_code(tmp_path: Path, monkeypatch: pytest.MonkeyPa
     exit_code = main(["--job", "market_data"])
 
     assert exit_code == 0
+
+
+def test_run_clears_reports_left_by_a_previous_run(tmp_path: Path) -> None:
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    (reports / "market_cap_job.json").write_text('{"status": "ok", "errors": 2}', encoding="utf-8")
+    seen_at_notify: list[list[str]] = []
+
+    class _Completed:
+        returncode = 0
+        stdout = ""
+        stderr = ""
+
+    def fake_runner(argv: list[str], **kwargs: object) -> _Completed:
+        if argv[2] == "ops.notify_operational_job":
+            seen_at_notify.append(sorted(path.name for path in reports.glob("*.json")))
+        return _Completed()
+
+    run(parse_args(["--job", "market_data"]), cwd=tmp_path, runner=fake_runner)
+
+    assert seen_at_notify == [[]]  # the stale weekly report never reaches the notifier
