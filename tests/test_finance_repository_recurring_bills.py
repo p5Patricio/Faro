@@ -282,7 +282,12 @@ def test_marking_paid_creates_the_next_pending_occurrence_strictly_after_it(
     saved = repository.upsert_finance_recurring_bill(_bill(), today=TODAY)
 
     payment = repository.upsert_finance_recurring_bill_payment(
-        {"bill_id": saved["id"], "due_date": date(2026, 10, 5), "status": "paid", "paid_at": "2026-10-04T09:00:00+00:00"}
+        {
+            "bill_id": saved["id"],
+            "due_date": date(2026, 10, 5),
+            "status": "paid",
+            "paid_at": "2026-10-04T09:00:00+00:00",
+        }
     )
 
     assert payment is not None
@@ -307,11 +312,21 @@ def test_settling_the_same_occurrence_twice_is_idempotent_and_keeps_the_original
 ) -> None:
     saved = repository.upsert_finance_recurring_bill(_bill(), today=TODAY)
     first = repository.upsert_finance_recurring_bill_payment(
-        {"bill_id": saved["id"], "due_date": date(2026, 10, 5), "status": "paid", "paid_at": "2026-10-04T09:00:00+00:00"}
+        {
+            "bill_id": saved["id"],
+            "due_date": date(2026, 10, 5),
+            "status": "paid",
+            "paid_at": "2026-10-04T09:00:00+00:00",
+        }
     )
 
     second = repository.upsert_finance_recurring_bill_payment(
-        {"bill_id": saved["id"], "due_date": date(2026, 10, 5), "status": "paid", "paid_at": "2026-10-07T18:30:00+00:00"}
+        {
+            "bill_id": saved["id"],
+            "due_date": date(2026, 10, 5),
+            "status": "paid",
+            "paid_at": "2026-10-07T18:30:00+00:00",
+        }
     )
 
     assert first is not None and second is not None
@@ -324,7 +339,12 @@ def test_correcting_paid_to_skipped_clears_paid_at_and_adds_no_second_pending_ro
 ) -> None:
     saved = repository.upsert_finance_recurring_bill(_bill(), today=TODAY)
     repository.upsert_finance_recurring_bill_payment(
-        {"bill_id": saved["id"], "due_date": date(2026, 10, 5), "status": "paid", "paid_at": "2026-10-04T09:00:00+00:00"}
+        {
+            "bill_id": saved["id"],
+            "due_date": date(2026, 10, 5),
+            "status": "paid",
+            "paid_at": "2026-10-04T09:00:00+00:00",
+        }
     )
 
     corrected = repository.upsert_finance_recurring_bill_payment(

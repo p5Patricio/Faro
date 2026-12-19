@@ -20,8 +20,20 @@ from brain.finance.analytics import (
 
 CATEGORIES = [
     {"id": "cat-vivienda", "slug": "vivienda", "name": "Vivienda", "kind": "expense", "budget_bucket": "necesidad"},
-    {"id": "cat-entretenimiento", "slug": "entretenimiento", "name": "Entretenimiento", "kind": "expense", "budget_bucket": "deseo"},
-    {"id": "cat-ahorro", "slug": "ahorro-inversion", "name": "Ahorro e Inversion", "kind": "expense", "budget_bucket": "ahorro_inversion"},
+    {
+        "id": "cat-entretenimiento",
+        "slug": "entretenimiento",
+        "name": "Entretenimiento",
+        "kind": "expense",
+        "budget_bucket": "deseo",
+    },
+    {
+        "id": "cat-ahorro",
+        "slug": "ahorro-inversion",
+        "name": "Ahorro e Inversion",
+        "kind": "expense",
+        "budget_bucket": "ahorro_inversion",
+    },
     {"id": "cat-sueldo", "slug": "sueldo", "name": "Sueldo", "kind": "income", "budget_bucket": None},
 ]
 
@@ -100,7 +112,13 @@ def test_compute_monthly_summary_counts_only_converted_income_and_expense_rows()
     transactions = [
         {"kind": "income", "amount_cents": 1_000, "currency": "MXN", "category_id": "cat-sueldo"},
         {"kind": "expense", "amount_cents": 1_000, "currency": "MXN", "category_id": "cat-vivienda"},
-        {"kind": "expense", "amount_cents": 1_000, "currency": "USD", "amount_base_cents": None, "category_id": "cat-vivienda"},
+        {
+            "kind": "expense",
+            "amount_cents": 1_000,
+            "currency": "USD",
+            "amount_base_cents": None,
+            "category_id": "cat-vivienda",
+        },
         {"kind": "transfer", "amount_cents": 1_000, "currency": "MXN", "category_id": None},
     ]
 
@@ -134,12 +152,30 @@ def test_compute_monthly_summary_converts_mixed_currencies_to_base_instead_of_ad
 
 def test_compute_monthly_summary_excludes_and_counts_rows_that_cannot_be_converted() -> None:
     transactions = [
-        {"kind": "income", "amount_cents": 200_000, "currency": "MXN", "amount_base_cents": None, "category_id": "cat-sueldo"},
+        {
+            "kind": "income",
+            "amount_cents": 200_000,
+            "currency": "MXN",
+            "amount_base_cents": None,
+            "category_id": "cat-sueldo",
+        },
         # Base currency with a NULL base column (written before base amounts
         # existed) still counts as its own base amount.
-        {"kind": "expense", "amount_cents": 30_000, "currency": "MXN", "amount_base_cents": None, "category_id": "cat-vivienda"},
+        {
+            "kind": "expense",
+            "amount_cents": 30_000,
+            "currency": "MXN",
+            "amount_base_cents": None,
+            "category_id": "cat-vivienda",
+        },
         # Foreign currency with no base amount: excluded from every total, counted.
-        {"kind": "expense", "amount_cents": 9_999, "currency": "USD", "amount_base_cents": None, "category_id": "cat-vivienda"},
+        {
+            "kind": "expense",
+            "amount_cents": 9_999,
+            "currency": "USD",
+            "amount_base_cents": None,
+            "category_id": "cat-vivienda",
+        },
         {"kind": "income", "amount_cents": 8_888, "currency": "CAD", "category_id": "cat-sueldo"},
         # A transfer never contributes, so an unconvertible one is not "lost" money.
         {"kind": "transfer", "amount_cents": 7_777, "currency": "USD", "category_id": None},

@@ -5,8 +5,8 @@ import inspect
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from app_config import AppConfig
 from api.main import app, get_app_config, get_operational_alerts, get_repository, get_universe
+from app_config import AppConfig
 from collector.local_repository import LocalPostgresRepository
 from ops.notification_rules import (
     DEFAULT_MAX_PRICE_AGE_HOURS,
@@ -170,7 +170,9 @@ class FakeRepository:
         }
         return "paper-run-1"
 
-    def insert_paper_trading_events(self, paper_trading_run_id: str, asset_id: str | None, timeline: pd.DataFrame) -> int:
+    def insert_paper_trading_events(
+        self, paper_trading_run_id: str, asset_id: str | None, timeline: pd.DataFrame
+    ) -> int:
         self.paper_events_kwargs = {
             "paper_trading_run_id": paper_trading_run_id,
             "asset_id": asset_id,

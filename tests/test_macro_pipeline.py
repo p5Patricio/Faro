@@ -31,7 +31,11 @@ def test_fred_csv_skips_missing_values_and_converts_index_levels_to_year_over_ye
         "2025-03-01,210.0\n"  # no valid reading in 2024-03 -> no year-over-year value
     )
 
-    assert parse_fred_csv(csv_text)[:3] == [(date(2024, 1, 1), 100.0), (date(2024, 2, 1), 200.0), (date(2025, 1, 1), 102.5)]
+    assert parse_fred_csv(csv_text)[:3] == [
+        (date(2024, 1, 1), 100.0),
+        (date(2024, 2, 1), 200.0),
+        (date(2025, 1, 1), 102.5),
+    ]
     assert parse_fred_csv("DATE,DFF\n2026-09-30,4.33\n") == [(date(2026, 9, 30), 4.33)]  # older header
 
     yoy = fetch_fred_series("CPIAUCSL", transform="yoy", fetch=lambda series_id, start: csv_text)
@@ -88,7 +92,9 @@ def test_banxico_without_a_token_is_not_configured_and_never_fetches(monkeypatch
         raise AssertionError("no request may be made without a token")
 
     for token in (None, "   "):
-        result = fetch_banxico_series(["SF43936"], start=date(2026, 9, 1), end=date(2026, 9, 30), token=token, fetch=forbidden)
+        result = fetch_banxico_series(
+            ["SF43936"], start=date(2026, 9, 1), end=date(2026, 9, 30), token=token, fetch=forbidden
+        )
         assert result == BanxicoResult(status="not_configured")
 
 

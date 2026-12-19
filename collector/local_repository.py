@@ -51,7 +51,7 @@ class LocalPostgresConfig:
     dsn: str
 
     @classmethod
-    def from_env(cls) -> "LocalPostgresConfig":
+    def from_env(cls) -> LocalPostgresConfig:
         load_dotenv()
         dsn = os.getenv("LOCAL_DATABASE_URL")
         if dsn:

@@ -12,7 +12,6 @@ from brain.inference import PredictionPolicy, predict_actions
 from brain.models import DEFAULT_MODEL_NAME, create_model
 from collector.local_repository import LocalPostgresRepository
 
-
 SCOPE_LOCAL = "local"
 SCOPE_ASSET_CLASS = "asset_class"
 SCOPE_GLOBAL = "global"

@@ -5,8 +5,8 @@ from datetime import UTC, datetime
 from typing import Any
 
 from brain.materialize_dataset import MaterializationConfig, materialize_asset_dataset
-from collector.main import AssetCollectionConfig, ProviderFactory, collect_asset
 from collector.local_repository import LocalPostgresRepository
+from collector.main import AssetCollectionConfig, ProviderFactory, collect_asset
 from collector.providers import get_provider
 from collector.universe import PRICE_ONLY_ASSET_CLASSES
 

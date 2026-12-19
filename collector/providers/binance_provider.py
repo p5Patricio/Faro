@@ -8,7 +8,6 @@ import requests
 
 from collector.providers.base import HistoricalPriceRequest, normalize_price_frame
 
-
 BINANCE_INTERVALS = {
     "1m",
     "3m",

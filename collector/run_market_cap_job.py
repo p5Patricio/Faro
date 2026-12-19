@@ -76,7 +76,9 @@ def fetch_market_cap(ticker: str, ticker_factory: TickerFactory = yf.Ticker) -> 
     return market_cap
 
 
-def run_market_cap_job(repository: LocalPostgresRepository, *, ticker_factory: TickerFactory = yf.Ticker) -> dict[str, Any]:
+def run_market_cap_job(
+    repository: LocalPostgresRepository, *, ticker_factory: TickerFactory = yf.Ticker
+) -> dict[str, Any]:
     try:
         if not repository.relation_exists("asset_market_caps"):
             return _skipped(f"asset_market_caps table is missing; {MIGRATION_HINT}")

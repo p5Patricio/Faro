@@ -37,7 +37,7 @@ class TelegramConfig:
     chat_id: str
 
     @classmethod
-    def from_env(cls) -> "TelegramConfig | None":
+    def from_env(cls) -> TelegramConfig | None:
         bot_token = (os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
         chat_id = (os.getenv("TELEGRAM_CHAT_ID") or "").strip()
         if not bot_token or not chat_id:

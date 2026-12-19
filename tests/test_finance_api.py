@@ -186,8 +186,20 @@ def test_put_net_worth_then_get_reflects_computed_totals(finance_client: TestCli
             "snapshot_date": "2026-09-15",
             "notes": "prueba",
             "items": [
-                {"is_asset": True, "label": "Efectivo", "item_type": "cash", "amount_cents": 100_000, "currency": "MXN"},
-                {"is_asset": False, "label": "Tarjeta", "item_type": "credit_card", "amount_cents": 30_000, "currency": "MXN"},
+                {
+                    "is_asset": True,
+                    "label": "Efectivo",
+                    "item_type": "cash",
+                    "amount_cents": 100_000,
+                    "currency": "MXN",
+                },
+                {
+                    "is_asset": False,
+                    "label": "Tarjeta",
+                    "item_type": "credit_card",
+                    "amount_cents": 30_000,
+                    "currency": "MXN",
+                },
             ],
         },
     )
@@ -603,7 +615,8 @@ def test_put_transaction_editing_a_row_without_a_stored_rate_needs_one_only_when
     category_id = _category_id(repository, "alimentacion")
     body = _tx_body(usd, category_id)
     db_connection.execute(
-        "INSERT INTO finance_transactions (client_id, account_id, category_id, kind, amount_cents, currency, occurred_at) "
+        "INSERT INTO finance_transactions "
+        "(client_id, account_id, category_id, kind, amount_cents, currency, occurred_at) "
         "VALUES (%s, %s, %s, 'expense', 5000, 'USD', '2026-09-10T12:00:00+00:00')",
         (body["client_id"], usd, category_id),
     )
@@ -691,7 +704,13 @@ def test_put_net_worth_totals_are_computed_from_base_amounts(finance_client: Tes
         json={
             "snapshot_date": "2026-09-15",
             "items": [
-                {"is_asset": True, "label": "Dolares", "amount_cents": 10_000, "currency": "USD", "fx_rate_to_base": 17.5},
+                {
+                    "is_asset": True,
+                    "label": "Dolares",
+                    "amount_cents": 10_000,
+                    "currency": "USD",
+                    "fx_rate_to_base": 17.5,
+                },
                 {"is_asset": True, "label": "Efectivo", "amount_cents": 100_000, "currency": "MXN"},
                 {"is_asset": False, "label": "Tarjeta", "amount_cents": 30_000, "currency": "MXN"},
             ],
@@ -838,7 +857,12 @@ def test_amount_fields_beyond_bigint_are_422_on_every_write_endpoint(
     for url, body in bodies.items():
         assert finance_client.put(url, json=body).status_code == 422, url
 
-    current_too_big = {"name": "Viaje", "target_amount_cents": 1_000, "current_amount_cents": too_big, "currency": "MXN"}
+    current_too_big = {
+        "name": "Viaje",
+        "target_amount_cents": 1_000,
+        "current_amount_cents": too_big,
+        "currency": "MXN",
+    }
     assert finance_client.put("/api/finance/goals", json=current_too_big).status_code == 422
 
 
@@ -900,7 +924,8 @@ def test_summary_counts_but_does_not_add_a_foreign_transaction_without_a_base_am
     )
     # Written before base amounts existed: foreign currency, NULL base columns.
     db_connection.execute(
-        "INSERT INTO finance_transactions (client_id, account_id, category_id, kind, amount_cents, currency, occurred_at) "
+        "INSERT INTO finance_transactions "
+        "(client_id, account_id, category_id, kind, amount_cents, currency, occurred_at) "
         "VALUES (%s, %s, %s, 'expense', 5000, 'USD', '2026-09-12T12:00:00+00:00')",
         (str(uuid.uuid4()), usd, food),
     )
@@ -1273,7 +1298,9 @@ def test_summary_forecast_payload_is_integer_cents(
     assert all(type(without_income[key]) is int for key in bill_keys)
     assert all(without_income[key] is None for key in income_keys)
 
-    _seed_month(finance_client, repository, make_finance_account("Cuenta MXN de prueba", "MXN"), "2026-08", COVERED_MONTH)
+    _seed_month(
+        finance_client, repository, make_finance_account("Cuenta MXN de prueba", "MXN"), "2026-08", COVERED_MONTH
+    )
     with_income = _forecast(finance_client)
 
     assert all(type(with_income[key]) is int for key in (*bill_keys, *income_keys))
@@ -1350,7 +1377,15 @@ def _put_net_worth_cash(client: TestClient, cents: int) -> None:
         "/api/finance/net-worth",
         json={
             "snapshot_date": "2026-09-01",
-            "items": [{"is_asset": True, "label": "Efectivo", "item_type": "cash", "amount_cents": cents, "currency": "MXN"}],
+            "items": [
+                {
+                    "is_asset": True,
+                    "label": "Efectivo",
+                    "item_type": "cash",
+                    "amount_cents": cents,
+                    "currency": "MXN",
+                }
+            ],
         },
     )
     assert response.status_code == 200, response.text
@@ -1425,7 +1460,8 @@ def test_summary_of_a_month_with_only_unconverted_rows_is_not_data_sufficient_bu
 ) -> None:
     usd = make_finance_account("Cuenta USD de prueba", "USD")
     db_connection.execute(
-        "INSERT INTO finance_transactions (client_id, account_id, category_id, kind, amount_cents, currency, occurred_at) "
+        "INSERT INTO finance_transactions "
+        "(client_id, account_id, category_id, kind, amount_cents, currency, occurred_at) "
         "VALUES (%s, %s, %s, 'expense', 5000, 'USD', '2026-09-12T12:00:00+00:00')",
         (str(uuid.uuid4()), usd, _category_id(repository, "alimentacion")),
     )
@@ -1513,7 +1549,8 @@ def test_summary_skips_a_month_of_only_unconverted_rows_and_reports_how_many_wer
     # June: six foreign rows with no base amount (written before base amounts existed).
     for _ in range(6):
         db_connection.execute(
-            "INSERT INTO finance_transactions (client_id, account_id, category_id, kind, amount_cents, currency, occurred_at) "
+            "INSERT INTO finance_transactions "
+            "(client_id, account_id, category_id, kind, amount_cents, currency, occurred_at) "
             "VALUES (%s, %s, %s, 'expense', 5000, 'USD', '2026-06-12T12:00:00+00:00')",
             (str(uuid.uuid4()), usd, food),
         )
@@ -1586,7 +1623,9 @@ def test_summary_forecast_projects_income_once_a_covered_month_exists(
     pin_today: Callable[[date], None],
 ) -> None:
     _put_bill(finance_client, name="Renta", amount_cents=100_000, frequency="monthly", anchor_due_date="2026-01-15")
-    _seed_month(finance_client, repository, make_finance_account("Cuenta MXN de prueba", "MXN"), "2026-08", COVERED_MONTH)
+    _seed_month(
+        finance_client, repository, make_finance_account("Cuenta MXN de prueba", "MXN"), "2026-08", COVERED_MONTH
+    )
 
     forecast = _forecast(finance_client)
 

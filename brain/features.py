@@ -3,7 +3,6 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-
 BASE_COLUMNS = {"timestamp", "open", "high", "low", "close", "volume"}
 FEATURE_COLUMNS_TECHNICAL_V1 = [
     "return_1d",
@@ -196,7 +195,6 @@ def calculate_atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
 def calculate_adx(df: pd.DataFrame, period: int = 14) -> pd.Series:
     high = df["high"]
     low = df["low"]
-    close = df["close"]
 
     up_move = high.diff()
     down_move = -low.diff()

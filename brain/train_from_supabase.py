@@ -61,7 +61,8 @@ def main() -> None:
         model_spec = get_model_spec(args.model_name)
 
         artifact_path = Path(
-            args.model_out or f"models/{args.ticker.upper()}_{args.model_name}_{args.feature_set}_{args.model_version}.joblib"
+            args.model_out
+            or f"models/{args.ticker.upper()}_{args.model_name}_{args.feature_set}_{args.model_version}.joblib"
         )
         artifact_path.parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(model, artifact_path, compress=3)

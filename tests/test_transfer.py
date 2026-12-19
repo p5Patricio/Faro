@@ -80,7 +80,9 @@ def test_tables_over_the_row_limit_are_compared_by_count_only(
 
 
 def test_verifying_catches_a_changed_row_and_an_added_row(db_connection: psycopg.Connection) -> None:
-    db_connection.execute("INSERT INTO finance_accounts (name, account_type, currency) VALUES ('Traslado', 'cash', 'USD')")
+    db_connection.execute(
+        "INSERT INTO finance_accounts (name, account_type, currency) VALUES ('Traslado', 'cash', 'USD')"
+    )
     before = build_manifest(db_connection)
     assert diff_manifests(before, build_manifest(db_connection)) == []
 

@@ -169,7 +169,9 @@ def reconcile_year(
     # The ledger books the dividend actually paid (MontoTotOperacion). The complement's
     # MontDivAcumNal is grossed up (x 1.4286, LISR art. 140), so it would never match.
     dividends = sum(d["operation_cents"] for d in by_concept["dividendos"])
-    dividends_accumulable = total("dividendos", "accumulable_mx_cents") + total("dividendos", "accumulable_foreign_cents")
+    dividends_accumulable = (
+        total("dividendos", "accumulable_mx_cents") + total("dividendos", "accumulable_foreign_cents")
+    )
     checks = (
         # (row concept, documents' concept, constancia cents, ledger kinds, ledger field)
         ("interest", "intereses", total("intereses", "nominal_cents"), ("interest",), "amount_mxn_cents"),

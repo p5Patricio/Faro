@@ -3,13 +3,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
-from typing import Iterable
 
 import psycopg
 
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
-
 
 REQUIRED_ML_RELATIONS = (
     "features_daily",

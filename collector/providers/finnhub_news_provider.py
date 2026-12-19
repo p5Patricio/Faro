@@ -33,7 +33,7 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any
 
 import requests
@@ -52,7 +52,7 @@ class FinnhubConfig:
     api_key: str
 
     @classmethod
-    def from_env(cls) -> "FinnhubConfig | None":
+    def from_env(cls) -> FinnhubConfig | None:
         api_key = (os.getenv("FINNHUB_API_KEY") or "").strip()
         if not api_key:
             return None
@@ -118,7 +118,7 @@ def _parse_headlines(payload: list[Any], ticker: str) -> list[NewsHeadline]:
         if not headline_text or unix_ts is None:
             continue
         try:
-            published_at = datetime.fromtimestamp(float(unix_ts), tz=timezone.utc)
+            published_at = datetime.fromtimestamp(float(unix_ts), tz=UTC)
         except (TypeError, ValueError, OSError):
             continue
         headlines.append(

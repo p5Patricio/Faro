@@ -3,8 +3,8 @@ from __future__ import annotations
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from app_config import AppConfig
 from api.main import app, get_app_config, get_repository
+from app_config import AppConfig
 
 TILE_KEYS = {"ticker", "name", "sector", "market_cap", "change_pct", "price", "currency", "market_cap_estimated"}
 

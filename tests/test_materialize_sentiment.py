@@ -19,7 +19,7 @@ FinBERT) that neither sibling materializer has:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
@@ -58,7 +58,7 @@ def _headline(ticker: str, published_at: str, score: float | None = None) -> New
         ticker=ticker,
         source="finnhub",
         headline=f"{ticker} headline on {published_at}",
-        published_at=datetime.fromisoformat(published_at).replace(tzinfo=timezone.utc),
+        published_at=datetime.fromisoformat(published_at).replace(tzinfo=UTC),
     )
 
 
@@ -188,7 +188,9 @@ def test_headline_published_after_a_row_never_affects_that_rows_value():
 
 def test_missing_timestamp_column_raises_value_error():
     with pytest.raises(ValueError, match="timestamp"):
-        build_sentiment_overlay(pd.DataFrame({"close": [1, 2, 3]}), pd.DataFrame(columns=["published_at", "sentiment_score"]))
+        build_sentiment_overlay(
+            pd.DataFrame({"close": [1, 2, 3]}), pd.DataFrame(columns=["published_at", "sentiment_score"])
+        )
 
 
 # ---------------------------------------------------------------------------

@@ -17,7 +17,13 @@ from pydantic import BaseModel, Field
 
 from api.main import get_repository
 from brain.investments.ledger import LedgerError, compute_ledger, yearly_worksheet
-from brain.investments.retenciones import GENERIC_RFC, MAX_XML_BYTES, RetencionesError, parse_retenciones, reconcile_year
+from brain.investments.retenciones import (
+    GENERIC_RFC,
+    MAX_XML_BYTES,
+    RetencionesError,
+    parse_retenciones,
+    reconcile_year,
+)
 from collector.investment_repository import InvestmentRepository
 from collector.local_repository import LocalPostgresRepository
 from collector.retention_repository import SUMMARY_COLUMNS, RetentionRepository
@@ -47,7 +53,8 @@ def get_retention_repository(
         raise unavailable from None
     if not ready:
         raise HTTPException(
-            status_code=503, detail="Las constancias de retenciones no están disponibles: falta aplicar la migración 0018."
+            status_code=503,
+            detail="Las constancias de retenciones no están disponibles: falta aplicar la migración 0018.",
         )
     return retentions
 
@@ -104,7 +111,10 @@ def put_retention(payload: RetentionUploadPayload, repository: RetentionReposito
 
 
 @router.get("")
-def get_retentions(year: int = Query(ge=2000, le=2100), repository: RetentionRepository = Depends(get_retention_repository)):
+def get_retentions(
+    year: int = Query(ge=2000, le=2100),
+    repository: RetentionRepository = Depends(get_retention_repository),
+):
     try:
         rows = repository.get_documents(year)
     except RuntimeError:

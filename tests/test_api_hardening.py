@@ -8,7 +8,6 @@ from api.main import app
 from api.rate_limit import FixedWindowRateLimiter, client_key_for
 from app_config import AppConfig
 
-
 # --- FixedWindowRateLimiter -------------------------------------------------
 
 

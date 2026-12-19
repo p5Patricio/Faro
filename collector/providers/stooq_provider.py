@@ -12,7 +12,6 @@ from collector.providers.base import (
     normalize_price_frame,
 )
 
-
 STOOQ_INTERVALS = {
     "1d": "d",
     "1wk": "w",
