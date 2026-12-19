@@ -14,6 +14,7 @@ import {
   type CSSProperties,
   type ReactNode
 } from 'react';
+import { useReducedMotion } from '../../lib/useReducedMotion.ts';
 
 export interface CounterProps {
   value?: number;
@@ -116,9 +117,6 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 const mod = (value: number, base: number) => ((value % base) + base) % base;
 
 const wrap = (offset: number) => mod(offset + 5, 10) - 5;
-
-const prefersReduced = () =>
-  typeof window !== 'undefined' && (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
 
 const stepBetween = (from: number, to: number, direction: string) => {
   const up = mod(to - from, 10);
@@ -236,6 +234,7 @@ function Counter({
   const rowRef = useRef<HTMLSpanElement>(null);
   const measureRef = useRef<HTMLSpanElement>(null);
   const blurId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const reducedMotion = useReducedMotion();
   const amount = typeof value === 'number' ? (Object.is(value, -0) ? 0 : value) : Number(value);
   const formatKey = JSON.stringify(format ?? {});
 
@@ -272,7 +271,8 @@ function Counter({
     bounce: clamp(bounce, 0, 0.9),
     stagger: Math.max(0, stagger),
     motionBlur,
-    tabular
+    tabular,
+    reducedMotion
   };
   const settingsRef = useRef(settings);
   useIsoLayoutEffect(() => {
@@ -324,7 +324,7 @@ function Counter({
     const s = settingsRef.current;
     const elapsed = clamp((now - e.last) / 1000, 0, 1 / 20);
     e.last = now;
-    const reduced = prefersReduced();
+    const reduced = s.reducedMotion;
     const omega = TAU / s.duration;
     const zeta = 1 - s.bounce;
     const presence = TAU / (s.duration * 0.85);
@@ -518,7 +518,7 @@ function Counter({
 
   useEffect(() => {
     const root = rootRef.current;
-    if (!intro || !root || prefersReduced()) return undefined;
+    if (!intro || !root || reducedMotion) return undefined;
     const spin = () => {
       const e = engine.current;
       const s = settingsRef.current;
@@ -546,7 +546,7 @@ function Counter({
     );
     observer.observe(root);
     return () => observer.disconnect();
-  }, [intro]);
+  }, [intro, reducedMotion]);
 
   useEffect(() => {
     const e = engine.current;

@@ -1,16 +1,19 @@
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { IconMenu2, IconMoon, IconSun, IconX } from '@tabler/icons-react';
-import SlicedWaves from '../components/reactbits/SlicedWaves.tsx';
 import SquishSwitch from '../components/reactbits/SquishSwitch.tsx';
-import StaggeredMenu, {
+import {
   STAGGERED_MENU_PANEL_WIDTH,
   type StaggeredMenuItem,
-} from '../components/reactbits/StaggeredMenu.tsx';
+} from '../components/reactbits/staggeredMenuConstants.ts';
 import WarmTooltip, { WarmTooltipGroup, type WarmTooltipGroupHandle } from '../components/reactbits/WarmTooltip.tsx';
 import { IconButton } from '../components/ui/IconButton.tsx';
-import { readCssColor, usePrefersReducedMotion, useTheme, type Theme } from '../lib/theme.ts';
+import { readCssColor, useTheme, type Theme } from '../lib/theme.ts';
 import { useMediaQuery } from '../lib/useMediaQuery.ts';
+import { useReducedMotion } from '../lib/useReducedMotion.ts';
+
+const SlicedWaves = lazy(() => import('../components/reactbits/SlicedWaves.tsx'));
+const StaggeredMenu = lazy(() => import('../components/reactbits/StaggeredMenu.tsx'));
 
 // From here up the page is wide enough to sit next to the menu panel; below it the panel overlays.
 const PUSH_CONTENT_QUERY = '(min-width: 768px)';
@@ -50,8 +53,9 @@ function resolveWavePalette(theme: Theme): WavePalette {
 
 export function AppShell() {
   const { theme, setTheme, toggleTheme } = useTheme();
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useReducedMotion();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuMounted, setMenuMounted] = useState(false);
   const pushContent = useMediaQuery(PUSH_CONTENT_QUERY);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const themeSwitchRef = useRef<HTMLSpanElement>(null);
@@ -73,21 +77,23 @@ export function AppShell() {
           data-testid="sliced-waves-bg"
           className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
         >
-          <SlicedWaves
-            color1={wavePalette.color1}
-            color2={wavePalette.color2}
-            color3={wavePalette.color3}
-            speed={0.1}
-            lightMode={isLight}
-            opacity={isLight ? 0.22 : 0.32}
-            fade={0.35}
-            brightness={isLight ? 1.05 : 0.95}
-            glow={isLight ? 0.45 : 0.7}
-            grain={0.04}
-            mouseInteraction={!reducedMotion}
-            intro={!reducedMotion}
-            paused={reducedMotion}
-          />
+          <Suspense fallback={null}>
+            <SlicedWaves
+              color1={wavePalette.color1}
+              color2={wavePalette.color2}
+              color3={wavePalette.color3}
+              speed={0.1}
+              lightMode={isLight}
+              opacity={isLight ? 0.22 : 0.32}
+              fade={0.35}
+              brightness={isLight ? 1.05 : 0.95}
+              glow={isLight ? 0.45 : 0.7}
+              grain={0.04}
+              mouseInteraction={!reducedMotion}
+              intro={!reducedMotion}
+              paused={reducedMotion}
+            />
+          </Suspense>
         </div>
 
         <a
@@ -108,6 +114,7 @@ export function AppShell() {
                 aria-controls="staggered-menu-panel"
                 onClick={() => {
                   tooltipGroupRef.current?.reset();
+                  setMenuMounted(true);
                   setMenuOpen((prev) => !prev);
                 }}
                 icon={
@@ -174,28 +181,32 @@ export function AppShell() {
           </div>
         </header>
 
-        <StaggeredMenu
-          position="left"
-          isFixed
-          hideHeader
-          modal={!pushContent}
-          open={menuOpen}
-          onOpenChange={setMenuOpen}
-          excludeClickAwayRef={menuButtonRef}
-          items={NAV_ITEMS}
-          activeLink={location.pathname}
-          displaySocials={false}
-          displayItemNumbering
-          colors={['var(--color-inset)', 'var(--color-surface-2)']}
-          accentColor="var(--color-beam)"
-          panelBackground="var(--color-surface)"
-          panelInkColor="var(--color-ink)"
-          panelBorderColor="var(--color-hairline)"
-          onItemClick={(item, event) => {
-            event.preventDefault();
-            navigate(item.link);
-          }}
-        />
+        {menuMounted ? (
+          <Suspense fallback={null}>
+            <StaggeredMenu
+              position="left"
+              isFixed
+              hideHeader
+              modal={!pushContent}
+              open={menuOpen}
+              onOpenChange={setMenuOpen}
+              excludeClickAwayRef={menuButtonRef}
+              items={NAV_ITEMS}
+              activeLink={location.pathname}
+              displaySocials={false}
+              displayItemNumbering
+              colors={['var(--color-inset)', 'var(--color-surface-2)']}
+              accentColor="var(--color-beam)"
+              panelBackground="var(--color-surface)"
+              panelInkColor="var(--color-ink)"
+              panelBorderColor="var(--color-hairline)"
+              onItemClick={(item, event) => {
+                event.preventDefault();
+                navigate(item.link);
+              }}
+            />
+          </Suspense>
+        ) : null}
 
         {/* Wide screens: the open panel pushes the page aside instead of covering it. */}
         <div

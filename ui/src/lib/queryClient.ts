@@ -1,13 +1,9 @@
 import { QueryClient } from '@tanstack/react-query';
-import axios from 'axios';
 
 export const DEFAULT_STALE_TIME_MS = 60_000;
 export const DEFAULT_GC_TIME_MS = 5 * 60_000;
 
 function extractHttpStatus(error: unknown): number | undefined {
-  if (axios.isAxiosError(error)) {
-    return error.response?.status;
-  }
   if (typeof error === 'object' && error !== null && 'isAxiosError' in error && error.isAxiosError === true) {
     const response = (error as { response?: { status?: unknown } }).response;
     return typeof response?.status === 'number' ? response.status : undefined;

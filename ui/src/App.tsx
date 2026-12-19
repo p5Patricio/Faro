@@ -1,18 +1,22 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './app/AppShell.tsx';
-import { HomePage } from './features/home/HomePage.tsx';
-import { MarketsPage } from './features/markets-detail/MarketsPage.tsx';
-import { FinanceDashboard } from './features/finance/FinanceDashboard.tsx';
-import { TelegramPage } from './features/telegram/TelegramPage.tsx';
 
-// Code-split large or secondary views behind lazy+Suspense so initial load
-// stays lean (echarts alone is ~1MB).
+// Code-split every route behind lazy+Suspense so the initial bundle stays lean.
+const HomePage = lazy(() =>
+  import('./features/home/HomePage.tsx').then((module) => ({ default: module.HomePage })),
+);
+const MarketsPage = lazy(() =>
+  import('./features/markets-detail/MarketsPage.tsx').then((module) => ({ default: module.MarketsPage })),
+);
 const HeatmapDashboard = lazy(() =>
   import('./features/heatmap/HeatmapDashboard.tsx').then((module) => ({ default: module.HeatmapDashboard })),
 );
 const MarketsOverview = lazy(() =>
   import('./features/markets/MarketsOverview.tsx').then((module) => ({ default: module.MarketsOverview })),
+);
+const FinanceDashboard = lazy(() =>
+  import('./features/finance/FinanceDashboard.tsx').then((module) => ({ default: module.FinanceDashboard })),
 );
 const InvestmentsDashboard = lazy(() =>
   import('./features/investments/InvestmentsDashboard.tsx').then((module) => ({
@@ -21,6 +25,9 @@ const InvestmentsDashboard = lazy(() =>
 );
 const MacroOverview = lazy(() =>
   import('./features/macro/MacroOverview.tsx').then((module) => ({ default: module.MacroOverview })),
+);
+const TelegramPage = lazy(() =>
+  import('./features/telegram/TelegramPage.tsx').then((module) => ({ default: module.TelegramPage })),
 );
 
 function RouteLoadingState({ height }: { height: number }) {
@@ -40,8 +47,22 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/mercados" element={<MarketsPage />} />
+        <Route
+          path="/"
+          element={
+            <Suspense fallback={<RouteLoadingState height={420} />}>
+              <HomePage />
+            </Suspense>
+          }
+        />
+        <Route
+          path="/mercados"
+          element={
+            <Suspense fallback={<RouteLoadingState height={420} />}>
+              <MarketsPage />
+            </Suspense>
+          }
+        />
         <Route
           path="/panorama"
           element={
@@ -66,7 +87,14 @@ export function AppRoutes() {
             </Suspense>
           }
         />
-        <Route path="/finanzas" element={<FinanceDashboard />} />
+        <Route
+          path="/finanzas"
+          element={
+            <Suspense fallback={<RouteLoadingState height={420} />}>
+              <FinanceDashboard />
+            </Suspense>
+          }
+        />
         <Route
           path="/inversiones"
           element={
@@ -75,7 +103,14 @@ export function AppRoutes() {
             </Suspense>
           }
         />
-        <Route path="/telegram" element={<TelegramPage />} />
+        <Route
+          path="/telegram"
+          element={
+            <Suspense fallback={<RouteLoadingState height={420} />}>
+              <TelegramPage />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
