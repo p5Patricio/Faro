@@ -27,7 +27,7 @@ legitimate missing-data case.
 
 CONCEPT_CHAINS reconciliation (task 3.10, deferred): tasks.md gates this
 reconciliation on the Phase 2 `--out` per-concept coverage report generated
-by `py -3.14 -m collector.run_fundamental_ingestion --limit 3 --out
+by `.venv/bin/python -m collector.run_fundamental_ingestion --limit 3 --out
 artifacts/fund_coverage.json` against real Postgres CIK data. That report
 was never produced -- Phase 2's own runtime harness (task 2.10) was skipped
 for the same reason (no `SEC_USER_AGENT` / seeded CIK-mapped assets in this

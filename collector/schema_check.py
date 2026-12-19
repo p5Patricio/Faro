@@ -77,7 +77,7 @@ def main() -> None:
 
         if missing:
             print()
-            print("Run py -3.14 -m db.migrate")
+            print("Run .venv/bin/python -m db.migrate")
 
     sys.exit(1 if missing else 0)
 

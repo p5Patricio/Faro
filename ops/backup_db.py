@@ -3,10 +3,10 @@ the machine).
 
 Usage::
 
-    py -3.14 -m ops.backup_db --dest D:\\Respaldos\\Faro [--keep 14] [--no-dump] [--no-json]
+    .venv/bin/python -m ops.backup_db --dest /mnt/c/Respaldos/Faro [--keep 14] [--no-dump] [--no-json]
 
 ``--dest`` and ``--pg-dump`` default to ``FARO_BACKUP_DIR`` and ``PG_DUMP_PATH``
-(environment or ``.env``), which is how the daily scheduled task runs it.
+(environment or ``.env``), which is how ``faro-backup.timer`` runs it.
 
 Writes, inside ``--dest``, one timestamped folder per run::
 
@@ -202,8 +202,8 @@ def _build_backup(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    # The scheduled task (ops/register_backup_task.ps1) passes no arguments:
-    # the folder and the pg_dump path come from the environment or .env.
+    # faro-backup.service passes --pg-dump /usr/bin/pg_dump and relies on
+    # FARO_BACKUP_DIR (and optional PG_DUMP_PATH) from the environment or .env.
     load_dotenv()
     parser = argparse.ArgumentParser(description="Respaldo local de la base de datos de Faro")
     parser.add_argument(

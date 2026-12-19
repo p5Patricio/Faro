@@ -10,7 +10,7 @@ Cada bloque es **un PR contra `main`** de unas 600 líneas como máximo (pruebas
 - Fase 5 previa: B1 (#16), informes (#17), B2 (#18), B3 (#19), B4 (#20), B5 (#21 backend, #28 interfaz), B10 primera parte (#22), B16 (#27 backend, #28 interfaz), B21 (#23), y verificación fiscal: #24 (checksum sin CRLF), #25 (parámetros y calendario), #26 (catálogo CFDI).
 - Handoff y correcciones: #29 (NaN en `/api/predictions` y formato de títulos), #30 (paquete de traspaso de máquina verificado y `AGENTS.md`).
 - Rediseño de interfaz (PRs #31–#42): AppShell con menú lateral (`StaggeredMenu`), rutas URL, temas claro y oscuro con `SquishSwitch` y transición circular, fondo `SlicedWaves`, layout de ancho completo, dashboard de inicio con saludo `SplitText`, `Magic Bento`, contador y tarjetas de resumen, gráficas Rosen Charts y velas estilizadas, iconos Tabler con `WarmTooltip`, página de control de Telegram con switches interactivos de reglas, endpoints de resumen `/api/dashboard/*`, `/api/news` y `/api/telegram/*`.
-- Infraestructura y respaldos (PR #38): ejecución en WSL (Ubuntu-24.04) con unidades y timers de usuario en systemd (`ops/linux/`), PostgreSQL 18 en puerto 5433 y respaldos cifrados con gpg AES-256 (B27 ✅).
+- Infraestructura y respaldos (PR #38): ejecución en WSL (Ubuntu-24.04) con bootstrap idempotente (`ops/linux/setup_wsl.sh`), traspaso verificado (`ops/linux/prepare_transfer.sh`), unidades y timers de usuario en systemd (`ops/linux/`), PostgreSQL 18 en puerto 5433 y respaldos cifrados con gpg AES-256 (B27 ✅).
 - Ingesta horaria de noticias (PR #41): job horario en systemd (`ops/ingest_news.py`, `faro-news.timer`) consultando Finnhub.
 - Integración de Gemini (PRs #43–#44): cliente con control de presupuestos diarios y límites RPM, migración `0019_llm.sql` (`llm_calls`, `llm_outputs`), endpoint `/api/ai/status`, y scoring horario de titulares con `gemini-decision-1` (datos públicos únicamente, D12 respetado).
 
@@ -25,9 +25,9 @@ Cada bloque es **un PR contra `main`** de unas 600 líneas como máximo (pruebas
 | # | Bloque | Contenido | Valor | Esf. | Riesgo | Depende de | 🧑 Tu intervención |
 |---|---|---|---|---|---|---|---|
 | B1 ✅ | **Arreglos rápidos de auditoría** ([p5Patricio/faro#16](https://github.com/p5Patricio/faro/pull/16)) | Host permitido (DNS rebinding), `X-Forwarded-For`, cota en `/api/prices`, embargo en walk-forward, voseo, `lang`, AGENTS.md | A | S | B | — | Revisar y hacer merge; reiniciar la app siempre activa |
-| B2 ✅ | **Libro de inversiones: backend** ([p5Patricio/faro#18](https://github.com/p5Patricio/faro/pull/18)) | Migración `0016` (cuentas y operaciones de inversión con tipo de cambio fechado), analítica pura de costo promedio por cuenta (compras, ventas, splits, reembolsos de capital, dividendos, distribuciones FIBRA, intereses), API `/api/investments/*` (cuentas, operaciones idempotentes, posiciones, papeles de trabajo CSV por año) | A | M | M (dinero) | — | 🧑 Aplicar `0016` con `py -3.14 -m db.migrate` |
+| B2 ✅ | **Libro de inversiones: backend** ([p5Patricio/faro#18](https://github.com/p5Patricio/faro/pull/18)) | Migración `0016` (cuentas y operaciones de inversión con tipo de cambio fechado), analítica pura de costo promedio por cuenta (compras, ventas, splits, reembolsos de capital, dividendos, distribuciones FIBRA, intereses), API `/api/investments/*` (cuentas, operaciones idempotentes, posiciones, papeles de trabajo CSV por año) | A | M | M (dinero) | — | 🧑 Aplicar `0016` con `.venv/bin/python -m db.migrate` |
 | B3 ✅ | **Libro de inversiones: interfaz** ([p5Patricio/faro#19](https://github.com/p5Patricio/faro/pull/19)) | Pestaña "Inversiones": posiciones, formulario de operación, resumen de ganancias realizadas y dividendos en MXN, botón de exportar papeles de trabajo, aviso "informativo" | A | M | B | B2 | — |
-| B4 ✅ | **Respaldo y exportación local** ([p5Patricio/faro#20](https://github.com/p5Patricio/faro/pull/20)) | `ops/backup_db.ps1` (`pg_dump -Fc` a carpeta elegida, retención N) + exportación JSON del libro personal e inversiones | A | S | B | — | 🧑 Elegir carpeta de respaldo; registrar la tarea |
+| B4 ✅ | **Respaldo y exportación local** ([p5Patricio/faro#20](https://github.com/p5Patricio/faro/pull/20)) | `ops/backup_db.py` (`pg_dump -Fc` a carpeta elegida, retención N; programado con `faro-backup.timer`) + exportación JSON del libro personal e inversiones | A | S | B | — | 🧑 Elegir carpeta de respaldo; activar el timer |
 
 ## Siguiente
 
@@ -57,7 +57,7 @@ Cada bloque es **un PR contra `main`** de unas 600 líneas como máximo (pruebas
 | B18 | Calculadora de plazos | CETES vs T-bill en MXN con riesgo cambiario, aviso D9 | M | M | — |
 | B19 | Más mercados | Europa, Japón, India, Brasil, Hong Kong, China en Panorama y heatmap (HK/CN pendientes de D6) | M | M | — |
 | B20 | Reintentos y huecos de datos | Reintento con backoff en yfinance (D-1), `change_pct` nulo con una sola barra (D-2), descarga incremental (D-3) | M | S | — |
-| B21 ✅ | Operación | Tareas programadas con "ejecutar si se omitió" (O-1) | M | S | 🧑 Re-registrar tareas en Windows |
+| B21 ✅ | Operación | Timers de systemd con `Persistent=true` (`ops/linux/install_systemd.sh`) para recuperar ejecuciones omitidas (O-1) | M | S | — |
 | B22 | Interfaz y accesibilidad (T0.6) | Axe en Playwright, contraste, foco, tabla responsive, edición de facturas y metas; ECharts por partes (P-1) | M | M | — |
 | B23 | Deuda técnica | Separar `api/main.py` en routers y `ui/src/App.tsx` en paneles, sin cambiar comportamiento | M | L | — |
 | B24 | X-ray de asignación y rebalanceo | Clase, sector, país, moneda; rebalanceo con PyPortfolioOpt | M | M | — |
