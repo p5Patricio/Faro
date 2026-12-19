@@ -32,7 +32,7 @@ from __future__ import annotations
 import os
 import time
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Protocol
 
 import requests
@@ -52,7 +52,7 @@ class SecEdgarConfig:
     user_agent: str  # "Sample Company Name AdminContact@sample.com" -- 403 without it
 
     @classmethod
-    def from_env(cls) -> "SecEdgarConfig | None":
+    def from_env(cls) -> SecEdgarConfig | None:
         user_agent = (os.getenv("SEC_USER_AGENT") or "").strip()
         if not user_agent:
             return None
@@ -92,7 +92,7 @@ def pad_cik(value: str) -> str:
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _redact(text: str, user_agent: str | None) -> str:

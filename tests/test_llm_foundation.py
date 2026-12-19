@@ -250,7 +250,9 @@ def test_ai_status_shape_never_exposes_key_and_degrades_before_migration(
 ) -> None:
     secret = "AIza-fake-never-expose-12345"
     monkeypatch.setenv("GEMINI_API_KEY", secret)
-    llm_repo.insert_call(model="gemini-4-hydrogen", kind="daily_analysis", status="ok", input_tokens=10, output_tokens=5)
+    llm_repo.insert_call(
+        model="gemini-4-hydrogen", kind="daily_analysis", status="ok", input_tokens=10, output_tokens=5
+    )
     llm_repo.insert_call(model="gemini-4-hydrogen", kind="daily_analysis", status="skipped_budget")
 
     response = api_client.get("/api/ai/status")

@@ -179,7 +179,9 @@ def test_yfinance_provider_fetch_analyst_consensus_raises_for_empty_summary(monk
 def test_yfinance_provider_fetch_analyst_consensus_raises_for_empty_info(monkeypatch) -> None:
     fake_ticker = FakeYfTicker(
         info={},
-        recommendations_summary=pd.DataFrame([{"period": "0m", "strongBuy": 1, "buy": 1, "hold": 1, "sell": 0, "strongSell": 0}]),
+        recommendations_summary=pd.DataFrame(
+            [{"period": "0m", "strongBuy": 1, "buy": 1, "hold": 1, "sell": 0, "strongSell": 0}]
+        ),
         analyst_price_targets={},
     )
     monkeypatch.setattr(

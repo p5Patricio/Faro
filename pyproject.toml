@@ -1,0 +1,26 @@
+# Project metadata and tool configuration. Runtime dependencies stay pinned in
+# requirements.txt (exact versions the trained models were built against);
+# development tools are pinned in requirements-dev.txt.
+[project]
+name = "faro"
+version = "0.1.0"
+description = "Personal finance and market-intelligence app for one user in Mexico (runs in WSL)."
+requires-python = ">=3.14"
+
+[tool.pytest.ini_options]
+# `.venv/bin/pytest` does not put the repository root on sys.path; this does,
+# so `pytest` and `python -m pytest` behave the same.
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+extend-exclude = ["openspec", "docs/archive", "ui", "models", "private"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI's dependency injection is declared in parameter defaults by design.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.Path", "fastapi.Body", "fastapi.Header"]

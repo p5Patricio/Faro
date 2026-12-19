@@ -93,7 +93,9 @@ def pg_dump_command(dsn: str, output: Path, pg_dump: str = "pg_dump") -> tuple[l
     return [pg_dump, "--format=custom", "--no-owner", f"--file={output}", f"--dbname={make_conninfo(**params)}"], env
 
 
-def export_tables(connection: psycopg.Connection, folder: Path, tables: Sequence[str] = EXPORT_TABLES) -> dict[str, int]:
+def export_tables(
+    connection: psycopg.Connection, folder: Path, tables: Sequence[str] = EXPORT_TABLES
+) -> dict[str, int]:
     """One JSON array per existing table. ``row_to_json`` keeps ``numeric`` and
     dates exactly as Postgres prints them (no float round trip). A table whose
     migration is not applied is skipped."""

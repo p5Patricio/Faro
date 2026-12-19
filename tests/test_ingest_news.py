@@ -48,7 +48,14 @@ def test_ingest_news_upserts_idempotently_and_leaves_sentiment_null(
         }
     )
 
-    first = ingest_news(repository, news_repo, ["AAPL", "MSFT", "NOASSET"], provider=provider, lookback_days=3, today=date(2026, 11, 28))
+    first = ingest_news(
+        repository,
+        news_repo,
+        ["AAPL", "MSFT", "NOASSET"],
+        provider=provider,
+        lookback_days=3,
+        today=date(2026, 11, 28),
+    )
     assert first == {
         "status": "partial",
         "tickers": 3,
@@ -86,7 +93,12 @@ def test_ingest_news_missing_key_skips_and_cli_exits_zero(
     file_report = json.loads(out_file.read_text(encoding="utf-8"))
     assert stdout_report == file_report
     assert stdout_report["status"] == "skipped"
-    assert (stdout_report["tickers"], stdout_report["upserted"], stdout_report["skipped"], stdout_report["errors"]) == (2, 0, 2, [])
+    assert (
+        stdout_report["tickers"],
+        stdout_report["upserted"],
+        stdout_report["skipped"],
+        stdout_report["errors"],
+    ) == (2, 0, 2, [])
 
     direct = ingest_news(repository, NewsRepository(connection=db_connection), ["AAPL"])
     assert direct["status"] == "skipped"

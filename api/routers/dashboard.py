@@ -19,8 +19,8 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal, ROUND_HALF_UP
-from typing import Any, Literal, TypeVar
+from decimal import ROUND_HALF_UP, Decimal
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -36,7 +36,6 @@ logger = logging.getLogger("faro.api")
 MEXICO_TZ = ZoneInfo("America/Mexico_City")
 SPARKLINE_LIMIT = 30
 _PCT_QUANT = Decimal("0.01")
-_T = TypeVar("_T")
 
 
 @dataclass(frozen=True)
@@ -63,10 +62,30 @@ class ScheduledJobSpec:
 #   - daily_backup          -> None (ops/backup_db.py writes only to local disk, not Postgres)
 SCHEDULED_JOBS: tuple[ScheduledJobSpec, ...] = (
     ScheduledJobSpec("daily_cycle", "Ciclo diario", "Todos los días a las 06:20", "daily", hour=6, minute=20),
-    ScheduledJobSpec("weekly_retrain", "Reentrenamiento semanal", "Domingos a las 06:40", "weekly", weekday=6, hour=6, minute=40),
-    ScheduledJobSpec("fundamental_ingestion", "Ingesta de fundamentales", "Lunes a las 05:40", "weekly", weekday=0, hour=5, minute=40),
-    ScheduledJobSpec("news_ingestion", "Ingesta de noticias", "Cada hora de 06:05 a 23:05", "hourly_window", start_hour=6, end_hour=23, minute=5),
-    ScheduledJobSpec("telegram_bot_sync", "Sincronización del bot", "Cada 15 minutos", "interval_minutes", interval_minutes=15),
+    ScheduledJobSpec(
+        "weekly_retrain", "Reentrenamiento semanal", "Domingos a las 06:40", "weekly", weekday=6, hour=6, minute=40
+    ),
+    ScheduledJobSpec(
+        "fundamental_ingestion",
+        "Ingesta de fundamentales",
+        "Lunes a las 05:40",
+        "weekly",
+        weekday=0,
+        hour=5,
+        minute=40,
+    ),
+    ScheduledJobSpec(
+        "news_ingestion",
+        "Ingesta de noticias",
+        "Cada hora de 06:05 a 23:05",
+        "hourly_window",
+        start_hour=6,
+        end_hour=23,
+        minute=5,
+    ),
+    ScheduledJobSpec(
+        "telegram_bot_sync", "Sincronización del bot", "Cada 15 minutos", "interval_minutes", interval_minutes=15
+    ),
     ScheduledJobSpec("daily_backup", "Respaldo diario", "Todos los días a las 21:00", "daily", hour=21, minute=0),
 )
 
@@ -91,13 +110,13 @@ def get_now() -> datetime:
     return datetime.now(tz=UTC)
 
 
-def _run_db(
+def _run_db[T](
     repository: DashboardRepository | None,
     *,
     endpoint: str,
     subject: str,
-    action: Callable[[DashboardRepository], _T],
-) -> _T:
+    action: Callable[[DashboardRepository], T],
+) -> T:
     if repository is None:
         raise HTTPException(status_code=503, detail=f"Base de datos no disponible para {subject}")
     try:

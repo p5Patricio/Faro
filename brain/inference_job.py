@@ -13,7 +13,6 @@ from brain.promotion import generate_latest_prediction
 from brain.risk import RiskPolicy
 from collector.local_repository import LocalPostgresRepository
 
-
 PROMOTION_SOURCE = "candidate_matrix_promotion"
 
 # Trading-day lookback for the correlation-estimation return history: long

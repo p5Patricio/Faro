@@ -5,7 +5,6 @@ from typing import Protocol
 
 import pandas as pd
 
-
 STANDARD_PRICE_COLUMNS = [
     "timestamp",
     "open",

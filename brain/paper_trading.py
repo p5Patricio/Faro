@@ -5,7 +5,6 @@ from typing import Any
 
 import pandas as pd
 
-
 TRADE_ACTIONS = {"BUY", "SELL"}
 
 

@@ -27,7 +27,7 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from ops.job_report import issue_label, issues
@@ -53,7 +53,7 @@ def _load_targets(args: argparse.Namespace) -> list[str]:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).astimezone().strftime("%m-%d %H:%M:%S")
+    return datetime.now(UTC).astimezone().strftime("%m-%d %H:%M:%S")
 
 
 def _classify(report: dict, ticker: str) -> tuple[str, str]:
@@ -117,7 +117,7 @@ def main() -> int:
     log(f"=== batch start: {len(todo)} to do, {len(state)} already done, {len(targets)} total ===")
 
     forwarded = [a for a in args.passthrough if a != "--"]
-    for i, ticker in enumerate(todo, 1):
+    for ticker in todo:
         started = time.monotonic()
         cmd = [
             sys.executable, "-m", "brain.run_retraining_job",
@@ -163,6 +163,6 @@ if __name__ == "__main__":
         crash = LOG_DIR / "retrain_batched_crash.log"
         crash.parent.mkdir(exist_ok=True)
         with crash.open("a", encoding="utf-8") as fh:
-            fh.write(f"\n--- {datetime.now(timezone.utc).astimezone():%Y-%m-%d %H:%M:%S} ---\n")
+            fh.write(f"\n--- {datetime.now(UTC).astimezone():%Y-%m-%d %H:%M:%S} ---\n")
             fh.write("".join(traceback.format_exception(exc)))
         raise

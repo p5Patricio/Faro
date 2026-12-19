@@ -86,12 +86,21 @@ def test_overview_reports_status_per_series_and_the_real_rate(use, monkeypatch: 
     assert by_id["us_fed_funds"]["status"] == "stale"
     assert by_id["us_fed_funds"]["previous"] is None
     no_data = by_id["us_cpi_yoy"]
-    assert (no_data["status"], no_data["latest"], no_data["previous"], no_data["history"]) == ("no_data", None, None, [])
+    assert (
+        no_data["status"],
+        no_data["latest"],
+        no_data["previous"],
+        no_data["history"],
+    ) == ("no_data", None, None, [])
     assert by_id["mx_core_inflation_yoy"]["status"] == "not_configured"  # Banxico series, no token
     assert body["real_rate"] == {"cetes_364d": 8.0, "inflation": 4.0, "real_rate": 3.85}  # (1.08 / 1.04 - 1) * 100
 
     monkeypatch.setenv("BANXICO_TOKEN", "configured")
-    by_id = {item["series_id"]: item for section in client.get("/api/macro/overview").json()["sections"] for item in section["items"]}
+    by_id = {
+        item["series_id"]: item
+        for section in client.get("/api/macro/overview").json()["sections"]
+        for item in section["items"]
+    }
     assert by_id["mx_core_inflation_yoy"]["status"] == "no_data"
 
 

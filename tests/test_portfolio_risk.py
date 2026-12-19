@@ -93,7 +93,10 @@ def test_hold_rows_are_never_touched():
         [
             _row("AAA", "BUY", 0.10),
             _row("BBB", "BUY", 0.10),
-            {**_row("CCC", "HOLD", 0.0), "metadata": {"risk": {"blocked_reasons": ["confidence_below_trade_threshold"], "position_size": 0.0}}},
+            {
+                **_row("CCC", "HOLD", 0.0),
+                "metadata": {"risk": {"blocked_reasons": ["confidence_below_trade_threshold"], "position_size": 0.0}},
+            },
         ]
     )
     returns = _returns_frame()

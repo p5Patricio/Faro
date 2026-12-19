@@ -10,10 +10,10 @@ from math import cos, sin
 import pandas as pd
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import JSONResponse
 from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from api.rate_limit import FixedWindowRateLimiter, client_key_for
 from app_config import AppConfig
@@ -30,7 +30,6 @@ from ops.notification_rules import (
     DEFAULT_MIN_FEEDBACK_SAMPLES,
     DEFAULT_MIN_MEAN_OUTCOME_RETURN,
 )
-
 
 APP_CONFIG = AppConfig.from_env()
 
@@ -613,7 +612,10 @@ def get_paper_trading(
                     },
                 )
             except RuntimeError:
-                raise HTTPException(status_code=503, detail="No se pudo guardar la simulacion de paper trading") from None
+                raise HTTPException(
+                    status_code=503,
+                    detail="No se pudo guardar la simulacion de paper trading",
+                ) from None
         return format_paper_trading_response(ticker, result, persisted_run_id=persisted_run_id)
     except ValueError:
         if not should_use_demo_ticker(ticker, config):
@@ -794,7 +796,12 @@ def normalize_risk_profile_scope(scope_type: str, scope_value: str | None) -> tu
 def apply_user_risk_profile_to_prediction(prediction: dict, profile: dict) -> dict:
     metadata = dict(prediction.get("metadata") or {})
     current_risk = dict(metadata.get("risk") or {})
-    base_action = current_risk.get("pre_risk_action") or prediction.get("predicted_action") or prediction.get("action") or "HOLD"
+    base_action = (
+        current_risk.get("pre_risk_action")
+        or prediction.get("predicted_action")
+        or prediction.get("action")
+        or "HOLD"
+    )
     prediction_frame = pd.DataFrame(
         [
             {

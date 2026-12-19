@@ -4,7 +4,6 @@ from dataclasses import asdict, dataclass
 
 import pandas as pd
 
-
 TRADE_ACTIONS = {"BUY", "SELL"}
 
 

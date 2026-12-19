@@ -21,7 +21,6 @@ from pathlib import Path
 import pytest
 
 from ops.run_local_scheduler import (
-    StepResult,
     build_inference_argv,
     build_market_data_argv,
     build_paper_trading_argv,
@@ -155,7 +154,9 @@ def test_run_step_fails_on_nonzero_exit_code(tmp_path: Path) -> None:
         stdout = "boom"
         stderr = "traceback"
 
-    result = run_step("market_data", "collector.run_market_data_job", [], cwd=tmp_path, runner=lambda argv, **kw: _Completed())
+    result = run_step(
+        "market_data", "collector.run_market_data_job", [], cwd=tmp_path, runner=lambda argv, **kw: _Completed()
+    )
 
     assert result.returncode == 1
     assert result.ok is False
@@ -210,7 +211,9 @@ def test_run_step_succeeds_when_report_json_has_zero_failed(tmp_path: Path) -> N
 # ---------------------------------------------------------------------------
 
 
-def test_run_skips_job_steps_when_schema_check_fails_but_still_notifies(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_run_skips_job_steps_when_schema_check_fails_but_still_notifies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.chdir(tmp_path)
     calls: list[str] = []
 

@@ -1,10 +1,9 @@
 from __future__ import annotations
 
-from collector.providers.binance_provider import BinanceProvider
 from collector.providers.base import PriceProvider
+from collector.providers.binance_provider import BinanceProvider
 from collector.providers.stooq_provider import StooqProvider
 from collector.providers.yfinance_provider import YFinanceProvider
-
 
 PROVIDERS = {
     "binance": BinanceProvider,

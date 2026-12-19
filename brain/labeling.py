@@ -4,7 +4,6 @@ import pandas as pd
 
 from brain.features import prepare_price_frame
 
-
 BUY = "BUY"
 SELL = "SELL"
 HOLD = "HOLD"
