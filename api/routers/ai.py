@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.main import get_repository
+from api.dependencies import get_repository
 from brain.llm.config import GeminiConfig
 from brain.llm.repository import LlmRepository
 from collector.local_repository import LocalPostgresRepository

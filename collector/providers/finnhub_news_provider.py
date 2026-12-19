@@ -91,7 +91,7 @@ def _redact(text: str, api_key: str | None) -> str:
 def _response_detail(response: Any) -> str:
     try:
         return str(response.json())
-    except Exception:
+    except (ValueError, TypeError, AttributeError):
         return str(getattr(response, "text", "") or getattr(response, "url", ""))
 
 

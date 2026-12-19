@@ -9,8 +9,10 @@ from typing import Any
 
 from psycopg import sql
 
+from collector.repositories.base import _RepositoryBase
 
-class RiskProfilesMixin:
+
+class RiskProfilesMixin(_RepositoryBase):
     def get_default_risk_profile(self) -> dict[str, Any] | None:
         with self._cursor() as cur:
             cur.execute(
@@ -64,7 +66,7 @@ class RiskProfilesMixin:
 
         insert_cols_sql = sql.SQL(", ").join(sql.Identifier(column) for column in columns)
         placeholders_sql = sql.SQL(", ").join(sql.Placeholder() for _ in columns)
-        updates = [
+        updates: list[sql.Composable] = [
             sql.SQL("{column} = EXCLUDED.{column}").format(column=sql.Identifier(column))
             for column in update_cols
         ]
@@ -81,4 +83,4 @@ class RiskProfilesMixin:
         params = tuple(payload[column] for column in columns)
         with self._cursor() as cur:
             cur.execute(query, params)
-            return cur.fetchone()
+            return self._require_row(cur, "UPSERT risk_profiles")

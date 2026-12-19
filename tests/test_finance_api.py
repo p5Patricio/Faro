@@ -3,6 +3,7 @@ from __future__ import annotations
 import uuid
 from collections.abc import Callable, Iterator
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import psycopg
@@ -1705,3 +1706,52 @@ def test_summary_endpoint_returns_503_when_repository_unavailable() -> None:
         assert response.status_code == 503
     finally:
         app.dependency_overrides.clear()
+
+
+# -- Exact Decimal parsing in request models (F8) ----------------------------
+
+
+def test_fx_rate_and_percent_parse_and_store_exact_decimal(
+    finance_client: TestClient, repository: LocalPostgresRepository, make_finance_account: MakeAccount
+) -> None:
+    usd = make_finance_account("Cuenta USD decimal", "USD")
+    category_id = _category_id(repository, "alimentacion")
+    client_id = str(uuid.uuid4())
+    raw_tx_json = (
+        f'{{"client_id": "{client_id}", "account_id": "{usd}", "category_id": "{category_id}", '
+        '"kind": "expense", "amount_cents": 10000, "currency": "USD", '
+        '"occurred_at": "2026-09-10T12:00:00+00:00", "fx_rate_to_base": 17.1234}'
+    )
+
+    parsed_tx = finance_router.FinanceTransactionPayload.model_validate_json(raw_tx_json)
+    assert parsed_tx.fx_rate_to_base == Decimal("17.1234")
+    assert isinstance(parsed_tx.fx_rate_to_base, Decimal)
+
+    parsed_item = finance_router.FinanceNetWorthItemPayload.model_validate_json(
+        '{"is_asset": true, "label": "USD", "amount_cents": 10000, "currency": "USD", "fx_rate_to_base": 17.1234}'
+    )
+    assert parsed_item.fx_rate_to_base == Decimal("17.1234")
+    parsed_budget = finance_router.FinanceBudgetPayload.model_validate_json(
+        f'{{"category_id": "{category_id}", "limit_cents": 50000, "percent_of_income": "12.345", "currency": "MXN"}}'
+    )
+    assert parsed_budget.percent_of_income == Decimal("12.345")
+
+    response = finance_client.put(
+        "/api/finance/transactions",
+        content=raw_tx_json,
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["fx_rate_to_base"] == 17.1234
+    assert body["amount_base_cents"] == 171_234
+
+    assert repository.connection is not None
+    with repository.connection.cursor() as cur:
+        cur.execute(
+            "SELECT fx_rate_to_base::text FROM finance_transactions WHERE client_id = %s",
+            (client_id,),
+        )
+        stored = cur.fetchone()
+    assert stored is not None
+    assert stored[0] == "17.12340000"

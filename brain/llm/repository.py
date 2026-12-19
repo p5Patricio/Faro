@@ -84,7 +84,7 @@ class LlmRepository(LocalPostgresRepository):
                     "VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
                     (model, kind, called_at, status, input_tokens, output_tokens, error),
                 )
-            row = cur.fetchone()
+            row = self._require_row(cur, "INSERT INTO llm_calls")
         return str(row["id"])
 
     def insert_output(

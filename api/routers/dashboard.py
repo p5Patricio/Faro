@@ -6,9 +6,6 @@ No demo/synthetic fallback (mirrors ``api/routers/finance.py``): DB errors
 answer 503 in clear Spanish text; missing data answers 200 with
 ``data_sufficient: false`` and a neutral Mexican Spanish ``reason``. Prices and
 percentages use ``Decimal`` and travel as strings (never float).
-
-Import-order note: imports ``get_repository`` from ``api.main``; always enter
-through ``api.main``.
 """
 
 from __future__ import annotations
@@ -26,7 +23,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, StrictBool
 
-from api.main import get_repository
+from api.dependencies import get_repository
 from collector.dashboard_repository import DashboardRepository
 from collector.local_repository import LocalPostgresRepository
 

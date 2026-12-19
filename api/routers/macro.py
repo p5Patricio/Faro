@@ -7,9 +7,7 @@ NO demo data: official macro figures are never fabricated. An unreachable
 database, and a database that has not applied
 ``db/migrations/0014_macro_series.sql`` yet, both answer 503 in clear text. A
 series without rows reports ``no_data`` (``not_configured`` when it comes from
-Banxico and ``BANXICO_TOKEN`` is unset). Like the other routers it imports
-``get_repository`` from ``api.main`` (circular-import ordering: always enter
-through ``api.main``).
+Banxico and ``BANXICO_TOKEN`` is unset).
 """
 
 from __future__ import annotations
@@ -21,7 +19,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.main import get_repository
+from api.dependencies import get_repository
 from collector.local_repository import LocalPostgresRepository
 from collector.macro_catalog import SECTIONS, SERIES_BY_ID, MacroSeries
 from collector.macro_repository import MacroRepository
