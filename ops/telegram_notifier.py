@@ -196,7 +196,7 @@ def send_telegram_message(
                     return {"sent": False, "reason": "telegram_rate_limited"}
                 try:
                     retry_after = int(response.json()["parameters"]["retry_after"])
-                except (ValueError, TypeError, KeyError, AttributeError):
+                except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
                     retry_after = 1
                 sleep(retry_after)
                 attempt += 1
