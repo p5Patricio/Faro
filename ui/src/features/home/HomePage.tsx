@@ -45,7 +45,6 @@ export function HomePage() {
 
         <NextAnalysisBanner
           resource={dashboard.jobs}
-          nowMs={dashboard.nowMs}
           className="xl:col-span-8"
         />
       </div>

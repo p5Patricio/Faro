@@ -178,7 +178,7 @@ Outside the repository
 | B3.3 | S4 | inline | pending | — |
 | B3.4 | S4 | delegated (Neon) | done | claude/remediation-b3-4 |
 | B3.5 | S4 | inline | done (npm + Actions); Python bumps moved to B1.1 | claude/remediation-b3-5 |
-| B4.1 | S4 | delegated (Neon) | pending | — |
+| B4.1 | S4 | delegated (Neon) | done | claude/remediation-b4-1 |
 | B4.2 | S4 | inline | pending | — |
 | B4.3 | S4 | delegated (Neon) | pending | — |
 | B5.1 | S1, S4 | inline | pending | — |
@@ -273,4 +273,9 @@ Outside the repository
   CI failed) and `@types/node` kept on 24 to match Node 24. Lint clean, Vitest 193 passed, build OK (main
   chunk 979 → 1,026 kB; B4.2). #11 (Python: scikit-learn 1.9, transformers 5, torch 2.14) is folded into
   B1.1 because it needs the `.joblib` model differential on a fresh 3.14 venv. Risk: item 5 (dependencies).
-- Next: Phase 4 (B4.1 TanStack Query). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L18 (2026-12-18): B4.1 by Neon: TanStack Query v5 (`lib/queryClient.ts`, `lib/queryKeys.ts`), every
+  fetch hook migrated with abort on unmount (axios `signal`), writes via `useMutation` + invalidation,
+  Telegram rule toggles optimistic with rollback; per-second clocks moved to leaf `<Countdown>` /
+  `<RelativeTime>`. Claude fixed one timing-dependent test (stale-month summary now waits for query state).
+  Lint clean, Vitest 197 passed, build OK (main chunk 1,065 kB until B4.2). Risk: item 5 (new dependency).
+- Next: B4.2 (lazy routes, bundle < 300 kB). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createQueryWrapper } from '../../../test/renderWithQuery.tsx';
 import { useFinanceSummary } from './useFinanceApi.ts';
 import type { FinanceSummary } from '../types.ts';
 
@@ -31,6 +32,7 @@ describe('useFinanceSummary', () => {
 
     const { result, rerender } = renderHook(({ month }) => useFinanceSummary(month), {
       initialProps: { month: '2026-08' },
+      wrapper: createQueryWrapper(),
     });
     await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1));
 
@@ -41,7 +43,7 @@ describe('useFinanceSummary', () => {
     await act(async () => monthB.resolve({ data: summaryFor('2026-09') }));
     await act(async () => monthA.resolve({ data: summaryFor('2026-08') }));
 
-    expect(result.current.data).toEqual(summaryFor('2026-09'));
+    await waitFor(() => expect(result.current.data).toEqual(summaryFor('2026-09')));
     expect(result.current.loading).toBe(false);
   });
 });

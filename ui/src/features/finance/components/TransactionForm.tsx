@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type FormEvent } from 'react';
-import { putTransaction } from '../hooks/useFinanceApi.ts';
+import { usePutTransactionMutation } from '../hooks/useFinanceApi.ts';
 import { BASE_CURRENCY } from '../lib/format.ts';
 import type { FinanceAccount, FinanceCategory, FinanceCategoryKind, FinanceTransaction, TransactionPayload } from '../types.ts';
 
@@ -45,6 +45,7 @@ export function TransactionForm({ categories, accounts, initial, onSaved, onCanc
   );
   const [merchant, setMerchant] = useState(initial?.merchant ?? '');
   const [notes, setNotes] = useState(initial?.notes ?? '');
+  const putTransactionMutation = usePutTransactionMutation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,7 +88,7 @@ export function TransactionForm({ categories, accounts, initial, onSaved, onCanc
         notes: notes || undefined,
         source: 'ui',
       };
-      const saved = await putTransaction(payload);
+      const saved = await putTransactionMutation.mutateAsync(payload);
       onSaved(saved);
     } catch {
       setError('No se pudo guardar la transacción.');

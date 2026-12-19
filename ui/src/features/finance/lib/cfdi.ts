@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../../../lib/apiBase.ts';
+import { apiErrorDetail } from '../../../lib/apiError.ts';
 
 const CFDI_URL = `${API_BASE_URL}/finance/cfdi`;
 
@@ -37,15 +38,11 @@ export interface CfdiYear {
 
 /** The API's Spanish `detail` when it sent one (e.g. the missing-migration 503), else `fallback`. */
 export function apiDetail(error: unknown, fallback: string): string {
-  if (axios.isAxiosError(error)) {
-    const detail = (error.response?.data as { detail?: unknown } | undefined)?.detail;
-    if (typeof detail === 'string') return detail;
-  }
-  return fallback;
+  return apiErrorDetail(error, fallback);
 }
 
-export async function fetchCfdis(year: number): Promise<CfdiYear> {
-  return (await axios.get<CfdiYear>(CFDI_URL, { params: { year } })).data;
+export async function fetchCfdis(year: number, signal?: AbortSignal): Promise<CfdiYear> {
+  return (await axios.get<CfdiYear>(CFDI_URL, { params: { year }, signal })).data;
 }
 
 /** Uploads one invoice; a rejected file throws an `Error` carrying the API's Spanish detail. */

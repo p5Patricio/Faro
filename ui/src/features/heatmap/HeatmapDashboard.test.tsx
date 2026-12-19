@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { HeatmapDashboard } from './HeatmapDashboard.tsx';
 import type { HeatmapTile } from './types.ts';
 
@@ -64,7 +65,7 @@ describe('HeatmapDashboard', () => {
   });
 
   it('renders the Rosen treemap with accessible tiles and diverging legend once the API responds', async () => {
-    render(<HeatmapDashboard />);
+    renderWithQuery(<HeatmapDashboard />);
 
     expect(
       await screen.findByRole('group', { name: /Mapa de calor del mercado S&P 100, EE\. UU\. con 2 emisoras/ }),
@@ -84,7 +85,7 @@ describe('HeatmapDashboard', () => {
 
   it('offers the same data as a table sorted by market cap, as the keyboard and screen-reader path', async () => {
     const user = userEvent.setup();
-    render(<HeatmapDashboard />);
+    renderWithQuery(<HeatmapDashboard />);
 
     await user.click(await screen.findByRole('tab', { name: 'Tabla' }));
 
@@ -102,7 +103,7 @@ describe('HeatmapDashboard', () => {
     );
     const user = userEvent.setup();
 
-    render(<HeatmapDashboard />);
+    renderWithQuery(<HeatmapDashboard />);
 
     const appleTile = await screen.findByRole('button', { name: 'AAPL · Apple Inc. · +1.23%' });
     await user.hover(appleTile);
@@ -129,7 +130,7 @@ describe('HeatmapDashboard', () => {
   it('renders an honest empty state when the API returns no tiles', async () => {
     vi.mocked(axios.get).mockResolvedValue({ data: [] });
 
-    render(<HeatmapDashboard />);
+    renderWithQuery(<HeatmapDashboard />);
 
     expect(await screen.findByText('Sin datos de mercado para mostrar.')).toBeInTheDocument();
   });
@@ -141,7 +142,7 @@ describe('HeatmapDashboard', () => {
       response: { status: 503, data: { detail } },
     });
 
-    render(<HeatmapDashboard />);
+    renderWithQuery(<HeatmapDashboard />);
 
     expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();

@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../lib/apiError.ts';
+import { queryKeys } from '../../lib/queryKeys.ts';
 import type { MacroOverviewResponse } from './types.ts';
 
 interface MacroOverviewState {
@@ -12,43 +14,27 @@ interface MacroOverviewState {
 }
 
 /**
- * Same fetch shape as `features/markets/useMarketsOverview.ts`: useState +
- * useEffect + axios, with a request counter so a slow, superseded response (or
- * one that lands after unmount) never overwrites newer state.
+ * Fetches macro indicators via TanStack Query with abort-on-unmount, caching,
+ * and request deduplication.
  */
 export function useMacroOverview(): MacroOverviewState {
-  const [data, setData] = useState<MacroOverviewResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const latestRequest = useRef(0);
+  const query = useQuery<MacroOverviewResponse>({
+    queryKey: queryKeys.macro.overview(),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<MacroOverviewResponse>(`${API_BASE_URL}/macro/overview`, { signal });
+      return response.data;
+    },
+  });
 
+  const queryRefetch = query.refetch;
   const refetch = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get<MacroOverviewResponse>(`${API_BASE_URL}/macro/overview`);
-      if (requestId !== latestRequest.current) return;
-      setData(response.data);
-    } catch (caught) {
-      if (requestId !== latestRequest.current) return;
-      setError(apiErrorDetail(caught, 'No se pudieron cargar los datos macroeconómicos.'));
-    } finally {
-      if (requestId === latestRequest.current) setLoading(false);
-    }
-  }, []);
+    await queryRefetch();
+  }, [queryRefetch]);
 
-  useEffect(() => {
-    const requests = latestRequest;
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      requests.current += 1; // invalidate any in-flight request
-    };
-  }, [refetch]);
-
-  return { data, loading, error, refetch };
+  return {
+    data: query.data ?? null,
+    loading: query.isLoading || (query.isFetching && query.data === undefined),
+    error: query.error ? apiErrorDetail(query.error, 'No se pudieron cargar los datos macroeconómicos.') : null,
+    refetch,
+  };
 }

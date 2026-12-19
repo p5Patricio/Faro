@@ -1,7 +1,8 @@
-import { render, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { MarketsPage } from './MarketsPage.tsx';
 
 vi.mock('axios', () => ({
@@ -83,7 +84,7 @@ describe('MarketsPage', () => {
   it('shows the 503 detail inside MissingData on the price section', async () => {
     baseMock({ '/prices/AAPL': api503 });
 
-    render(<MarketsPage />);
+    renderWithQuery(<MarketsPage />);
 
     const priceHeading = await screen.findByRole('heading', { name: 'Precio' });
     const priceSection = priceHeading.closest('section')!;
@@ -97,7 +98,7 @@ describe('MarketsPage', () => {
   it('shows MissingData instead of HOLD/Indicadores/Fallback when analysis fails', async () => {
     baseMock({ '/analysis/AAPL': api503 });
 
-    render(<MarketsPage />);
+    renderWithQuery(<MarketsPage />);
 
     const tickerHeading = await screen.findByRole('heading', { name: 'AAPL' });
     const hero = tickerHeading.closest('section')!;
@@ -117,7 +118,7 @@ describe('MarketsPage', () => {
   it('shows MissingData with retry when /assets fails instead of staying in loading state', async () => {
     baseMock({ '/assets': api503 });
 
-    render(<MarketsPage />);
+    renderWithQuery(<MarketsPage />);
 
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('Falta información aquí');
@@ -142,7 +143,7 @@ describe('MarketsPage', () => {
         }),
     });
 
-    render(<MarketsPage />);
+    renderWithQuery(<MarketsPage />);
 
     await screen.findByRole('heading', { name: 'AAPL' });
     await user.click(screen.getByRole('button', { name: /Revisar/ }));
@@ -159,14 +160,14 @@ describe('MarketsPage', () => {
 
   it('shows MissingData when /risk-profile fails and labels is_default profiles honestly', async () => {
     baseMock({ '/risk-profile': api503 });
-    const { unmount } = render(<MarketsPage />);
+    const { unmount } = renderWithQuery(<MarketsPage />);
 
     const riskSection = (await screen.findByRole('heading', { name: 'Riesgo' })).closest('section')!;
     expect(await within(riskSection).findByRole('status')).toHaveTextContent(DB_UNAVAILABLE_DETAIL);
     unmount();
 
     baseMock();
-    render(<MarketsPage />);
+    renderWithQuery(<MarketsPage />);
 
     const defaultRiskSection = (await screen.findByRole('heading', { name: 'Riesgo' })).closest('section')!;
     expect(

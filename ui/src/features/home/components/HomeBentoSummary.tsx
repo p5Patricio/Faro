@@ -9,10 +9,11 @@ import {
   IconWallet,
 } from '@tabler/icons-react';
 import MagicBento, { type MagicBentoItem } from '../../../components/reactbits/MagicBento.tsx';
+import { RelativeTime } from '../../../components/ui/Countdown.tsx';
 import { MissingValue } from '../../../components/ui/MissingData.tsx';
 import { readCssColor, usePrefersReducedMotion, useTheme, type Theme } from '../../../lib/theme.ts';
 import { BASE_CURRENCY, formatCents } from '../../finance/lib/format.ts';
-import { formatDecimalPrice, formatRelativeTimeEs, formatSignedPctString, toneTextClass } from '../format.ts';
+import { formatDecimalPrice, formatSignedPctString, toneTextClass } from '../format.ts';
 import { pickSoonestJob, type HomeDashboardData } from '../hooks/useHomeDashboardData.ts';
 
 function resolveBentoGlow(theme: Theme): string {
@@ -194,7 +195,7 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
           : 'Sin tareas programadas';
     const jobValue =
       jobReady && soonest ? (
-        formatRelativeTimeEs(soonest.next_run_at, data.nowMs)
+        <RelativeTime iso={soonest.next_run_at} />
       ) : (
         <MissingValue reason={jobDetail} className="text-sm" />
       );

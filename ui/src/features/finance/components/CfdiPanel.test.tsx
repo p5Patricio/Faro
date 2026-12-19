@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
 import { CfdiPanel } from './CfdiPanel.tsx';
 
 vi.mock('axios', () => ({
@@ -38,7 +39,7 @@ describe('CfdiPanel', () => {
   it('summarizes personal deductions by use, flags cash payments and shows the disclaimer', async () => {
     vi.mocked(axios.get).mockResolvedValue({ data: YEAR_DATA });
 
-    render(<CfdiPanel />);
+    renderWithQuery(<CfdiPanel />);
 
     expect(await screen.findByText(/Honorarios médicos, dentales/)).toBeInTheDocument();
     expect(screen.getAllByText('$1,500.00')).toHaveLength(2);
@@ -52,7 +53,7 @@ describe('CfdiPanel', () => {
     vi.mocked(axios.get).mockResolvedValue({ data: { ...YEAR_DATA, paid_in_cash_count: 0 } });
     vi.mocked(axios.put).mockResolvedValue({ data: { created: true } });
     const user = userEvent.setup();
-    render(<CfdiPanel />);
+    renderWithQuery(<CfdiPanel />);
     await screen.findByText('Clínica Ejemplo');
 
     expect(screen.queryByText(/pago en efectivo/)).not.toBeInTheDocument();
@@ -69,7 +70,7 @@ describe('CfdiPanel', () => {
       response: { status: 503, data: { detail: 'falta aplicar la migración 0017.' } },
     });
 
-    render(<CfdiPanel />);
+    renderWithQuery(<CfdiPanel />);
 
     expect(await screen.findByText('falta aplicar la migración 0017.')).toBeInTheDocument();
   });
