@@ -259,4 +259,73 @@ describe('MarketsPage', () => {
     unknownOutside.querySelectorAll('details').forEach((el) => el.remove());
     expect(unknownOutside.textContent).not.toContain('custom_net_v9');
   });
+
+  it('shows DataBadge freshness and Desactualizado marks for stale prediction (>3d) and stale model (>30d)', async () => {
+    const nowMs = Date.parse('2026-12-18T18:00:00Z');
+    const dateNowSpy = vi.spyOn(Date, 'now').mockReturnValue(nowMs);
+    try {
+      baseMock({
+        '/analysis/AAPL': () =>
+          Promise.resolve({
+            data: {
+              ticker: 'AAPL',
+              timestamp: '2026-12-18T18:00:00Z',
+              source: 'prediction',
+              analysis: {
+                signal: 'BUY',
+                confidence: 0.72,
+                prediction_timestamp: '2026-12-10T18:00:00Z',
+                model: {
+                  name: 'extra_trees',
+                  version: 'auto_AAPL_20261026020907',
+                  trained_at: '2026-10-26T02:09:07+00:00',
+                  feature_set: 'technical_v2',
+                  label_method: 'triple_barrier',
+                },
+              },
+            },
+          }),
+      });
+
+      const { unmount } = renderWithQuery(<MarketsPage />);
+
+      const hero = (await screen.findByRole('heading', { name: 'AAPL' })).closest('section')!;
+      expect(within(hero).getByText('Predicción')).toBeInTheDocument();
+      expect(within(hero).getByText('Modelo')).toBeInTheDocument();
+      expect(within(hero).getAllByText('Desactualizado')).toHaveLength(2);
+
+      const modelSection = screen.getByRole('heading', { name: 'Modelo' }).closest('section')!;
+      expect(within(modelSection).getByText('Entrenamiento')).toBeInTheDocument();
+      expect(within(modelSection).getByText('Desactualizado')).toBeInTheDocument();
+      unmount();
+
+      baseMock({
+        '/analysis/AAPL': () =>
+          Promise.resolve({
+            data: {
+              ticker: 'AAPL',
+              timestamp: '2026-12-18T18:00:00Z',
+              source: 'prediction',
+              analysis: {
+                signal: 'HOLD',
+                confidence: 0.6,
+                prediction_timestamp: '2026-12-18T12:00:00Z',
+                model: {
+                  name: 'extra_trees',
+                  version: 'auto_AAPL_20261210000000',
+                  trained_at: '2026-12-10T00:00:00+00:00',
+                },
+              },
+            },
+          }),
+      });
+
+      renderWithQuery(<MarketsPage />);
+
+      const freshHero = (await screen.findByRole('heading', { name: 'AAPL' })).closest('section')!;
+      expect(within(freshHero).queryByText('Desactualizado')).not.toBeInTheDocument();
+    } finally {
+      dateNowSpy.mockRestore();
+    }
+  });
 });

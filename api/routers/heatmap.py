@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.dependencies import get_repository
 from api.errors import database_unavailable, log_repo_error
+from api.services.formatting import _isoformat_value
 from collector.local_repository import LocalPostgresRepository
 from collector.universe import HEATMAP_MARKETS, HeatmapMarket, load_universe_document
 
@@ -71,6 +72,7 @@ def _tile(
     change_pct: float | None,
     currency: str,
     market_cap: float | None,
+    as_of: str | None = None,
 ) -> dict:
     """`market_cap` is the latest stored real value or `None` when absent;
     `change_pct` is `None` when fewer than two closes are available."""
@@ -82,6 +84,7 @@ def _tile(
         "change_pct": round(change_pct, 4) if change_pct is not None else None,
         "price": round(price, 4),
         "currency": currency,
+        "as_of": as_of,
     }
 
 
@@ -140,6 +143,7 @@ def _build_live_heatmap(repository: LocalPostgresRepository, market_key: str) ->
                 change_pct=change_pct,
                 currency=market.currency,
                 market_cap=market_caps.get(asset["id"]),
+                as_of=_isoformat_value(rows["timestamp"].iloc[0]),
             )
         )
     return tiles

@@ -13,4 +13,6 @@ export interface HeatmapTile {
   price: number;
   /** Currency of `price` and `market_cap`. */
   currency: 'USD' | 'MXN' | 'CAD';
+  /** Latest price ISO timestamp for this tile, when available. */
+  as_of?: string | null;
 }

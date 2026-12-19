@@ -1,10 +1,82 @@
 import { useMemo } from 'react';
 import { IconExternalLink, IconNews } from '@tabler/icons-react';
 import { StackedBarChart } from '../../../../components/charts/StackedBarChart.tsx';
-import { formatRelativeTimeEs, safeExternalUrl } from '../../format.ts';
+import { Tooltip } from '../../../../components/ui/Tooltip.tsx';
+import { formatRelativeTimeEs, normalizeHeadline, safeExternalUrl } from '../../format.ts';
 import { useHomeResource, type HomeResourceState } from '../../hooks/useHomeResource.ts';
-import type { NewsResponse } from '../../types.ts';
+import type { NewsItem, NewsResponse } from '../../types.ts';
 import { DashboardCard } from '../DashboardCard.tsx';
+
+const SENTIMENT_TOOLTIP = 'Calculado automáticamente a partir del titular; puede equivocarse';
+
+interface GroupedNewsItem {
+  key: string;
+  headline: string;
+  tickers: string[];
+  sources: string[];
+  url: string | null;
+  published_at: string | null;
+  sentiment_label: string | null;
+}
+
+function groupNewsItems(items: NewsItem[]): GroupedNewsItem[] {
+  const byKey = new Map<string, GroupedNewsItem>();
+  const sourceKeys = new Map<string, Set<string>>();
+  const tickerKeys = new Map<string, Set<string>>();
+
+  for (const item of items) {
+    const cleanHeadline = item.headline.trim();
+    const key = normalizeHeadline(cleanHeadline);
+    if (!key) continue;
+
+    const candidateUrl = safeExternalUrl(item.url);
+    const candidateTickers = item.tickers && item.tickers.length > 0 ? item.tickers : item.ticker ? [item.ticker] : [];
+    const candidateSources = item.sources && item.sources.length > 0 ? item.sources : item.source ? [item.source] : [];
+
+    let entry = byKey.get(key);
+    if (!entry) {
+      entry = {
+        key,
+        headline: cleanHeadline,
+        tickers: [],
+        sources: [],
+        url: candidateUrl,
+        published_at: item.published_at,
+        sentiment_label: item.sentiment_label,
+      };
+      byKey.set(key, entry);
+      sourceKeys.set(key, new Set());
+      tickerKeys.set(key, new Set());
+    } else {
+      if (!entry.url && candidateUrl) entry.url = candidateUrl;
+      if (!entry.sentiment_label && item.sentiment_label) entry.sentiment_label = item.sentiment_label;
+      if (item.published_at && (!entry.published_at || Date.parse(item.published_at) > Date.parse(entry.published_at))) {
+        entry.published_at = item.published_at;
+      }
+    }
+
+    const seenTickers = tickerKeys.get(key)!;
+    for (const rawTicker of candidateTickers) {
+      const normalized = rawTicker.trim().toUpperCase();
+      if (normalized && !seenTickers.has(normalized)) {
+        seenTickers.add(normalized);
+        entry.tickers.push(normalized);
+      }
+    }
+
+    const seenSources = sourceKeys.get(key)!;
+    for (const rawSource of candidateSources) {
+      const trimmed = rawSource.trim();
+      const lower = trimmed.toLowerCase();
+      if (trimmed && !seenSources.has(lower)) {
+        seenSources.add(lower);
+        entry.sources.push(trimmed);
+      }
+    }
+  }
+
+  return Array.from(byKey.values());
+}
 
 function sentimentMeta(label: string | null): { text: string; className: string } {
   const normalized = (label ?? '').trim().toLowerCase();
@@ -42,6 +114,7 @@ export function NewsSummaryCard({
     : null;
 
   const summary = data?.sentiment_summary;
+  const groupedItems = useMemo(() => groupNewsItems(data?.items ?? []).slice(0, 8), [data?.items]);
   const segments = useMemo(() => {
     if (!summary) return [];
     const base = [
@@ -77,19 +150,18 @@ export function NewsSummaryCard({
           ) : null}
 
           <ul className="space-y-2">
-            {(data.items ?? []).slice(0, 8).map((item, index) => {
+            {groupedItems.map((item) => {
               const chip = sentimentMeta(item.sentiment_label);
-              const href = safeExternalUrl(item.url);
               return (
                 <li
-                  key={`${item.ticker}-${item.published_at ?? index}`}
+                  key={item.key}
                   className="rounded-lg border border-hairline/40 bg-surface-2/45 px-3 py-2"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      {href ? (
+                      {item.url ? (
                         <a
-                          href={href}
+                          href={item.url}
                           target="_blank"
                           rel="noreferrer"
                           className="inline-flex items-start gap-1 text-xs font-medium text-ink transition hover:text-cobalt"
@@ -101,13 +173,19 @@ export function NewsSummaryCard({
                         <p className="line-clamp-2 text-xs font-medium text-ink">{item.headline}</p>
                       )}
                       <p className="mt-0.5 text-[11px] text-ink-muted">
-                        <span className="font-medium text-ink-secondary">{item.ticker}</span>
-                        {item.source ? ` · ${item.source}` : ''} · {formatRelativeTimeEs(item.published_at)}
+                        <span className="font-medium text-ink-secondary">{item.tickers.join(', ')}</span>
+                        {item.sources.length > 0 ? ` · ${item.sources.join(', ')}` : ''} ·{' '}
+                        {formatRelativeTimeEs(item.published_at)}
                       </p>
                     </div>
-                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${chip.className}`}>
-                      {chip.text}
-                    </span>
+                    <Tooltip content={SENTIMENT_TOOLTIP} className="shrink-0">
+                      <span
+                        tabIndex={0}
+                        className={`inline-flex cursor-help rounded px-1.5 py-0.5 text-[11px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60 ${chip.className}`}
+                      >
+                        {chip.text}
+                      </span>
+                    </Tooltip>
                   </div>
                 </li>
               );

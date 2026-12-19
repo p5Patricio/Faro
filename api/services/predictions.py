@@ -2,7 +2,46 @@
 
 from __future__ import annotations
 
+import re
+from datetime import UTC, datetime
 from typing import Any
+
+from api.services.formatting import _isoformat_value
+
+_MODEL_VERSION_TS_14_RE = re.compile(r"(?:^|_)(\d{14})$")
+_MODEL_VERSION_TS_8_RE = re.compile(r"(?:^|_)(\d{8})$")
+_EXPLICIT_MODEL_TS_KEYS: tuple[str, ...] = ("model_trained_at", "trained_at", "model_created_at", "train_end")
+
+
+def _parse_model_version_timestamp(version: Any) -> str | None:
+    """Extract an ISO-8601 UTC timestamp from a trailing YYYYMMDDHHMMSS or YYYYMMDD version token."""
+    if not isinstance(version, str):
+        return None
+    stripped = version.strip()
+    if not stripped:
+        return None
+    match14 = _MODEL_VERSION_TS_14_RE.search(stripped)
+    if match14:
+        try:
+            return datetime.strptime(match14.group(1), "%Y%m%d%H%M%S").replace(tzinfo=UTC).isoformat()
+        except ValueError:
+            return None
+    match8 = _MODEL_VERSION_TS_8_RE.search(stripped)
+    if match8:
+        try:
+            return datetime.strptime(match8.group(1), "%Y%m%d").replace(tzinfo=UTC).isoformat()
+        except ValueError:
+            return None
+    return None
+
+
+def _resolve_model_trained_at(prediction: dict[str, Any]) -> str | None:
+    """Return the model training timestamp from explicit fields or a timestamped model_version."""
+    for key in _EXPLICIT_MODEL_TS_KEYS:
+        formatted = _isoformat_value(prediction.get(key))
+        if formatted is not None:
+            return formatted
+    return _parse_model_version_timestamp(prediction.get("model_version"))
 
 
 def format_prediction_analysis(prediction: dict[str, Any]) -> dict[str, Any]:
@@ -34,6 +73,7 @@ def format_prediction_analysis(prediction: dict[str, Any]) -> dict[str, Any]:
             "feature_set": prediction.get("feature_set"),
             "label_method": prediction.get("label_method"),
             "horizon": prediction.get("horizon"),
+            "trained_at": _resolve_model_trained_at(prediction),
         },
         "risk": {
             "position_size": risk.get("position_size", 0),
@@ -57,6 +97,7 @@ def format_prediction_analysis(prediction: dict[str, Any]) -> dict[str, Any]:
             "sma_20": None,
         },
         "prediction_timestamp": prediction.get("timestamp"),
+        "prediction_created_at": _isoformat_value(prediction.get("prediction_created_at")),
         "expected_return": prediction.get("expected_return"),
         "expected_risk": prediction.get("expected_risk"),
     }
@@ -113,6 +154,7 @@ def format_prediction_history_row(prediction: dict[str, Any]) -> dict[str, Any]:
             "feature_set": prediction.get("feature_set"),
             "label_method": prediction.get("label_method"),
             "horizon": prediction.get("horizon"),
+            "trained_at": _resolve_model_trained_at(prediction),
         },
         "risk": {
             "position_size": risk.get("position_size", 0),

@@ -56,8 +56,10 @@ export interface DashboardCryptoResponse {
 
 export interface NewsItem {
   ticker: string;
+  tickers?: string[];
   headline: string;
   source: string | null;
+  sources?: string[];
   url: string | null;
   published_at: string | null;
   sentiment_score: number | null;

@@ -1,4 +1,5 @@
 import { IconBrain } from '@tabler/icons-react';
+import { DataBadge } from '../../../components/ui/DataBadge.tsx';
 import { MissingData, MissingValue } from '../../../components/ui/MissingData.tsx';
 import { feedbackLabel } from '../format.ts';
 import { featureSetLabel, labelMethodLabel, modelLabel } from '../marketsCopy.ts';
@@ -40,6 +41,16 @@ export function ModelPanel({
             <InfoRow label={<MetricLabel term="dataUsed" />} value={model?.feature_set ? featureSetLabel(model.feature_set) : <MissingValue />} />
             <InfoRow label={<MetricLabel term="targetMethod" />} value={model?.label_method ? labelMethodLabel(model.label_method) : <MissingValue />} />
             <InfoRow label={<MetricLabel term="lastEvaluation" />} value={analysis ? feedbackLabel(feedback) : <MissingValue />} />
+            <InfoRow
+              label={<MetricLabel term="modelAge" />}
+              value={
+                <DataBadge
+                  source="Modelo"
+                  timestamp={model?.trained_at ?? model?.created_at ?? null}
+                  staleAfterHours={30 * 24}
+                />
+              }
+            />
           </div>
 
           {hasTechnicalDetails ? (

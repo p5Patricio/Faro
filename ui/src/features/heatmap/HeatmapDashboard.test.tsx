@@ -147,4 +147,31 @@ describe('HeatmapDashboard', () => {
     expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
+
+  it('shows the prices DataBadge (stale > 2d) and explains null change_pct in the legend', async () => {
+    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-18T18:00:00Z'));
+    try {
+      const staleTiles: HeatmapTile[] = [
+        {
+          ticker: 'AAPL',
+          name: 'Apple Inc.',
+          sector: 'Information Technology',
+          market_cap: 3_000_000_000_000,
+          change_pct: null,
+          price: 220.5,
+          currency: 'USD',
+          as_of: '2026-12-14T00:00:00Z',
+        },
+      ];
+      vi.mocked(axios.get).mockResolvedValue({ data: staleTiles });
+
+      renderWithQuery(<HeatmapDashboard />);
+
+      expect(await screen.findByText('Precios')).toBeInTheDocument();
+      expect(screen.getByText('Desactualizado')).toBeInTheDocument();
+      expect(screen.getByText('Sin variación: solo hay un precio registrado')).toBeInTheDocument();
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
 });
