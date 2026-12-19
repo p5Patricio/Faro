@@ -63,7 +63,7 @@ export function RiskPanel({
             <button
               type="button"
               onClick={onEdit}
-              className="rounded-md border border-hairline/70 px-2 py-1 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+              className="rounded-md border border-hairline/70 px-2 py-1 text-xs text-ink-secondary transition hover:bg-surface-2 hover:text-ink focus-ring touch-target"
             >
               Ajustar
             </button>

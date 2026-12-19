@@ -42,9 +42,10 @@ export function TelegramHelpCard() {
           inkColor="var(--color-canvas)"
         >
           <span
+            role="img"
             tabIndex={0}
             aria-label="Ayuda sobre el formato del bot"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-cobalt focus-ring touch-target"
           >
             <IconHelpCircle aria-hidden="true" size={18} stroke={1.75} />
           </span>
@@ -72,9 +73,10 @@ export function TelegramHelpCard() {
             inkColor="var(--color-canvas)"
           >
             <span
+              role="img"
               tabIndex={0}
               aria-label="Sintaxis del mensaje"
-              className="inline-flex items-center text-beam focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="inline-flex items-center text-beam focus-ring touch-target"
             >
               <IconMessageCode aria-hidden="true" size={15} stroke={1.75} />
             </span>
@@ -128,9 +130,10 @@ export function TelegramHelpCard() {
             inkColor="var(--color-canvas)"
           >
             <span
+              role="img"
               tabIndex={0}
               aria-label="Ejemplos de mensajes"
-              className="inline-flex items-center text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="inline-flex items-center text-cobalt focus-ring touch-target"
             >
               <IconReceipt2 aria-hidden="true" size={15} stroke={1.75} />
             </span>

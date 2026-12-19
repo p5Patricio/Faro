@@ -137,7 +137,7 @@ export function XmlImport({ label, upload, onDone }: XmlImportProps) {
           value={pasted}
           onChange={(event) => setPasted(event.target.value)}
           rows={4}
-          className="mt-1.5 w-full rounded-lg border border-hairline bg-canvas px-3 py-2 font-mono text-xs text-ink outline-none transition focus:border-cobalt/50"
+          className="mt-1.5 w-full rounded-lg border border-hairline bg-canvas px-3 py-2 font-mono text-xs text-ink focus-ring transition focus:border-cobalt/50"
         />
         <button
           type="button"

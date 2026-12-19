@@ -45,7 +45,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
         aria-label={ariaLabel}
         disabled={disabled}
         className={cn(
-          'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-hairline/70 bg-surface-2 text-ink transition hover:border-cobalt/60 hover:text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60 disabled:cursor-not-allowed disabled:opacity-50',
+          'inline-flex h-9 w-9 items-center justify-center rounded-lg border border-hairline/70 bg-surface-2 text-ink transition hover:border-cobalt/60 hover:text-cobalt focus-ring touch-target disabled:cursor-not-allowed disabled:opacity-50',
           className
         )}
         {...rest}

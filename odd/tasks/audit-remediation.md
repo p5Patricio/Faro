@@ -185,7 +185,7 @@ Outside the repository
 | B5.2 | S1 | delegated (Neon) | done | claude/remediation-b5-2 |
 | B5.3 | S1 | delegated (Neon) | done | claude/remediation-b5-3 |
 | B5.4 | S4 | delegated (Claude Sonnet; Neon quota exhausted) | done | claude/remediation-b5-4 |
-| B5.5 | S4 | delegated (Neon) | pending | — |
+| B5.5 | S4 | delegated (Claude Sonnet; Neon quota exhausted) | done | claude/remediation-b5-5 |
 | B5.6 | — | inline | waiting for the user's yes | — |
 
 ## Log
@@ -309,4 +309,11 @@ Outside the repository
   of `window.confirm` (the soft-delete PUT is sent when the toast expires), last category/account
   remembered (ids only), multi-file drag-and-drop XML import with per-file results. Claude removed the now
   unused `XmlImportForm.tsx`. Lint clean, Vitest 235 passed, build OK. Risk: none.
-- Next: B5.5 (accessibility). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L26 (2026-12-18): B5.5 by a Claude Sonnet writer: shared `focus-ring` and `touch-target` utilities
+  (44×44 hit areas), global reduced-motion CSS (theme view transition included), platform-aware "⌘ K" /
+  "Ctrl K", heatmap treemap as one tab stop with arrows/Home/End, axe checks for the 8 pages in Vitest
+  (`axe-core`, `vitest-axe`; color-contrast off because jsdom cannot compute it); the one violation found
+  (`aria-prohibited-attr` on tooltip triggers) fixed with `role="img"`. Lint clean, Vitest 251 passed, build
+  OK. `npm audit` lists 3 transitive advisories (cross-spawn, semver, zod) that the base branch already
+  reported. Risk: item 5 (dev dependencies).
+- Next: B5.6 waits for the user's yes; B1.1 waits for Python 3.14 (sudo or uv). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

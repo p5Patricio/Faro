@@ -38,7 +38,7 @@ export function MissingData({ reason, hint, action, onRetry, className }: Missin
         <button
           type="button"
           onClick={onRetry}
-          className="mt-1 rounded-md border border-hairline/70 px-3 py-1 text-xs text-ink transition hover:bg-surface-2 focus:outline-none focus:ring-2 focus:ring-cobalt/50"
+          className="mt-1 rounded-md border border-hairline/70 px-3 py-1 text-xs text-ink transition hover:bg-surface-2 focus-ring touch-target"
         >
           Reintentar
         </button>

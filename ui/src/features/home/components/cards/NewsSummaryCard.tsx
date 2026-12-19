@@ -181,7 +181,7 @@ export function NewsSummaryCard({
                     <Tooltip content={SENTIMENT_TOOLTIP} className="shrink-0">
                       <span
                         tabIndex={0}
-                        className={`inline-flex cursor-help rounded px-1.5 py-0.5 text-[11px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60 ${chip.className}`}
+                        className={`inline-flex cursor-help rounded px-1.5 py-0.5 text-[11px] font-medium focus-ring touch-target ${chip.className}`}
                       >
                         {chip.text}
                       </span>

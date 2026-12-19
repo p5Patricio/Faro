@@ -222,7 +222,7 @@ export function FinanceDashboard() {
           <div className="flex items-center gap-2.5">
             <IconButton
               onClick={() => setMonth((current) => shiftMonth(current, -1))}
-              className="h-8 w-8 rounded-lg border border-hairline bg-surface text-ink-secondary hover:border-hairline hover:bg-surface-2 hover:text-ink-secondary"
+              className="touch-target h-8 w-8 rounded-lg border border-hairline bg-surface text-ink-secondary hover:border-hairline hover:bg-surface-2 hover:text-ink-secondary"
               aria-label="Mes anterior"
               tooltip="Ir al mes anterior"
               side="bottom"
@@ -230,7 +230,7 @@ export function FinanceDashboard() {
             />
             <IconButton
               onClick={() => setMonth((current) => shiftMonth(current, 1))}
-              className="h-8 w-8 rounded-lg border border-hairline bg-surface text-ink-secondary hover:border-hairline hover:bg-surface-2 hover:text-ink-secondary"
+              className="touch-target h-8 w-8 rounded-lg border border-hairline bg-surface text-ink-secondary hover:border-hairline hover:bg-surface-2 hover:text-ink-secondary"
               aria-label="Mes siguiente"
               tooltip="Ir al mes siguiente"
               side="bottom"
@@ -290,7 +290,7 @@ export function FinanceDashboard() {
                 tabIndex={active ? 0 : -1}
                 onClick={() => setSection(option.value)}
                 className={cn(
-                  'shrink-0 whitespace-nowrap rounded-t pb-3 pt-1 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50',
+                  'touch-target shrink-0 whitespace-nowrap rounded-t pb-3 pt-1 text-sm font-semibold transition-colors focus-ring',
                   active ? 'finance-tab-active text-ink' : 'text-ink-muted hover:text-ink-secondary',
                 )}
               >

@@ -28,9 +28,10 @@ export function TelegramHeader({
             inkColor="var(--color-canvas)"
           >
             <span
+              role="img"
               tabIndex={0}
               aria-label="Logotipo oficial de Telegram"
-              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-hairline/70 bg-surface-2 p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-hairline/70 bg-surface-2 p-2 focus-ring touch-target"
             >
               <img src={telegramLogo} alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
             </span>
@@ -77,9 +78,10 @@ export function TelegramHeader({
             inkColor="var(--color-canvas)"
           >
             <span
+              role="img"
               tabIndex={0}
               aria-label="Bot sin token configurado"
-              className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-status-warning/40 bg-surface text-status-warning focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-status-warning/40 bg-surface text-status-warning focus-ring touch-target"
             >
               <IconKeyOff aria-hidden="true" size={18} stroke={1.75} />
             </span>
@@ -111,9 +113,10 @@ export function TelegramHeader({
               inkColor="var(--color-canvas)"
             >
               <span
+                role="img"
                 tabIndex={0}
                 aria-label="Error de conexión"
-                className="inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+                className="inline-flex items-center focus-ring touch-target"
               >
                 <IconAlertTriangle aria-hidden="true" size={18} stroke={1.75} />
               </span>
@@ -130,7 +133,7 @@ export function TelegramHeader({
             <button
               type="button"
               onClick={onRefresh}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-cobalt/60 hover:text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-surface px-3 py-1.5 text-xs font-medium text-ink transition hover:border-cobalt/60 hover:text-cobalt focus-ring touch-target"
             >
               <IconRefresh aria-hidden="true" size={14} stroke={1.75} />
               Reintentar

@@ -379,7 +379,7 @@ export function FinancialChart({
                 aria-pressed={mode === 'candles'}
                 onClick={() => handleModeChange('candles')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50',
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition focus-ring touch-target',
                   mode === 'candles'
                     ? 'bg-surface text-ink shadow-sm'
                     : 'text-ink-muted hover:text-ink',
@@ -401,7 +401,7 @@ export function FinancialChart({
                 aria-pressed={mode === 'area'}
                 onClick={() => handleModeChange('area')}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50',
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition focus-ring touch-target',
                   mode === 'area'
                     ? 'bg-surface text-ink shadow-sm'
                     : 'text-ink-muted hover:text-ink',

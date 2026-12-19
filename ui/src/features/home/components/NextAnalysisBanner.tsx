@@ -50,9 +50,10 @@ export function NextAnalysisBanner({
             inkColor="var(--color-canvas)"
           >
             <span
+              role="img"
               tabIndex={0}
               aria-label="Información de tareas programadas"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-beam focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-beam focus-ring touch-target"
             >
               <IconClock aria-hidden="true" size={18} stroke={1.75} />
             </span>
