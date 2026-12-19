@@ -8,21 +8,18 @@ returns 503 via ``api.errors.database_unavailable``.
 
 from __future__ import annotations
 
-import logging
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pandas as pd
 from fastapi import APIRouter, Depends
 
-from api.errors import database_unavailable
-from api.main import get_repository
+from api.dependencies import get_repository
+from api.errors import database_unavailable, log_repo_error
 from collector.local_repository import LocalPostgresRepository
 from collector.universe import MARKET_ASSET_CLASSES, load_universe_document
 
 router = APIRouter()
-
-logger = logging.getLogger("faro.api")
 
 MARKETS_UNIVERSE_FILE = Path(__file__).resolve().parents[2] / "config" / "universe.markets.json"
 
@@ -38,15 +35,6 @@ GROUPS: tuple[tuple[str, str], ...] = (
 )
 
 STALE_AFTER_DAYS = 4
-
-def _log_repo_error(error: Exception) -> None:
-    logger.warning(
-        "endpoint=get_markets_overview repository error: %s: %s",
-        type(error).__name__,
-        error,
-        exc_info=error,
-    )
-
 
 def _item(member: dict, *, last: float, change_pct: float | None, as_of: str, stale: bool) -> dict:
     return {
@@ -130,5 +118,5 @@ def get_markets_overview(
     try:
         return _build_live_overview(repository)
     except RuntimeError as error:
-        _log_repo_error(error)
+        log_repo_error(error)
         raise database_unavailable() from error
