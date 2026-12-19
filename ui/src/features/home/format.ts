@@ -57,7 +57,7 @@ export function splitCountdown(targetIso: string | null | undefined, nowMs: numb
 
 /** Display-only formatting for a decimal price string (e.g. crypto USD close). */
 export function formatDecimalPrice(raw: string | null | undefined, currency: string = 'USD'): string {
-  if (!raw) return '—';
+  if (!raw) return 'Falta información';
   const numeric = Number(raw);
   if (!Number.isFinite(numeric)) return raw;
   const maxDigits = Math.abs(numeric) >= 1 ? 2 : 4;
@@ -71,9 +71,9 @@ export function formatDecimalPrice(raw: string | null | undefined, currency: str
 
 /** Formats a backend Decimal percentage string without float arithmetic. */
 export function formatSignedPctString(raw: string | null | undefined): { text: string; tone: ChangeTone } {
-  if (!raw) return { text: '—', tone: 'neutral' };
+  if (!raw) return { text: 'Falta información', tone: 'neutral' };
   const trimmed = raw.trim();
-  if (!/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) return { text: '—', tone: 'neutral' };
+  if (!/^[+-]?\d+(?:\.\d+)?$/.test(trimmed)) return { text: 'Falta información', tone: 'neutral' };
   if (/^[+-]?0+(?:\.0+)?$/.test(trimmed)) return { text: '0.00%', tone: 'neutral' };
 
   const isNegative = trimmed.startsWith('-');
@@ -86,7 +86,7 @@ export function formatSignedPctString(raw: string | null | undefined): { text: s
 
 /** Formats a numeric market change_pct value with explicit sign and tone. */
 export function formatSignedPctNumber(value: number): { text: string; tone: ChangeTone } {
-  if (!Number.isFinite(value)) return { text: '—', tone: 'neutral' };
+  if (!Number.isFinite(value)) return { text: 'Falta información', tone: 'neutral' };
   if (value === 0) return { text: '0.00%', tone: 'neutral' };
   const tone: ChangeTone = value > 0 ? 'good' : 'critical';
   return {
@@ -105,7 +105,7 @@ export function formatShortMonthEs(month: string): string {
 
 /** Display formatting for a market overview quote value based on its unit. */
 export function formatMarketQuote(last: number, unit: 'points' | 'price' | 'percent', currency: string | null): string {
-  if (!Number.isFinite(last)) return '—';
+  if (!Number.isFinite(last)) return 'Falta información';
   if (unit === 'percent') return `${last.toFixed(2)}%`;
   if (unit === 'price' && currency) {
     try {

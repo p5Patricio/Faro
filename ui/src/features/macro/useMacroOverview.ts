@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
+import { apiErrorDetail } from '../../lib/apiError.ts';
 import type { MacroOverviewResponse } from './types.ts';
 
 interface MacroOverviewState {
@@ -29,9 +30,9 @@ export function useMacroOverview(): MacroOverviewState {
       const response = await axios.get<MacroOverviewResponse>(`${API_BASE_URL}/macro/overview`);
       if (requestId !== latestRequest.current) return;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (requestId !== latestRequest.current) return;
-      setError('No se pudieron cargar los datos macroeconómicos.');
+      setError(apiErrorDetail(caught, 'No se pudieron cargar los datos macroeconómicos.'));
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }

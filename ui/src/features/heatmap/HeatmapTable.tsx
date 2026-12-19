@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { MissingValue } from '../../components/ui/MissingData.tsx';
 import { formatChangeWithMark, formatMarketCap, sectorName } from './heatmapFormat.ts';
 import type { HeatmapTile } from './types.ts';
 
@@ -26,25 +27,40 @@ const COLUMNS: Column<HeatmapTile>[] = [
     key: 'change',
     header: 'Cambio',
     numeric: true,
-    render: (tile) => <span className={changeClass(tile.change_pct)}>{formatChangeWithMark(tile.change_pct)}</span>,
+    render: (tile) =>
+      tile.change_pct !== null && Number.isFinite(tile.change_pct) ? (
+        <span className={changeClass(tile.change_pct)}>{formatChangeWithMark(tile.change_pct)}</span>
+      ) : (
+        <MissingValue reason="Sin variación diaria" />
+      ),
   },
   {
     key: 'cap',
     header: 'Cap. de mercado',
     numeric: true,
-    render: (tile) => `${formatMarketCap(tile.market_cap)}${tile.market_cap_estimated ? ' (estimada)' : ''}`,
+    render: (tile) =>
+      tile.market_cap !== null && Number.isFinite(tile.market_cap) ? (
+        formatMarketCap(tile.market_cap)
+      ) : (
+        <MissingValue reason="Sin capitalización de mercado" />
+      ),
   },
   {
     key: 'price',
     header: 'Precio',
     numeric: true,
     priority: 'secondary',
-    render: (tile) => `$${tile.price.toFixed(2)} ${tile.currency}`,
+    render: (tile) =>
+      Number.isFinite(tile.price) ? (
+        `$${tile.price.toFixed(2)} ${tile.currency}`
+      ) : (
+        <MissingValue reason="Sin precio reciente" />
+      ),
   },
 ];
 
 /** The heatmap's data as a real table: the keyboard and screen-reader path through the 100+ tiles. */
 export function HeatmapTable({ tiles, ariaLabel }: { tiles: HeatmapTile[]; ariaLabel: string }) {
-  const rows = useMemo(() => [...tiles].sort((a, b) => b.market_cap - a.market_cap), [tiles]);
+  const rows = useMemo(() => [...tiles].sort((a, b) => (b.market_cap ?? -1) - (a.market_cap ?? -1)), [tiles]);
   return <DataTable columns={COLUMNS} rows={rows} getRowKey={(tile) => tile.ticker} ariaLabel={ariaLabel} />;
 }

@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { Gauge } from './Gauge.tsx';
 
 describe('Gauge', () => {
-  it('shows N/D and no meter value when the value is missing', () => {
+  it('says information is missing and shows no meter value when the value is missing', () => {
     render(<Gauge value={null} label="Confianza" />);
-    expect(screen.getByText('N/D')).toBeInTheDocument();
+    expect(screen.getByText('Falta información')).toBeInTheDocument();
     expect(screen.getByRole('meter')).not.toHaveAttribute('aria-valuenow');
   });
 

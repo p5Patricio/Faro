@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type R
 import { IconBriefcase, IconDownload, IconInfoCircle } from '@tabler/icons-react';
 import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { MissingValue } from '../../components/ui/MissingData.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { formatCents, formatDateOnly, formatShortDate, BASE_CURRENCY } from '../finance/lib/format.ts';
@@ -125,11 +126,11 @@ function PositionsPanel({ positions }: { positions: Position[] }) {
                     <span className="font-medium text-ink">{position.symbol}</span>
                     <span className="block text-xs text-ink-muted">{INSTRUMENT_LABELS[position.instrument_type]}</span>
                   </td>
-                  <td className="py-2 pr-3 text-ink-secondary">{position.account_name ?? '—'}</td>
+                  <td className="py-2 pr-3 text-ink-secondary">{position.account_name ?? <MissingValue />}</td>
                   <td className="py-2 pr-3 text-right tabular-nums">{formatQuantity(position.quantity)}</td>
                   <td className="py-2 pr-3 text-right tabular-nums">
                     {position.average_cost_mxn_cents === null
-                      ? '—'
+                      ? <MissingValue />
                       : formatCents(Math.round(Number(position.average_cost_mxn_cents)))}
                   </td>
                   <td className="py-2 text-right tabular-nums">{formatCents(position.cost_basis_mxn_cents)}</td>
@@ -389,7 +390,7 @@ function OperationsPanel({ operations, accounts }: { operations: InvestmentOpera
               <span>
                 <span className="text-ink">{KIND_LABELS[operation.kind]} · {operation.symbol}</span>
                 <span className="block text-xs text-ink-muted">
-                  {formatShortDate(operation.trade_date)} · {names.get(operation.account_id) ?? '—'}
+                  {formatShortDate(operation.trade_date)} · {names.get(operation.account_id) ?? <MissingValue />}
                   {operation.quantity ? ` · ${formatQuantity(operation.quantity)} ${formatQuantity(operation.quantity) === '1' ? 'título' : 'títulos'}` : ''}
                 </span>
               </span>
