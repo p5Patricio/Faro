@@ -24,6 +24,7 @@ import {
   IconKey,
   IconSparkles,
 } from '@tabler/icons-react';
+import { useReducedMotion } from '../../lib/useReducedMotion.ts';
 
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -577,6 +578,8 @@ const MagicBento = ({
   const starRefs = useRef<(HTMLCanvasElement | null)[]>([]);
   const engineRef = useRef<{ sync: () => void } | null>(null);
   const [cols, setCols] = useState(Math.max(1, Math.round(columns)));
+  const reducedMotion = useReducedMotion();
+  const animationsDisabled = disableAnimations || reducedMotion;
 
   const palette = theme === 'light' ? 'light' : 'dark';
   const glow = parseRgb(glowColor) ?? INK[palette];
@@ -594,7 +597,7 @@ const MagicBento = ({
     enableMagnetism,
     clickEffect,
     intro,
-    disableAnimations,
+    disableAnimations: animationsDisabled,
     onItemClick,
     glow,
   };
@@ -612,16 +615,61 @@ const MagicBento = ({
     const root = rootRef.current;
     if (!root) return;
 
-    const reduced =
-      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        : false;
-    const motion = !settingsRef.current.disableAnimations && !reduced;
+    const motion = !animationsDisabled;
     const playIntro = motion && settingsRef.current.intro;
     if (motion) root.dataset.motion = '';
     else delete root.dataset.motion;
     if (playIntro) root.dataset.intro = '';
     else delete root.dataset.intro;
+
+    if (!motion) {
+      cellRefs.current.forEach((cell) => {
+        if (!cell) return;
+        cell.style.setProperty('--mb-delay', '0ms');
+        cell.dataset.state = 'in';
+      });
+
+      const onKeyDownStatic = (event: KeyboardEvent) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        if (!(event.target instanceof Element)) return;
+        const card = event.target.closest('.magic-bento__card');
+        if (!(card instanceof HTMLElement) || event.target !== card || card.tagName === 'A') return;
+        if (cardRefs.current.indexOf(card) < 0) return;
+        event.preventDefault();
+        card.click();
+      };
+
+      const updateColsStatic = () => {
+        const s = settingsRef.current;
+        const width = root.clientWidth;
+        if (width > 0) {
+          setCols(resolveColumnCount(width, s.columns, s.gap, s.minColumnWidth));
+        }
+      };
+
+      const resizeObserverStatic =
+        typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateColsStatic) : null;
+      resizeObserverStatic?.observe(root);
+      root.addEventListener('keydown', onKeyDownStatic);
+
+      engineRef.current = {
+        sync: () => {
+          cellRefs.current.forEach((cell) => {
+            if (!cell) return;
+            if (cell.dataset.state !== 'in') {
+              cell.style.setProperty('--mb-delay', '0ms');
+              cell.dataset.state = 'in';
+            }
+          });
+        },
+      };
+
+      return () => {
+        resizeObserverStatic?.disconnect();
+        root.removeEventListener('keydown', onKeyDownStatic);
+        engineRef.current = null;
+      };
+    }
 
     const pointer = { x: -1e5, y: -1e5, inside: false, down: -1 };
     const light = { x: -1e5, y: -1e5, near: 0, ready: false };
@@ -1103,7 +1151,7 @@ const MagicBento = ({
       root.removeEventListener('keydown', onKeyDown);
       engineRef.current = null;
     };
-  }, []);
+  }, [animationsDisabled]);
 
   const ink = INK[palette];
   const accent = parseRgb(glowColor) ?? ink;
@@ -1115,8 +1163,8 @@ const MagicBento = ({
       ref={rootRef}
       className={`${ROOT_CLASS} ${className}`.trim()}
       data-autohide={textAutoHide ? '' : undefined}
-      data-motion={disableAnimations ? undefined : ''}
-      data-intro={intro && !disableAnimations ? '' : undefined}
+      data-motion={animationsDisabled ? undefined : ''}
+      data-intro={intro && !animationsDisabled ? '' : undefined}
       style={{
         ...vars({
           ...THEMES[palette],

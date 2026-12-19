@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import App from '../App.tsx';
-import { STAGGERED_MENU_PANEL_WIDTH } from '../components/reactbits/StaggeredMenu.tsx';
+import { STAGGERED_MENU_PANEL_WIDTH } from '../components/reactbits/staggeredMenuConstants.ts';
 import { THEME_STORAGE_KEY } from '../lib/theme.ts';
 import { renderWithQuery } from '../test/renderWithQuery.tsx';
 
@@ -81,10 +81,10 @@ describe('AppShell, routing, and theme', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the home dashboard greeting, fluid shell, and SlicedWaves background on "/"', () => {
+  it('renders the home dashboard greeting, fluid shell, and SlicedWaves background on "/"', async () => {
     renderWithQuery(<App />);
 
-    expect(screen.getByRole('heading', { name: '¡Hola!', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¡Hola!', level: 1 })).toBeInTheDocument();
 
     const main = screen.getByRole('main', { name: 'Contenido principal' });
     expect(main).toHaveClass('w-full');
@@ -102,13 +102,13 @@ describe('AppShell, routing, and theme', () => {
     const menuButton = screen.getByRole('button', { name: 'Abrir menú de navegación' });
     await user.click(menuButton);
 
-    const financeLink = screen.getByRole('link', { name: 'Finanzas' });
+    const financeLink = await screen.findByRole('link', { name: 'Finanzas' });
     await user.click(financeLink);
 
     await waitFor(() => {
       expect(window.location.pathname).toBe('/finanzas');
     });
-    expect(screen.getByRole('tablist', { name: 'Secciones de finanzas' })).toBeInTheDocument();
+    expect(await screen.findByRole('tablist', { name: 'Secciones de finanzas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Nueva transacción' })).toBeInTheDocument();
   });
 
@@ -174,6 +174,7 @@ describe('AppShell, routing, and theme', () => {
     expect(offset.style.getPropertyValue('--content-offset')).toBe('0px');
 
     await user.click(screen.getByRole('button', { name: 'Abrir menú de navegación' }));
+    await screen.findByRole('navigation', { name: 'Secciones de Faro' });
     expect(offset.style.getPropertyValue('--content-offset')).toBe(STAGGERED_MENU_PANEL_WIDTH);
     expect(document.querySelector('.sm-backdrop')).toBeNull();
 
@@ -187,6 +188,7 @@ describe('AppShell, routing, and theme', () => {
     renderWithQuery(<App />);
 
     await user.click(screen.getByRole('button', { name: 'Abrir menú de navegación' }));
+    await screen.findByRole('navigation', { name: 'Secciones de Faro' });
     expect(screen.getByTestId('content-offset').style.getPropertyValue('--content-offset')).toBe('0px');
     expect(document.querySelector('.sm-backdrop')).not.toBeNull();
   });
@@ -198,6 +200,6 @@ describe('AppShell, routing, and theme', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/');
     });
-    expect(screen.getByRole('heading', { name: '¡Hola!', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '¡Hola!', level: 1 })).toBeInTheDocument();
   });
 });

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { prefersReducedMotion } from './useReducedMotion.ts';
+
+export { prefersReducedMotion };
 
 export type Theme = 'light' | 'dark';
 
@@ -57,34 +60,6 @@ export function applyTheme(theme: Theme): void {
   if (typeof document === 'undefined') return;
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
-}
-
-export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/** Reactively subscribes to `(prefers-reduced-motion: reduce)`. */
-export function usePrefersReducedMotion(): boolean {
-  const [reduced, setReduced] = useState<boolean>(prefersReducedMotion);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return undefined;
-    }
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = () => setReduced(media.matches);
-    onChange();
-    if (typeof media.addEventListener === 'function') {
-      media.addEventListener('change', onChange);
-      return () => media.removeEventListener('change', onChange);
-    }
-    return undefined;
-  }, []);
-
-  return reduced;
 }
 
 function notifyTheme(theme: Theme): void {
