@@ -59,6 +59,31 @@ def test_rejects_documents_it_cannot_trust(xml: bytes) -> None:
         parse_retenciones(xml)
 
 
+@pytest.mark.parametrize(
+    "xml",
+    [
+        (
+            b'<?xml version="1.0"?>'
+            b'<!DOCTYPE lolz [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;&lol;&lol;">]>'
+            b"<lolz>&lol2;</lolz>"
+        ),
+        (
+            b'<?xml version="1.0"?>'
+            b'<!DOCTYPE foo [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>'
+            b"<foo>&xxe;</foo>"
+        ),
+        '<?xml version="1.0" encoding="UTF-16"?><!DOCTYPE x [<!ENTITY a "aaaa">]><x>&a;</x>'.encode("utf-16"),
+    ],
+    ids=["billion-laughs", "external-entity", "utf16-doctype"],
+)
+def test_rejects_dtd_entities_and_utf16_doctype_with_same_message(xml: bytes) -> None:
+    with pytest.raises(
+        RetencionesError,
+        match="^El XML declara un DOCTYPE; una constancia de retenciones no lo usa\\.$",
+    ):
+        parse_retenciones(xml)
+
+
 def test_reconcile_year_reports_each_status() -> None:
     documents = [parse_retenciones(xml) for xml in (INTEREST, DIVIDENDS, SALE)]
     summary = [

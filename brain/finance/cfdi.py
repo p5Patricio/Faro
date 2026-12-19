@@ -1,6 +1,6 @@
-"""Parse a CFDI 4.0 invoice (SAT XML) into the facts Faro stores, using only
-the standard library. Pure: no I/O. Informational: flags are hints for the
-user and their accountant, never a deduction decision.
+"""Parse a CFDI 4.0 invoice (SAT XML) into the facts Faro stores, using
+``defusedxml`` for safe XML parsing. Pure: no I/O. Informational: flags are
+hints for the user and their accountant, never a deduction decision.
 
 Sources: ``docs/sat/cfdi-e-importadores.md``. The ``c_UsoCFDI`` labels and
 ``FormaPago`` "01" (cash) match the SAT catalog ``catCFDI_V_4_20261001.xls``,
@@ -11,7 +11,9 @@ from __future__ import annotations
 
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
-from xml.etree import ElementTree
+
+from defusedxml import ElementTree as DefusedET
+from defusedxml.common import DefusedXmlException
 
 CFDI_NS = "http://www.sat.gob.mx/cfd/4"
 TFD_NS = "http://www.sat.gob.mx/TimbreFiscalDigital"
@@ -50,12 +52,11 @@ def _cents(value: str | None, field: str) -> int:
 def parse_cfdi(xml: bytes) -> dict[str, Any]:
     if len(xml) > MAX_XML_BYTES:
         raise CfdiError("El archivo es demasiado grande para ser un CFDI.")
-    # A CFDI never declares a DTD; refusing one rules out entity-expansion tricks.
-    if b"<!DOCTYPE" in xml.upper():
-        raise CfdiError("El XML declara un DOCTYPE; un CFDI no lo usa.")
     try:
-        root = ElementTree.fromstring(xml)
-    except ElementTree.ParseError:
+        root = DefusedET.fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True)
+    except DefusedXmlException:
+        raise CfdiError("El XML declara un DOCTYPE; un CFDI no lo usa.") from None
+    except DefusedET.ParseError:
         raise CfdiError("El archivo no es XML válido.") from None
     if root.tag != f"{{{CFDI_NS}}}Comprobante":
         raise CfdiError("Solo se admiten CFDI versión 4.0 (cfdi:Comprobante).")
@@ -65,7 +66,8 @@ def parse_cfdi(xml: bytes) -> dict[str, Any]:
     stamp = root.find(f"{{{CFDI_NS}}}Complemento/{{{TFD_NS}}}TimbreFiscalDigital")
     if issuer is None or receiver is None:
         raise CfdiError("Faltan los nodos Emisor o Receptor.")
-    if stamp is None or not stamp.get("UUID"):
+    stamp_uuid = stamp.get("UUID") if stamp is not None else None
+    if not stamp_uuid:
         raise CfdiError("El CFDI no está timbrado (falta el TimbreFiscalDigital con su UUID).")
 
     exchange_rate = root.get("TipoCambio")
@@ -78,7 +80,7 @@ def parse_cfdi(xml: bytes) -> dict[str, Any]:
         for concept in root.iterfind(f"{{{CFDI_NS}}}Conceptos/{{{CFDI_NS}}}Concepto")
     ]
     return {
-        "uuid": stamp.get("UUID").lower(),
+        "uuid": stamp_uuid.lower(),
         "version": root.get("Version") or "4.0",
         "issued_at": root.get("Fecha"),
         "invoice_type": root.get("TipoDeComprobante"),

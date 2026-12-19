@@ -17,12 +17,13 @@ from collector.repositories.base import (
     _json_value,
     _limit_clause,
     _order_sql,
+    _RepositoryBase,
     _timestamp_or_none,
     _where_clause,
 )
 
 
-class PaperTradingMixin:
+class PaperTradingMixin(_RepositoryBase):
     def create_paper_trading_run(
         self,
         name: str,
@@ -51,7 +52,7 @@ class PaperTradingMixin:
                     Jsonb(_json_safe(metrics)),
                 ),
             )
-            row = cur.fetchone()
+            row = self._require_row(cur, "INSERT INTO paper_trading_runs")
         return row["id"]
 
     def get_paper_trading_runs(

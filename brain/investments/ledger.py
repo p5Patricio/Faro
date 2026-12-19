@@ -57,6 +57,12 @@ def _decimal(value: Any) -> Decimal | None:
     return value if isinstance(value, Decimal) else Decimal(str(value))
 
 
+def _require_quantity(quantity: Decimal | None, *, kind: str, symbol: str) -> Decimal:
+    if quantity is None:
+        raise LedgerError(f"{symbol}: la operación {kind} requiere cantidad.")
+    return quantity
+
+
 def _mxn(cents: int, operation: Mapping[str, Any]) -> int:
     return to_base_cents(cents, operation["currency"], _decimal(operation["fx_rate_to_mxn"]))
 
@@ -112,22 +118,24 @@ def compute_ledger(operations: Iterable[Mapping[str, Any]]) -> LedgerResult:
         quantity = _decimal(operation.get("quantity"))
 
         if kind == "buy":
-            position.quantity += quantity
+            qty = _require_quantity(quantity, kind=kind, symbol=key[1])
+            position.quantity += qty
             position.cost_mxn_cents += _mxn(amount + fee, operation)
         elif kind == "sell":
-            if quantity > position.quantity:
+            qty = _require_quantity(quantity, kind=kind, symbol=key[1])
+            if qty > position.quantity:
                 raise LedgerError(
-                    f"{key[1]}: se venden {quantity} títulos el {operation['trade_date']} "
+                    f"{key[1]}: se venden {qty} títulos el {operation['trade_date']} "
                     f"pero solo se tienen {position.quantity}."
                 )
-            cost_sold = _round_cents(Decimal(position.cost_mxn_cents) * quantity / position.quantity)
+            cost_sold = _round_cents(Decimal(position.cost_mxn_cents) * qty / position.quantity)
             proceeds = _mxn(amount - fee, operation)
-            position.quantity -= quantity
+            position.quantity -= qty
             position.cost_mxn_cents -= cost_sold
             result.sales.append(
                 {
                     **_trace(operation),
-                    "quantity": format(quantity.normalize(), "f"),
+                    "quantity": format(qty.normalize(), "f"),
                     "proceeds_mxn_cents": proceeds,
                     "cost_mxn_cents": cost_sold,
                     "gain_mxn_cents": proceeds - cost_sold,
@@ -135,7 +143,8 @@ def compute_ledger(operations: Iterable[Mapping[str, Any]]) -> LedgerResult:
                 }
             )
         elif kind == "split":
-            position.quantity *= quantity
+            qty = _require_quantity(quantity, kind=kind, symbol=key[1])
+            position.quantity *= qty
         elif kind in INCOME_KINDS:
             gross = _mxn(amount, operation)
             record = {

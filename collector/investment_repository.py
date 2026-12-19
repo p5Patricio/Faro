@@ -56,7 +56,7 @@ class InvestmentRepository(LocalPostgresRepository):
         self._upsert_batch("investment_accounts", [row], ("name",))
         with self._cursor() as cur:
             cur.execute("SELECT * FROM investment_accounts WHERE name = %s", (row["name"],))
-            return cur.fetchone()
+            return self._require_row(cur, "investment_accounts upsert")
 
     def get_transactions(
         self, *, account_id: str | None = None, include_deleted: bool = False
@@ -86,4 +86,4 @@ class InvestmentRepository(LocalPostgresRepository):
                 f"SELECT {_TRANSACTION_COLUMNS} FROM investment_transactions WHERE client_id = %s",
                 (row["client_id"],),
             )
-            return _decode(cur.fetchone())
+            return _decode(self._require_row(cur, "investment_transactions upsert"))

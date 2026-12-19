@@ -8,9 +8,6 @@ realized gains are derived on every read by ``brain/investments/ledger.py``.
 Every figure is informational, for reconciling against broker statements;
 nothing here computes a tax. Quantities, prices and FX rates travel as strings
 in responses so a ``Decimal`` never degrades to a JSON float.
-
-Imports ``get_repository`` from ``api.main`` (circular-import ordering: always
-enter through ``api.main``).
 """
 
 from __future__ import annotations
@@ -26,7 +23,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from api.main import get_repository
+from api.dependencies import get_repository
 from brain.finance.currency import BASE_CURRENCY, BIGINT_MAX, normalize_currency, resolve_fx_and_base
 from brain.investments.ledger import LedgerError, compute_ledger, yearly_worksheet
 from collector.investment_repository import InvestmentRepository

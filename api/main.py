@@ -13,15 +13,22 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from api.dependencies import APP_CONFIG, close_pool, get_app_config, get_repository, init_pool
 from api.rate_limit import FixedWindowRateLimiter, client_key_for
+from api.routers.ai import router as ai_router
 from api.routers.backtests import router as backtests_router
+from api.routers.cfdi import router as cfdi_router
+from api.routers.dashboard import router as dashboard_router
+from api.routers.finance import router as finance_router
 from api.routers.health import router as health_router
 from api.routers.heatmap import router as heatmap_router
+from api.routers.investments import router as investments_router
+from api.routers.macro import router as macro_router
 from api.routers.market_data import DEFAULT_UNIVERSE_FILE, get_universe
 from api.routers.market_data import router as market_data_router
 from api.routers.markets import router as markets_router
 from api.routers.paper_trading import router as paper_trading_router
 from api.routers.predictions import get_operational_alerts
 from api.routers.predictions import router as predictions_router
+from api.routers.retentions import router as retentions_router
 from api.routers.risk_profile import router as risk_profile_router
 
 logger = logging.getLogger("faro.api")
@@ -75,37 +82,14 @@ async def rate_limit_middleware(request: Request, call_next):
     return await call_next(request)
 
 
-# Deferred imports for existing routers that still import `get_repository` from
-# `api.main`. Keep them below the re-export above until those routers migrate
-# to `api.dependencies`.
-from api.routers.finance import router as finance_router  # noqa: E402
-
 app.include_router(finance_router, prefix="/api/finance")
 app.include_router(heatmap_router, prefix="/api")
 app.include_router(markets_router, prefix="/api")
-
-from api.routers.macro import router as macro_router  # noqa: E402
-
 app.include_router(macro_router, prefix="/api")
-
-from api.routers.investments import router as investments_router  # noqa: E402
-
 app.include_router(investments_router, prefix="/api/investments")
-
-from api.routers.cfdi import router as cfdi_router  # noqa: E402
-
 app.include_router(cfdi_router, prefix="/api/finance/cfdi")
-
-from api.routers.retentions import router as retentions_router  # noqa: E402
-
 app.include_router(retentions_router, prefix="/api/investments/retentions")
-
-from api.routers.dashboard import router as dashboard_router  # noqa: E402
-
 app.include_router(dashboard_router, prefix="/api")
-
-from api.routers.ai import router as ai_router  # noqa: E402
-
 app.include_router(ai_router, prefix="/api/ai")
 
 app.include_router(health_router)

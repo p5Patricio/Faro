@@ -81,7 +81,8 @@ class DashboardRepository(LocalPostgresRepository):
         """Newest headlines, 7-day sentiment counts, and whether ``news_headlines`` has rows."""
         with self._cursor() as cur:
             cur.execute("SELECT EXISTS (SELECT 1 FROM news_headlines LIMIT 1) AS has_rows")
-            has_rows = bool(cur.fetchone()["has_rows"])
+            has_rows_row = cur.fetchone()
+            has_rows = bool(has_rows_row["has_rows"]) if has_rows_row is not None else False
 
             where_ticker = "WHERE upper(a.ticker) = %s" if ticker else ""
             params: list[Any] = [ticker] if ticker else []
@@ -120,7 +121,7 @@ class DashboardRepository(LocalPostgresRepository):
                 """,
                 summary_params,
             )
-            counts = cur.fetchone()
+            counts = self._require_row(cur, "news sentiment summary")
 
         summary = {
             "window_days": 7,

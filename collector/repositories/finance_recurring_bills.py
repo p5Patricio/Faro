@@ -18,10 +18,10 @@ from brain.finance.recurrence import (
     occurrence_on_or_after,
     occurrences_between,
 )
-from collector.repositories.base import PendingOccurrenceConflict
+from collector.repositories.base import PendingOccurrenceConflict, _RepositoryBase
 
 
-class FinanceRecurringBillsMixin:
+class FinanceRecurringBillsMixin(_RepositoryBase):
     def get_finance_recurring_bills(self, *, include_inactive: bool = False) -> list[dict[str, Any]]:
         """Bills joined to their next PENDING occurrence via a ``LATERAL``
         join (equivalent to the ``min(due_date) ... where status = 'pending'``
@@ -140,7 +140,8 @@ class FinanceRecurringBillsMixin:
             "WHERE bill_id = %s AND status = 'pending'",
             (bill["id"],),
         )
-        existing_pending = cur.fetchone()["due_date"]
+        existing_row = cur.fetchone()
+        existing_pending = existing_row["due_date"] if existing_row is not None else None
         if existing_pending is not None:
             return existing_pending
 
@@ -216,7 +217,7 @@ class FinanceRecurringBillsMixin:
                 "SELECT * FROM finance_recurring_bill_payments WHERE bill_id = %s AND due_date = %s",
                 (row["bill_id"], row["due_date"]),
             )
-            payment = cur.fetchone()
+            payment = self._require_row(cur, "UPSERT finance_recurring_bill_payments")
             if payment["status"] in ("paid", "skipped") and bill["is_active"]:
                 self._ensure_pending_payment(
                     cur, bill, not_before=payment["due_date"] + timedelta(days=1)

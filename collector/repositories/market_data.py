@@ -17,12 +17,13 @@ from collector.repositories.base import (
     _json_value,
     _limit_clause,
     _order_sql,
+    _RepositoryBase,
     _timestamp_or_none,
     _where_clause,
 )
 
 
-class MarketDataMixin:
+class MarketDataMixin(_RepositoryBase):
     # -- Assets ------------------------------------------------------------
 
     def get_assets(self) -> list[dict[str, Any]]:
@@ -47,7 +48,7 @@ class MarketDataMixin:
                 """,
                 (normalized_ticker, name or normalized_ticker, asset_class or "unknown"),
             )
-            row = cur.fetchone()
+            row = self._require_row(cur, "UPSERT assets")
         return row["id"]
 
     def get_asset_id(self, ticker: str) -> str:

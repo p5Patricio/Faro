@@ -69,7 +69,13 @@ def fetch_market_cap(ticker: str, ticker_factory: TickerFactory = yf.Ticker) -> 
     stock = ticker_factory(ticker)
     try:
         market_cap = _positive_number(stock.fast_info.market_cap)
-    except Exception:  # fast_info raises for some symbols; the info fallback decides
+    except Exception as error:  # fast_info raises for some symbols; the info fallback decides
+        logger.warning(
+            "fast_info market_cap for %s failed (%s: %s); falling back to info",
+            ticker,
+            type(error).__name__,
+            error,
+        )
         market_cap = None
     if market_cap is None:
         market_cap = _positive_number((stock.info or {}).get("marketCap"))

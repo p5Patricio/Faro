@@ -12,10 +12,10 @@ from typing import Any
 from psycopg import sql
 from psycopg.types.json import Jsonb
 
-from collector.repositories.base import _json_safe, _where_clause
+from collector.repositories.base import _json_safe, _RepositoryBase, _where_clause
 
 
-class NotificationsMixin:
+class NotificationsMixin(_RepositoryBase):
     def get_active_notification_rules(
         self,
         rule_type: str | None = None,
