@@ -7,6 +7,8 @@ export interface MissingDataProps {
   reason?: ReactNode;
   /** Guidance on what happens next or when the data updates. */
   hint?: ReactNode;
+  /** Primary action button/link rendered at the top of the message. */
+  action?: ReactNode;
   /** Renders a retry button when the underlying request can be repeated. */
   onRetry?: () => void;
   className?: string;
@@ -16,7 +18,7 @@ export interface MissingDataProps {
  * Block placeholder shown when real data is unavailable. Always uses the fixed
  * heading "Falta información aquí" rather than inventing or preloading values.
  */
-export function MissingData({ reason, hint, onRetry, className }: MissingDataProps) {
+export function MissingData({ reason, hint, action, onRetry, className }: MissingDataProps) {
   return (
     <div
       role="status"
@@ -28,6 +30,7 @@ export function MissingData({ reason, hint, onRetry, className }: MissingDataPro
       <div className="mb-1 text-ink-muted">
         <IconInfoCircle aria-hidden="true" size={24} stroke={1.75} />
       </div>
+      {action ? <div className="mb-1">{action}</div> : null}
       <p className="text-sm font-medium text-ink-secondary">Falta información aquí</p>
       {reason ? <p className="max-w-sm text-xs text-ink-secondary">{reason}</p> : null}
       {hint ? <p className="max-w-sm text-xs text-ink-muted">{hint}</p> : null}

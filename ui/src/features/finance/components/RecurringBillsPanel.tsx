@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { IconAlertTriangle, IconCircleCheck, IconPlayerTrackNext, IconRepeat } from '@tabler/icons-react';
 import { IconButton } from '../../../components/ui/IconButton.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
@@ -43,6 +43,9 @@ interface RecurringBillsPanelProps {
  * text with an icon (never color alone) and how many days late it is. Never a
  * traffic-light status pill.
  */
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+
 export function RecurringBillsPanel({
   bills,
   categories,
@@ -51,6 +54,11 @@ export function RecurringBillsPanel({
   error,
   onChanged,
 }: RecurringBillsPanelProps) {
+  const nameInputRef = useRef<HTMLInputElement>(null);
+  const focusBillForm = () => {
+    nameInputRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    nameInputRef.current?.focus();
+  };
   const paymentMutation = usePutRecurringBillPaymentMutation();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -91,6 +99,11 @@ export function RecurringBillsPanel({
               icon={<IconRepeat aria-hidden="true" size={24} stroke={1.75} />}
               title="Sin pagos recurrentes registrados"
               hint="Agrega tus suscripciones y pagos fijos con el formulario de abajo."
+              action={
+                <button type="button" onClick={focusBillForm} className={ACTION_BUTTON_CLASS}>
+                  + Nuevo pago recurrente
+                </button>
+              }
             />
           ) : (
             <div className="flex flex-col">
@@ -115,7 +128,7 @@ export function RecurringBillsPanel({
         </div>
 
         <div className="border-t border-hairline/60 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
-          <RecurringBillForm categories={categories} accounts={accounts} onSaved={onChanged} />
+          <RecurringBillForm categories={categories} accounts={accounts} onSaved={onChanged} nameInputRef={nameInputRef} />
         </div>
       </div>
     </Panel>
@@ -235,10 +248,12 @@ function RecurringBillForm({
   categories,
   accounts,
   onSaved,
+  nameInputRef,
 }: {
   categories: FinanceCategory[];
   accounts: FinanceAccount[];
   onSaved: () => void;
+  nameInputRef: RefObject<HTMLInputElement | null>;
 }) {
   const billMutation = usePutRecurringBillMutation();
   const [name, setName] = useState('');
@@ -290,6 +305,7 @@ function RecurringBillForm({
       <label className="block text-xs text-ink-muted sm:col-span-2">
         Nombre
         <input
+          ref={nameInputRef}
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { usePutTransactionMutation } from '../hooks/useFinanceApi.ts';
 import { BASE_CURRENCY } from '../lib/format.ts';
 import type { FinanceAccount, FinanceCategory, FinanceCategoryKind, FinanceTransaction, TransactionPayload } from '../types.ts';
@@ -24,6 +24,8 @@ interface TransactionFormProps {
   accounts: FinanceAccount[];
   /** Present when editing an existing transaction; omit to create a new one. */
   initial?: FinanceTransaction;
+  /** Focuses and scrolls the first field after the surrounding drawer settles. */
+  autoFocusFirstField?: boolean;
   onSaved: (transaction: FinanceTransaction) => void;
   onCancel?: () => void;
 }
@@ -33,8 +35,16 @@ interface TransactionFormProps {
  * always derived from the selected category's own `kind`, exactly like
  * `ops/finance_bot.py`'s server-side matcher does (`kind=category["kind"]`).
  */
-export function TransactionForm({ categories, accounts, initial, onSaved, onCancel }: TransactionFormProps) {
+export function TransactionForm({
+  categories,
+  accounts,
+  initial,
+  autoFocusFirstField = false,
+  onSaved,
+  onCancel,
+}: TransactionFormProps) {
   const idPrefix = useId();
+  const categoryRef = useRef<HTMLSelectElement>(null);
   const [clientId] = useState(() => initial?.client_id ?? crypto.randomUUID());
   const [categoryId, setCategoryId] = useState(initial?.category_id ?? '');
   const [accountId, setAccountId] = useState(initial?.account_id ?? '');
@@ -48,6 +58,19 @@ export function TransactionForm({ categories, accounts, initial, onSaved, onCanc
   const putTransactionMutation = usePutTransactionMutation();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!autoFocusFirstField) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      categoryRef.current?.scrollIntoView?.({ block: 'nearest' });
+      categoryRef.current?.focus();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [autoFocusFirstField]);
 
   const selectedCategory = useMemo(() => categories.find((c) => c.id === categoryId), [categories, categoryId]);
   const selectedAccount = useMemo(() => accounts.find((a) => a.id === accountId), [accounts, accountId]);
@@ -104,6 +127,7 @@ export function TransactionForm({ categories, accounts, initial, onSaved, onCanc
           Categoría
         </label>
         <select
+          ref={categoryRef}
           id={`${idPrefix}-category`}
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}

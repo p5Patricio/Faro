@@ -45,7 +45,7 @@ describe('ConstanciasPanel', () => {
 
     expect(await screen.findByText('Coincide')).toBeInTheDocument();
     expect(screen.getByText('Falta en tu libro')).toBeInTheDocument();
-    expect(screen.getByText('Falta constancia')).toBeInTheDocument();
+    expect(screen.getByText('Aún sin constancia')).toBeInTheDocument();
     expect(screen.getByText('AAA010101AAA')).toBeInTheDocument();
     expect(screen.getByText('$1,000.25')).toBeInTheDocument();
     expect(screen.getByText('Pérdida real por intereses')).toBeInTheDocument();
@@ -94,5 +94,51 @@ describe('ConstanciasPanel', () => {
     renderWithQuery(<ConstanciasPanel year={2025} />);
 
     expect(await screen.findByText('falta aplicar la migración 0018.')).toBeInTheDocument();
+  });
+
+  it('shows a neutral info state without error role or red styling when no constancia is imported yet', async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: {
+        year: 2025,
+        documents: [],
+        reconciliation: [
+          { concept: 'sale', constancia_cents: 0, ledger_cents: 9_900, difference_cents: -9_900, status: 'sin_constancia' },
+        ],
+        warnings: [],
+        disclaimer: 'Informativo: revisa cualquier diferencia con tu contador.',
+      },
+    });
+    const user = userEvent.setup();
+    const { container } = renderWithQuery(<ConstanciasPanel year={2025} />);
+
+    expect(await screen.findByText('Aún no importas la constancia de 2025.')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Tu casa de bolsa la emite entre enero y febrero del año siguiente; impórtala en Inversiones → Constancias.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(container.querySelector('[class*="status-critical"]')).toBeNull();
+    expect(screen.queryByText(/Falta constancia/i)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Importar constancia' }));
+    expect(screen.getByLabelText(/Constancias de retenciones/)).toHaveFocus();
+  });
+
+  it('keeps the red alert state for a real mismatch between an imported constancia and the ledger', async () => {
+    vi.mocked(axios.get).mockResolvedValue({
+      data: {
+        ...YEAR_DATA,
+        reconciliation: [
+          { concept: 'interest', constancia_cents: 125_050, ledger_cents: 100_000, difference_cents: 25_050, status: 'difiere' },
+        ],
+      },
+    });
+
+    renderWithQuery(<ConstanciasPanel year={2025} />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert.className).toContain('status-critical');
+    expect(screen.getByText('Difiere').className).toContain('text-status-critical');
   });
 });

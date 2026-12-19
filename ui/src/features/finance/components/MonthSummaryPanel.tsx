@@ -14,10 +14,15 @@ import { BASE_CURRENCY, formatCents, formatSignedCents } from '../lib/format.ts'
 import { BudgetFlowDiagram } from './BudgetFlowDiagram.tsx';
 import type { MonthlySummary } from '../types.ts';
 
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+
 interface MonthSummaryPanelProps {
   summary: MonthlySummary | null;
   loading?: boolean;
   error?: string | null;
+  onAddTransaction?: () => void;
+  onGoToTransactions?: () => void;
 }
 
 /**
@@ -26,7 +31,13 @@ interface MonthSummaryPanelProps {
  * (nothing is estimated from trailing history), and the whole panel gives way
  * to an honest empty state when the API says the month has no usable data.
  */
-export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanelProps) {
+export function MonthSummaryPanel({
+  summary,
+  loading,
+  error,
+  onAddTransaction,
+  onGoToTransactions,
+}: MonthSummaryPanelProps) {
   if (error) {
     return (
       <EmptyState
@@ -54,6 +65,13 @@ export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanel
           icon={<IconWallet aria-hidden="true" size={24} stroke={1.75} />}
           title="Este mes no tiene movimientos que se puedan sumar"
           hint={unconvertedOnlyHint(unconvertedOnly)}
+          action={
+            onGoToTransactions ? (
+              <button type="button" onClick={onGoToTransactions} className={ACTION_BUTTON_CLASS}>
+                Ver movimientos
+              </button>
+            ) : undefined
+          }
         />
       );
     }
@@ -62,6 +80,13 @@ export function MonthSummaryPanel({ summary, loading, error }: MonthSummaryPanel
         icon={<IconWallet aria-hidden="true" size={24} stroke={1.75} />}
         title="Todavía no hay transacciones este mes"
         hint="Registra tus movimientos con el botón “+ Nueva transacción” para ver tu resumen aquí."
+        action={
+          onAddTransaction ? (
+            <button type="button" onClick={onAddTransaction} className={ACTION_BUTTON_CLASS}>
+              + Nueva transacción
+            </button>
+          ) : undefined
+        }
       />
     );
   }
