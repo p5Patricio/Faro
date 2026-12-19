@@ -9,6 +9,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText as GSAPSplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
+import { useReducedMotion } from '../../lib/useReducedMotion.ts';
 
 if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
   gsap.registerPlugin(ScrollTrigger, GSAPSplitText, useGSAP);
@@ -123,6 +124,7 @@ const SplitText = ({
   const liveRef = useRef({ trigger, hoverEffect, accentColor });
   const [fontsLoaded, setFontsLoaded] = useState(fontsAreLoaded);
   const [ready, setReady] = useState(false);
+  const reducedMotion = useReducedMotion();
 
   useIsoLayoutEffect(() => {
     onCompleteRef.current = onLetterAnimationComplete;
@@ -157,8 +159,8 @@ const SplitText = ({
       };
 
       if (
+        reducedMotion ||
         typeof window.matchMedia !== 'function' ||
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
         !gsap.utils?.distribute ||
         typeof GSAPSplitText !== 'function'
       ) {
@@ -442,7 +444,8 @@ const SplitText = ({
         trigger,
         loop,
         loopDelay,
-        fontsLoaded
+        fontsLoaded,
+        reducedMotion
       ],
       scope: ref,
       revertOnUpdate: true

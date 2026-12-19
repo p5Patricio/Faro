@@ -26,13 +26,13 @@ import {
   animate,
   motion,
   useMotionValue,
-  useReducedMotion,
   useSpring,
   useTransform,
   useVelocity,
   type MotionStyle,
   type Variants
 } from 'motion/react';
+import { useReducedMotion } from '../../lib/useReducedMotion.ts';
 
 export type WarmTooltipSide = 'top' | 'bottom' | 'left' | 'right';
 export type WarmTooltipSize = 'sm' | 'md' | 'lg';

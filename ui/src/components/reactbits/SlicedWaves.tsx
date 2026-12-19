@@ -5,6 +5,7 @@
 'use client';
 
 import { useEffect, useRef, type HTMLAttributes } from 'react';
+import { useReducedMotion } from '../../lib/useReducedMotion.ts';
 
 export interface SlicedWavesProps extends HTMLAttributes<HTMLDivElement> {
   color1?: string;
@@ -63,6 +64,7 @@ type Settings = {
   opacity: number;
   lightMode: boolean;
   paused: boolean;
+  reducedMotion: boolean;
   dpr?: number;
 };
 
@@ -248,6 +250,9 @@ const locate = (gl: WebGL2RenderingContext, program: WebGLProgram, names: string
   return result;
 };
 
+const isDocumentHidden = () =>
+  typeof document !== 'undefined' && (document.visibilityState === 'hidden' || document.hidden);
+
 function getWebGL2Context(canvas: HTMLCanvasElement | null): WebGL2RenderingContext | null {
   if (!canvas || typeof canvas.getContext !== 'function') return null;
   try {
@@ -297,6 +302,7 @@ const SlicedWaves = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
+  const reducedMotion = useReducedMotion();
   const settings: Settings = {
     color1: String(color1),
     color2: String(color2),
@@ -324,6 +330,7 @@ const SlicedWaves = ({
     opacity: clamp(opacity, 0, 1),
     lightMode,
     paused,
+    reducedMotion,
     dpr,
   };
   const settingsRef = useRef(settings);
@@ -395,10 +402,6 @@ const SlicedWaves = ({
     } catch {
       probe = null;
     }
-    const reduce =
-      typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-        ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
-        : false;
     const colorCache = new Map<string, number[]>();
     let instances = new Float32Array(0);
     const pointer = { x: 0, y: 0, inside: false };
@@ -408,7 +411,7 @@ const SlicedWaves = ({
       targetWidth: 0,
       targetHeight: 0,
       time: 0,
-      intro: settingsRef.current.intro && !reduce ? 0 : 1,
+      intro: settingsRef.current.intro && !settingsRef.current.reducedMotion ? 0 : 1,
       focus: DISTANCE,
       focusVelocity: 0,
       lift: 0,
@@ -592,18 +595,30 @@ const SlicedWaves = ({
       return best ? best.Z : DISTANCE;
     };
 
+    const shouldAnimate = (s: Settings) => {
+      if (!alive || !visible || isDocumentHidden() || s.reducedMotion) return false;
+      if (!s.paused) return true;
+      return state.intro < 1 || (s.mouseInteraction && pointer.inside);
+    };
+
     const frame = (now: number) => {
       raf = 0;
-      if (!alive || !visible || document.hidden) return;
+      if (!alive || !visible || isDocumentHidden()) return;
       const s = settingsRef.current;
+      if (s.reducedMotion) {
+        state.intro = 1;
+        render(s);
+        last = 0;
+        return;
+      }
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
-      const moving = !s.paused && !reduce;
+      const moving = !s.paused;
       if (moving) state.time += dt * s.speed;
-      if (!s.intro || reduce) state.intro = 1;
+      if (!s.intro) state.intro = 1;
       else if (state.intro < 1) state.intro = Math.min(1, state.intro + dt / INTRO_SECONDS);
 
-      const engaged = s.mouseInteraction && pointer.inside && !reduce;
+      const engaged = s.mouseInteraction && pointer.inside;
       const angle = (s.rotation * Math.PI) / 180;
       const localX =
         Math.cos(angle) * (pointer.x - state.width * 0.5) +
@@ -628,7 +643,15 @@ const SlicedWaves = ({
     };
 
     const wake = () => {
-      if (!raf && alive && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!shouldAnimate(settingsRef.current)) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        last = 0;
+        return;
+      }
+      if (!raf) raf = requestAnimationFrame(frame);
     };
 
     const resize = () => {
@@ -660,6 +683,14 @@ const SlicedWaves = ({
     };
 
     const onVisibility = () => {
+      if (isDocumentHidden()) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        last = 0;
+        return;
+      }
       last = 0;
       wake();
     };
@@ -683,7 +714,18 @@ const SlicedWaves = ({
     resize();
 
     wakeRef.current = () => {
-      if (!raf) render(settingsRef.current);
+      const s = settingsRef.current;
+      if (s.reducedMotion) {
+        state.intro = 1;
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        last = 0;
+        render(s);
+        return;
+      }
+      if (!raf) render(s);
       wake();
     };
 
