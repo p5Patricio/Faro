@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { IconAlertTriangle, IconBuildingBank, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
 import { AreaChart, type AreaChartDatum } from '../../../components/charts/AreaChart.tsx';
@@ -26,8 +26,16 @@ interface NetWorthPanelProps {
   onSaved: () => void;
 }
 
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+
 /** Net-worth trend sparkline, latest breakdown, and a new-snapshot form. */
 export function NetWorthPanel({ snapshots, loading, error, onSaved }: NetWorthPanelProps) {
+  const firstConceptRef = useRef<HTMLInputElement>(null);
+  const focusNetWorthForm = () => {
+    firstConceptRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    firstConceptRef.current?.focus();
+  };
   const latest = snapshots[0];
   const previous = snapshots[1];
   const delta = latest && previous ? latest.net_worth_cents - previous.net_worth_cents : null;
@@ -49,8 +57,13 @@ export function NetWorthPanel({ snapshots, loading, error, onSaved }: NetWorthPa
             {snapshots.length === 0 ? (
               <EmptyState
                 icon={<IconBuildingBank aria-hidden="true" size={24} stroke={1.75} />}
-                title="Todavía no registraste tu patrimonio"
-                hint="Carga tu primer corte de activos y pasivos con el formulario de abajo."
+                title="Aún no has registrado tu patrimonio"
+                hint="Registra tu primer corte de activos y pasivos con el formulario de esta sección."
+                action={
+                  <button type="button" onClick={focusNetWorthForm} className={ACTION_BUTTON_CLASS}>
+                    Registrar patrimonio
+                  </button>
+                }
               />
             ) : (
               <div className="grid grid-cols-1 gap-4 md:grid-cols-[1.3fr_1fr] xl:grid-cols-1 2xl:grid-cols-[1.2fr_1fr]">
@@ -112,7 +125,7 @@ export function NetWorthPanel({ snapshots, loading, error, onSaved }: NetWorthPa
           </div>
 
           <div className="border-t border-hairline/60 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
-            <NetWorthForm onSaved={onSaved} />
+            <NetWorthForm onSaved={onSaved} firstConceptRef={firstConceptRef} />
           </div>
         </div>
       )}
@@ -228,7 +241,13 @@ function newDraftItem(isAsset: boolean): DraftItem {
   };
 }
 
-function NetWorthForm({ onSaved }: { onSaved: () => void }) {
+function NetWorthForm({
+  onSaved,
+  firstConceptRef,
+}: {
+  onSaved: () => void;
+  firstConceptRef: RefObject<HTMLInputElement | null>;
+}) {
   const putNetWorthMutation = usePutNetWorthSnapshotMutation();
   const [snapshotDate, setSnapshotDate] = useState(() => formatDateOnly());
   const [notes, setNotes] = useState('');
@@ -304,7 +323,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
       </div>
 
       <div className="space-y-2">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <div key={item.key} className="space-y-2 rounded-lg border border-hairline p-2">
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_auto_auto_auto_auto] xl:grid-cols-3">
               <select
@@ -316,6 +335,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
                 <option value="liability">Pasivo</option>
               </select>
               <input
+                ref={index === 0 ? firstConceptRef : undefined}
                 type="text"
                 placeholder="Concepto (ej. Cuenta de ahorro)"
                 value={item.label}

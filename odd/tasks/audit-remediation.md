@@ -183,7 +183,7 @@ Outside the repository
 | B4.3 | S4 | delegated (Neon) | done | claude/remediation-b4-3 |
 | B5.1 | S1, S4 | delegated (Neon) | done | claude/remediation-b5-1 |
 | B5.2 | S1 | delegated (Neon) | done | claude/remediation-b5-2 |
-| B5.3 | S1 | inline | pending | — |
+| B5.3 | S1 | delegated (Neon) | done | claude/remediation-b5-3 |
 | B5.4 | S4 | delegated (Neon) | pending | — |
 | B5.5 | S4 | delegated (Neon) | pending | — |
 | B5.6 | — | inline | waiting for the user's yes | — |
@@ -299,4 +299,8 @@ Outside the repository
   sentiment explanation; Telegram notifications grouped by day and alert. Additive API fields only, no
   migration. Claude made the AppShell lazy-route waits 5 s (they timed out under a loaded full run, also on
   the base). Ruff, mypy, pytest 1,099 passed; lint, Vitest 214 passed twice, build OK. Risk: none.
-- Next: B5.3 (empty states, Inversiones context). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L24 (2026-12-18): B5.3 by Neon: empty states in Finanzas, Inversiones and Inicio lead with their action
+  button (opens/focuses the existing form); a year without an imported constancia shows the neutral
+  "Aún no importas la constancia de <año>." (red kept for real mismatches); banner when the latest
+  operation is older than 45 days. Claude: lint clean, Vitest 224 passed, build OK. Risk: none.
+- Next: B5.4 (forms and XML imports). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

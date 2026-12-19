@@ -101,6 +101,15 @@ describe('RecurringBillsPanel next due date', () => {
 
     expect(screen.getByText('Inactivo')).toBeInTheDocument();
   });
+
+  it('focuses the recurring bill name input from the empty-state action', async () => {
+    const user = userEvent.setup();
+    renderPanel([]);
+
+    await user.click(screen.getByRole('button', { name: '+ Nuevo pago recurrente' }));
+
+    expect(screen.getByLabelText('Nombre')).toHaveFocus();
+  });
 });
 
 describe('RecurringBillsPanel actions', () => {

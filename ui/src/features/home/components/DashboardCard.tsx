@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { IconAlertTriangle, IconArrowUpRight, IconInfoCircle, IconRefresh } from '@tabler/icons-react';
+import { IconAlertTriangle, IconArrowUpRight, IconRefresh } from '@tabler/icons-react';
 import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
+import { MissingData } from '../../../components/ui/MissingData.tsx';
 import { cn } from '../../../lib/cn.ts';
 
 export interface DashboardCardProps {
@@ -14,6 +15,7 @@ export interface DashboardCardProps {
   error?: string | null;
   onRetry?: () => void;
   emptyReason?: string | null;
+  emptyAction?: ReactNode;
   headerBadge?: ReactNode;
   footer?: ReactNode;
   className?: string;
@@ -34,6 +36,7 @@ export function DashboardCard({
   error = null,
   onRetry,
   emptyReason = null,
+  emptyAction,
   headerBadge,
   footer,
   className,
@@ -123,10 +126,7 @@ export function DashboardCard({
             <div className="h-16 w-full animate-pulse rounded-lg bg-inset" />
           </div>
         ) : emptyReason ? (
-          <div className="flex items-start gap-2.5 rounded-lg border border-dashed border-hairline/80 bg-inset/60 p-3.5 text-xs text-ink-secondary">
-            <IconInfoCircle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0 text-ink-muted" />
-            <p className="leading-relaxed">{emptyReason}</p>
-          </div>
+          <MissingData reason={emptyReason} action={emptyAction} className="px-3.5 py-5" />
         ) : (
           children
         )}

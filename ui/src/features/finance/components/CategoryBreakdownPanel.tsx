@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { IconAlertTriangle, IconListCheck } from '@tabler/icons-react';
 import { HorizontalBarChart, type HorizontalBarDatum } from '../../../components/charts/HorizontalBarChart.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
@@ -53,6 +53,9 @@ interface CategoryBreakdownPanelProps {
  * what no category claims -- so nothing the month spent goes missing from the
  * list. Also an inline form to set a limit.
  */
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+
 export function CategoryBreakdownPanel({
   breakdown,
   categories,
@@ -61,6 +64,11 @@ export function CategoryBreakdownPanel({
   error,
   onSaved,
 }: CategoryBreakdownPanelProps) {
+  const budgetSelectRef = useRef<HTMLSelectElement>(null);
+  const focusBudgetForm = () => {
+    budgetSelectRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    budgetSelectRef.current?.focus();
+  };
   const totalCents = breakdown.reduce((sum, row) => sum + row.actual_cents, 0);
   const chartData: HorizontalBarDatum[] = breakdown.map((row) => {
     const budget = row.budget_cents;
@@ -129,6 +137,11 @@ export function CategoryBreakdownPanel({
               icon={<IconListCheck aria-hidden="true" size={24} stroke={1.75} />}
               title="Sin gastos ni presupuestos este mes"
               hint="Registra gastos para ver su desglose por categoría, o define un límite con el formulario de abajo."
+              action={
+                <button type="button" onClick={focusBudgetForm} className={ACTION_BUTTON_CLASS}>
+                  Definir presupuesto
+                </button>
+              }
             />
           ) : (
             <div className="flex flex-col">
@@ -148,7 +161,7 @@ export function CategoryBreakdownPanel({
         </div>
 
         <div className="border-t border-hairline/60 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
-          <BudgetForm categories={categories} month={month} onSaved={onSaved} />
+          <BudgetForm categories={categories} month={month} onSaved={onSaved} categoryRef={budgetSelectRef} />
         </div>
       </div>
     </Panel>
@@ -159,10 +172,12 @@ function BudgetForm({
   categories,
   month,
   onSaved,
+  categoryRef,
 }: {
   categories: FinanceCategory[];
   month: string;
   onSaved: () => void;
+  categoryRef: RefObject<HTMLSelectElement | null>;
 }) {
   const putBudgetMutation = usePutBudgetMutation();
   const [categoryId, setCategoryId] = useState('');
@@ -201,6 +216,7 @@ function BudgetForm({
       <label className="block text-xs text-ink-muted sm:col-span-2">
         Categoría
         <select
+          ref={categoryRef}
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
           required

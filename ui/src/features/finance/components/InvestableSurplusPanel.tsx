@@ -21,6 +21,9 @@ import type {
   SubscriptionsSummary,
 } from '../types.ts';
 
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+
 interface InvestableSurplusPanelProps {
   investableSurplus: InvestableSurplusSummary;
   fireNumber: FireNumberSummary;
@@ -29,6 +32,8 @@ interface InvestableSurplusPanelProps {
   emergencyFund: EmergencyFundSummary | null;
   history: FinanceHistory;
   netWorth: NetWorthSummary;
+  onAddTransaction?: () => void;
+  onNavigateSection?: (section: 'patrimonio' | 'recurrentes') => void;
 }
 
 /**
@@ -48,8 +53,37 @@ export function InvestableSurplusPanel({
   emergencyFund,
   history,
   netWorth,
+  onAddTransaction,
+  onNavigateSection,
 }: InvestableSurplusPanelProps) {
   const unconvertedBills = subscriptions.unconverted_bills ?? 0;
+  const estimateAction = !netWorth.data_sufficient && onNavigateSection
+    ? (
+      <button type="button" onClick={() => onNavigateSection('patrimonio')} className={ACTION_BUTTON_CLASS}>
+        Registrar patrimonio
+      </button>
+    )
+    : onAddTransaction
+      ? (
+        <button type="button" onClick={onAddTransaction} className={ACTION_BUTTON_CLASS}>
+          + Nueva transacción
+        </button>
+      )
+      : undefined;
+  const recurringAction = onNavigateSection
+    ? (
+      <button type="button" onClick={() => onNavigateSection('recurrentes')} className={ACTION_BUTTON_CLASS}>
+        Agregar pago recurrente
+      </button>
+    )
+    : undefined;
+  const forecastAction =
+    recurringAction ??
+    (onAddTransaction ? (
+      <button type="button" onClick={onAddTransaction} className={ACTION_BUTTON_CLASS}>
+        + Nueva transacción
+      </button>
+    ) : undefined);
   return (
     <div className="space-y-5">
       {investableSurplus.data_sufficient ? (
@@ -70,6 +104,7 @@ export function InvestableSurplusPanel({
             icon={<IconPigMoney aria-hidden="true" size={24} stroke={1.75} />}
             title="Todavía no hay suficiente información"
             hint={missingForEstimateHint(netWorth, history)}
+            action={estimateAction}
           />
         </Panel>
       )}
@@ -96,6 +131,7 @@ export function InvestableSurplusPanel({
               icon={<IconRepeat aria-hidden="true" size={24} stroke={1.75} />}
               title="Sin suscripciones activas registradas"
               hint="Aparecen automáticamente cuando registras pagos recurrentes activos."
+              action={recurringAction}
             />
           ) : (
             <div>
@@ -130,12 +166,14 @@ export function InvestableSurplusPanel({
               icon={<IconRocket aria-hidden="true" size={24} stroke={1.75} />}
               title="Todavía no hay suficiente información"
               hint={missingForEstimateHint(netWorth, history)}
+              action={estimateAction}
             />
           ) : fireNumber.target_cents <= 0 ? (
             <EmptyState
               icon={<IconRocket aria-hidden="true" size={24} stroke={1.75} />}
               title="Sin gasto promedio que proyectar"
               hint="Los meses considerados no tienen gastos fuera del ahorro, así que no hay un gasto anual sobre el cual calcular."
+              action={estimateAction}
             />
           ) : (
             <>
@@ -160,6 +198,7 @@ export function InvestableSurplusPanel({
               icon={<IconCompass aria-hidden="true" size={24} stroke={1.75} />}
               title="Todavía no hay nada que proyectar"
               hint={`No hay pagos por vencer en los próximos ${cashFlowForecast.horizon_days} días ni ingresos de meses anteriores con los que proyectar.`}
+              action={forecastAction}
             />
           ) : (
             <>

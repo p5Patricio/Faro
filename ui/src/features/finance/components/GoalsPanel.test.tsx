@@ -60,6 +60,15 @@ describe('GoalsPanel emergency fund row', () => {
     expect(screen.getByText(/todavía no hay suficiente historial/)).toBeInTheDocument();
     expect(screen.queryByText('Por debajo')).not.toBeInTheDocument();
   });
+
+  it('focuses the goal name input from the empty-state action', async () => {
+    const user = userEvent.setup();
+    renderPanel(null);
+
+    await user.click(screen.getByRole('button', { name: '+ Nueva meta' }));
+
+    expect(screen.getByLabelText('Nombre')).toHaveFocus();
+  });
 });
 
 describe('GoalsPanel goal update', () => {

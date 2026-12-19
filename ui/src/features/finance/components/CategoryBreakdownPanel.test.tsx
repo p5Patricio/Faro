@@ -129,6 +129,15 @@ describe('CategoryBreakdownPanel', () => {
     expect(screen.getByText(/Registra gastos para ver su desglose/)).toBeInTheDocument();
   });
 
+  it('focuses the budget category select from the empty-state action', async () => {
+    const user = userEvent.setup();
+    renderPanel([], { categories: [FOOD] });
+
+    await user.click(screen.getByRole('button', { name: 'Definir presupuesto' }));
+
+    expect(screen.getByLabelText(/Categoría/)).toHaveFocus();
+  });
+
   it('shows a failure state when the summary could not be loaded', () => {
     renderPanel([], { error: 'No se pudo cargar el resumen del mes.' });
 

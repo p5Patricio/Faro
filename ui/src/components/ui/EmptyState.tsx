@@ -6,7 +6,7 @@ interface EmptyStateProps {
   title: string;
   /** One short line explaining why it is empty / what to do. */
   hint?: ReactNode;
-  /** Any extra action (a button/link). Rendered under the hint. */
+  /** Primary action button/link rendered at the top of the message. */
   action?: ReactNode;
   /** `error` swaps the copy for a failure tone + optional retry. */
   variant?: 'empty' | 'error';
@@ -38,6 +38,7 @@ export function EmptyState({
       {icon ? (
         <div className={cn('mb-1', variant === 'error' ? 'text-status-critical' : 'text-ink-muted')}>{icon}</div>
       ) : null}
+      {action ? <div className="mb-1">{action}</div> : null}
       <p className={cn('text-sm font-medium', variant === 'error' ? 'text-status-critical' : 'text-ink-secondary')}>
         {title}
       </p>
@@ -51,7 +52,6 @@ export function EmptyState({
           Reintentar
         </button>
       ) : null}
-      {action}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode, type RefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconBriefcase, IconDownload, IconInfoCircle } from '@tabler/icons-react';
 import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
@@ -9,7 +9,7 @@ import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { InfoLabel } from '../../components/ui/Tooltip.tsx';
 import { apiErrorDetail } from '../../lib/apiError.ts';
 import { queryKeys } from '../../lib/queryKeys.ts';
-import { formatCents, formatDateOnly, formatShortDate, BASE_CURRENCY } from '../finance/lib/format.ts';
+import { formatCents, formatDateOnly, formatShortDate, parseDateValue, BASE_CURRENCY } from '../finance/lib/format.ts';
 import { ConstanciasPanel } from './ConstanciasPanel.tsx';
 import {
   CONCEPT_LABELS,
@@ -35,7 +35,33 @@ const FIELD_CLASS =
 const LABEL_CLASS = 'block text-xs font-medium text-ink-muted';
 const BUTTON_CLASS =
   'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-cobalt/30 bg-cobalt/10 px-4 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50';
+const ACTION_BUTTON_CLASS =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
 const QUANTITY_KINDS: OperationKind[] = ['buy', 'sell', 'split'];
+const STALE_OPERATIONS_DAYS = 45;
+const MS_PER_DAY = 86_400_000;
+
+function getLatestOperationDate(operations: InvestmentOperation[]): Date | null {
+  let latest: Date | null = null;
+  for (const operation of operations) {
+    const parsed = parseDateValue(operation.trade_date);
+    if (Number.isNaN(parsed.getTime())) continue;
+    if (!latest || parsed.getTime() > latest.getTime()) {
+      latest = parsed;
+    }
+  }
+  return latest;
+}
+
+function daysSinceDate(date: Date, reference: Date): number {
+  const startOfDate = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  const startOfRef = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate()).getTime();
+  return Math.round((startOfRef - startOfDate) / MS_PER_DAY);
+}
+
+function formatLongEsMxDate(date: Date): string {
+  return new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+}
 
 interface LedgerData {
   accounts: InvestmentAccount[];
@@ -45,12 +71,23 @@ interface LedgerData {
   disclaimer: string;
 }
 
-export function InvestmentsDashboard() {
-  const [year, setYear] = useState(() => new Date().getFullYear());
+export function InvestmentsDashboard({ now }: { now?: Date } = {}) {
+  const operationSymbolRef = useRef<HTMLInputElement>(null);
+  const accountNameRef = useRef<HTMLInputElement>(null);
+  const [year, setYear] = useState(() => (now ?? new Date()).getFullYear());
   const ledgerQuery = useQuery<LedgerData>({
     queryKey: queryKeys.investments.ledger(year),
     queryFn: ({ signal }) => fetchInvestments(year, signal),
   });
+
+  const focusOperationForm = () => {
+    operationSymbolRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    operationSymbolRef.current?.focus();
+  };
+  const focusAccountForm = () => {
+    accountNameRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    accountNameRef.current?.focus();
+  };
 
   const data = ledgerQuery.data ?? null;
   const error = ledgerQuery.error
@@ -69,28 +106,67 @@ export function InvestmentsDashboard() {
   }
   if (!data) return <SkeletonLines rows={6} />;
 
+  const latestOperationDate = getLatestOperationDate(data.operations);
+  const isStaleOperations =
+    latestOperationDate !== null && daysSinceDate(latestOperationDate, now ?? new Date()) > STALE_OPERATIONS_DAYS;
+  const hasAccounts = data.accounts.length > 0;
+  const primaryAction = (
+    <button
+      type="button"
+      onClick={hasAccounts ? focusOperationForm : focusAccountForm}
+      className={ACTION_BUTTON_CLASS}
+    >
+      {hasAccounts ? '+ Registrar operación' : '+ Crear cuenta'}
+    </button>
+  );
+
   return (
     <div className="space-y-4">
+      {isStaleOperations && latestOperationDate ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-hairline/70 bg-surface-2/70 px-3.5 py-2.5 text-sm text-ink-secondary"
+        >
+          <p className="flex items-start gap-2">
+            <IconInfoCircle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0 text-ink-muted" />
+            <span>
+              Tu última operación registrada es del {formatLongEsMxDate(latestOperationDate)}. Si hiciste movimientos después, regístralos para que tus posiciones estén al día.
+            </span>
+          </p>
+          {primaryAction}
+        </div>
+      ) : null}
       <p className="flex w-full items-start gap-2 rounded-lg border border-hairline/70 bg-surface px-3 py-2 text-xs text-ink-muted">
         <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
         <span className="max-w-[90ch]">{data.disclaimer}</span>
       </p>
-      <PositionsPanel positions={data.positions} />
+      <PositionsPanel positions={data.positions} primaryAction={primaryAction} />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start">
         <div className="space-y-4">
           <ConstanciasPanel year={year} />
-          <OperationsPanel operations={data.operations} accounts={data.accounts} />
+          <OperationsPanel operations={data.operations} accounts={data.accounts} primaryAction={primaryAction} />
         </div>
         <div className="space-y-4">
           <Panel title="Registrar operación" icon={<IconBriefcase aria-hidden="true" size={16} stroke={1.75} />}>
-            {data.accounts.length ? (
-              <OperationForm accounts={data.accounts} />
+            {hasAccounts ? (
+              <OperationForm accounts={data.accounts} symbolRef={operationSymbolRef} />
             ) : (
-              <p className="text-sm text-ink-muted">Primero crea una cuenta (casa de bolsa, exchange o banco).</p>
+              <EmptyState
+                icon={<IconBriefcase aria-hidden="true" size={24} stroke={1.75} />}
+                title="Primero crea una cuenta"
+                hint="Agrega tu casa de bolsa, exchange o banco para poder registrar operaciones."
+                action={primaryAction}
+              />
             )}
-            <AccountForm />
+            <AccountForm nameRef={accountNameRef} />
           </Panel>
-          <WorksheetPanel worksheet={data.worksheet} accounts={data.accounts} year={year} onYearChange={setYear} />
+          <WorksheetPanel
+            worksheet={data.worksheet}
+            accounts={data.accounts}
+            year={year}
+            onYearChange={setYear}
+            primaryAction={primaryAction}
+          />
         </div>
       </div>
     </div>
@@ -107,11 +183,16 @@ function SymbolLabel({ symbol }: { symbol: string }) {
   return <>{symbol}</>;
 }
 
-function PositionsPanel({ positions }: { positions: Position[] }) {
+function PositionsPanel({ positions, primaryAction }: { positions: Position[]; primaryAction: ReactNode }) {
   return (
     <Panel title="Posiciones">
       {positions.length === 0 ? (
-        <p className="text-sm text-ink-muted">Aún no hay posiciones. Registra tu primera compra abajo.</p>
+        <EmptyState
+          icon={<IconBriefcase aria-hidden="true" size={24} stroke={1.75} />}
+          title="Aún no hay posiciones"
+          hint="Registra tu primera compra para ver tus posiciones y su costo promedio en pesos."
+          action={primaryAction}
+        />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -155,7 +236,7 @@ function PositionsPanel({ positions }: { positions: Position[] }) {
   );
 }
 
-function AccountForm() {
+function AccountForm({ nameRef }: { nameRef: RefObject<HTMLInputElement | null> }) {
   const idPrefix = useId();
   const queryClient = useQueryClient();
   const accountMutation = useMutation({
@@ -184,7 +265,7 @@ function AccountForm() {
     <form onSubmit={submit} className="mt-4 grid gap-3 border-t border-hairline/50 pt-4 sm:grid-cols-[1fr_1fr_auto]">
       <div>
         <label htmlFor={`${idPrefix}-name`} className={LABEL_CLASS}>Nueva cuenta</label>
-        <input id={`${idPrefix}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="GBM SIC" className={FIELD_CLASS} />
+        <input ref={nameRef} id={`${idPrefix}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="GBM SIC" className={FIELD_CLASS} />
       </div>
       <div>
         <label htmlFor={`${idPrefix}-broker`} className={LABEL_CLASS}>Intermediario</label>
@@ -196,7 +277,13 @@ function AccountForm() {
   );
 }
 
-function OperationForm({ accounts }: { accounts: InvestmentAccount[] }) {
+function OperationForm({
+  accounts,
+  symbolRef,
+}: {
+  accounts: InvestmentAccount[];
+  symbolRef: RefObject<HTMLInputElement | null>;
+}) {
   const idPrefix = useId();
   const queryClient = useQueryClient();
   const operationMutation = useMutation({
@@ -294,7 +381,7 @@ function OperationForm({ accounts }: { accounts: InvestmentAccount[] }) {
         </select>
       ))}
       {field('symbol', 'Emisora o símbolo', (
-        <input id={`${idPrefix}-symbol`} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="FUNO11, VOO, BTC" className={FIELD_CLASS} />
+        <input ref={symbolRef} id={`${idPrefix}-symbol`} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="FUNO11, VOO, BTC" className={FIELD_CLASS} />
       ))}
       {field('instrument', 'Tipo de instrumento', (
         <select id={`${idPrefix}-instrument`} value={instrumentType} onChange={(e) => setInstrumentType(e.target.value as InstrumentType)} className={FIELD_CLASS}>
@@ -361,11 +448,13 @@ function WorksheetPanel({
   accounts,
   year,
   onYearChange,
+  primaryAction,
 }: {
   worksheet: Worksheet;
   accounts: InvestmentAccount[];
   year: number;
   onYearChange: (year: number) => void;
+  primaryAction: ReactNode;
 }) {
   const idPrefix = useId();
   const names = new Map(accounts.map((account) => [account.id, account.name]));
@@ -392,7 +481,13 @@ function WorksheetPanel({
         {[currentYear, currentYear - 1, currentYear - 2].map((option) => <option key={option} value={option}>{option}</option>)}
       </select>
       {worksheet.summary.length === 0 ? (
-        <p className="mt-3 text-sm text-ink-muted">Sin ventas, dividendos ni intereses registrados en {year}.</p>
+        <EmptyState
+          className="mt-3"
+          icon={<IconInfoCircle aria-hidden="true" size={24} stroke={1.75} />}
+          title={`Sin ventas, dividendos ni intereses registrados en ${year}`}
+          hint="Cuando registres movimientos del año, aquí verás el resumen informativo para tu contador."
+          action={primaryAction}
+        />
       ) : (
         <ul className="mt-3 space-y-2 text-sm">
           {worksheet.summary.map((row) => (
@@ -424,13 +519,26 @@ function WorksheetPanel({
   );
 }
 
-function OperationsPanel({ operations, accounts }: { operations: InvestmentOperation[]; accounts: InvestmentAccount[] }) {
+function OperationsPanel({
+  operations,
+  accounts,
+  primaryAction,
+}: {
+  operations: InvestmentOperation[];
+  accounts: InvestmentAccount[];
+  primaryAction: ReactNode;
+}) {
   const names = new Map(accounts.map((account) => [account.id, account.name]));
   const shown = operations.slice(0, 50);
   return (
     <Panel title="Operaciones recientes">
       {shown.length === 0 ? (
-        <p className="text-sm text-ink-muted">Sin operaciones registradas.</p>
+        <EmptyState
+          icon={<IconBriefcase aria-hidden="true" size={24} stroke={1.75} />}
+          title="Sin operaciones registradas"
+          hint="Registra compras, ventas, dividendos o intereses para llevar tu libro al día."
+          action={primaryAction}
+        />
       ) : (
         <ul className="space-y-2 text-sm">
           {shown.map((operation) => (
