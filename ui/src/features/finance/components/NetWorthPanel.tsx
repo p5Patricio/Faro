@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
+import { Fragment, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { IconAlertTriangle, IconBuildingBank, IconInfoCircle, IconPlus, IconTrash } from '@tabler/icons-react';
 import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
 import { AreaChart, type AreaChartDatum } from '../../../components/charts/AreaChart.tsx';
@@ -7,6 +7,7 @@ import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonLines } from '../../../components/ui/Skeleton.tsx';
 import { cn } from '../../../lib/cn.ts';
+import { parseApiError, useFieldErrors, type FieldErrors } from '../../../lib/fieldErrors.tsx';
 import {
   BASE_CURRENCY,
   SELECTABLE_CURRENCIES,
@@ -249,6 +250,7 @@ function NetWorthForm({
   firstConceptRef: RefObject<HTMLInputElement | null>;
 }) {
   const putNetWorthMutation = usePutNetWorthSnapshotMutation();
+  const f = useFieldErrors();
   const [snapshotDate, setSnapshotDate] = useState(() => formatDateOnly());
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<DraftItem[]>([newDraftItem(true)]);
@@ -265,15 +267,30 @@ function NetWorthForm({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    const filledItems = items.filter((item) => item.label.trim() && item.amount);
+    const invalid: FieldErrors = {};
+    if (!snapshotDate) invalid.date = 'Elige la fecha del corte.';
+    const filledItems = items.filter((item) => item.label.trim() || item.amount);
     if (filledItems.length === 0) {
-      setStatus('Agrega al menos un concepto con monto.');
+      invalid[`${items[0].key}:label`] = 'Escribe el concepto, por ejemplo «Cuenta de ahorro».';
+      invalid[`${items[0].key}:amount`] = 'Escribe el monto.';
+    }
+    for (const item of filledItems) {
+      if (!item.label.trim()) invalid[`${item.key}:label`] = 'Escribe el concepto.';
+      if (!item.amount || !(Number(item.amount) >= 0)) invalid[`${item.key}:amount`] = 'Escribe el monto en números.';
+      if (item.currency !== BASE_CURRENCY && !(Number(item.fx) > 0)) {
+        invalid[`${item.key}:fx`] = `Escribe el tipo de cambio a ${BASE_CURRENCY}; debe ser mayor que cero.`;
+      }
+    }
+    if (Object.keys(invalid).length > 0) {
+      setStatus(
+        Object.keys(invalid).some((name) => name.endsWith(':fx'))
+          ? `Escribe el tipo de cambio a ${BASE_CURRENCY} de cada concepto en otra moneda.`
+          : null,
+      );
+      f.fail(invalid);
       return;
     }
-    if (filledItems.some((item) => item.currency !== BASE_CURRENCY && !(Number(item.fx) > 0))) {
-      setStatus(`Ingresa el tipo de cambio a ${BASE_CURRENCY} de cada concepto en otra moneda.`);
-      return;
-    }
+    f.reset();
     const validItems: NetWorthItem[] = filledItems.map((item) => ({
       is_asset: item.is_asset,
       label: item.label.trim(),
@@ -291,15 +308,17 @@ function NetWorthForm({
       setItems([newDraftItem(true)]);
       setNotes('');
       onSaved();
-    } catch {
-      setStatus('No se pudo guardar el corte.');
+    } catch (caught) {
+      const parsed = parseApiError(caught, 'No se pudo guardar el corte.', { snapshot_date: 'date' });
+      setStatus(parsed.message || null);
+      f.fail(parsed.fields);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} noValidate className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className="block text-xs text-ink-muted">
           Fecha del corte
@@ -308,8 +327,10 @@ function NetWorthForm({
             value={snapshotDate}
             onChange={(event) => setSnapshotDate(event.target.value)}
             required
-            className="mt-1 h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+            {...f.attrs('date')}
+            className="mt-1 h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
           />
+          {f.message('date')}
         </label>
         <label className="block flex-1 min-w-[12rem] text-xs text-ink-muted">
           Notas (opcional)
@@ -317,7 +338,7 @@ function NetWorthForm({
             type="text"
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+            className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
           />
         </label>
       </div>
@@ -329,7 +350,7 @@ function NetWorthForm({
               <select
                 value={item.is_asset ? 'asset' : 'liability'}
                 onChange={(event) => updateItem(item.key, { is_asset: event.target.value === 'asset' })}
-                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40"
+                className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 aria-invalid:border-status-critical"
               >
                 <option value="asset">Activo</option>
                 <option value="liability">Pasivo</option>
@@ -337,7 +358,9 @@ function NetWorthForm({
               <input
                 ref={index === 0 ? firstConceptRef : undefined}
                 type="text"
+                aria-label="Concepto"
                 placeholder="Concepto (ej. Cuenta de ahorro)"
+                {...f.attrs(`${item.key}:label`)}
                 value={item.label}
                 onChange={(event) => updateItem(item.key, { label: event.target.value })}
                 className="h-9 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 xl:col-span-2"
@@ -357,7 +380,9 @@ function NetWorthForm({
               <input
                 type="number"
                 step="0.01"
+                aria-label="Monto"
                 placeholder="Monto"
+                {...f.attrs(`${item.key}:amount`)}
                 value={item.amount}
                 onChange={(event) => updateItem(item.key, { amount: event.target.value })}
                 className="h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40 sm:w-28 xl:w-full"
@@ -367,7 +392,7 @@ function NetWorthForm({
                   aria-label="Moneda"
                   value={item.currency}
                   onChange={(event) => updateItem(item.key, { currency: event.target.value })}
-                  className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40"
+                  className="h-9 flex-1 rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none focus:border-cobalt/40 aria-invalid:border-status-critical"
                 >
                   {SELECTABLE_CURRENCIES.map((code) => (
                     <option key={code} value={code}>
@@ -386,6 +411,9 @@ function NetWorthForm({
                 />
               </div>
             </div>
+            {[`${item.key}:label`, `${item.key}:amount`, `${item.key}:fx`].map((name) => (
+              <Fragment key={name}>{f.message(name)}</Fragment>
+            ))}
             {item.is_asset ? (
               <label className="flex items-start gap-2 text-xs text-ink-muted">
                 <input
@@ -408,9 +436,10 @@ function NetWorthForm({
                   inputMode="decimal"
                   min="0"
                   step="any"
+                  {...f.attrs(`${item.key}:fx`)}
                   value={item.fx}
                   onChange={(event) => updateItem(item.key, { fx: event.target.value })}
-                  className="h-9 w-32 rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40"
+                  className="h-9 w-32 rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none focus:border-cobalt/40 aria-invalid:border-status-critical"
                 />
               </label>
             ) : null}

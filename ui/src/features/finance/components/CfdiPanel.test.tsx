@@ -58,9 +58,8 @@ describe('CfdiPanel', () => {
 
     expect(screen.queryByText(/pago en efectivo/)).not.toBeInTheDocument();
     await user.upload(screen.getByLabelText(/Facturas CFDI 4\.0/), new File(['<c/>'], 'factura.xml', { type: 'text/xml' }));
-    await user.click(screen.getByRole('button', { name: 'Importar archivos' }));
 
-    expect(await screen.findByText(/Importada/)).toBeInTheDocument();
+    expect(await screen.findByText(/Nuevo/)).toBeInTheDocument();
     expect(vi.mocked(axios.put)).toHaveBeenCalledWith(expect.stringContaining('/finance/cfdi'), { xml: '<c/>', filename: 'factura.xml' });
   });
 

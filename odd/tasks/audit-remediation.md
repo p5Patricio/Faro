@@ -184,7 +184,7 @@ Outside the repository
 | B5.1 | S1, S4 | delegated (Neon) | done | claude/remediation-b5-1 |
 | B5.2 | S1 | delegated (Neon) | done | claude/remediation-b5-2 |
 | B5.3 | S1 | delegated (Neon) | done | claude/remediation-b5-3 |
-| B5.4 | S4 | delegated (Neon) | pending | — |
+| B5.4 | S4 | delegated (Claude Sonnet; Neon quota exhausted) | done | claude/remediation-b5-4 |
 | B5.5 | S4 | delegated (Neon) | pending | — |
 | B5.6 | — | inline | waiting for the user's yes | — |
 
@@ -303,4 +303,10 @@ Outside the repository
   button (opens/focuses the existing form); a year without an imported constancia shows the neutral
   "Aún no importas la constancia de <año>." (red kept for real mismatches); banner when the latest
   operation is older than 45 days. Claude: lint clean, Vitest 224 passed, build OK. Risk: none.
-- Next: B5.4 (forms and XML imports). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L25 (2026-12-18): Antigravity Neon quota exhausted (resets ~2.5 h); the user chose "Use Claude agents".
+  B5.4 by a Claude Sonnet writer: per-field errors with `aria-invalid`/`aria-describedby` and focus on the
+  first invalid field, server `detail` (422 `loc` mapped to fields), toast "Eliminado" + "Deshacer" instead
+  of `window.confirm` (the soft-delete PUT is sent when the toast expires), last category/account
+  remembered (ids only), multi-file drag-and-drop XML import with per-file results. Claude removed the now
+  unused `XmlImportForm.tsx`. Lint clean, Vitest 235 passed, build OK. Risk: none.
+- Next: B5.5 (accessibility). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
