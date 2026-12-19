@@ -288,4 +288,9 @@ Outside the repository
   `types.ts`, `format.ts`, `useMarketsRiskDraft.ts`), HomeCards → one file per card behind an index,
   TelegramPage → sections, MagicBento 1,442 → 173 + `magic-bento/`; no UI file over 400 lines. Same
   exports and DOM. Claude: lint clean, Vitest 202 passed, build OK. Risk: none.
-- Next: Phase 5 (B5.1 plain language). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L22 (2026-12-18): B5.1 by Neon: Mercados tabs in plain Spanish with "¿Qué significa?" hints, model /
+  feature set / labeling ids mapped to plain labels (fallback "Modelo propio") with raw ids only under
+  "Detalles técnicos"; operational alert messages in Spanish (`api/services/alerts.py`); Telegram rules
+  without raw ids; tooltips for accounting terms. Claude: ruff, pytest 1,096 passed, lint, Vitest 205
+  passed, build OK; spot-checked copy (no voseo, no advice wording). Risk: none.
+- Next: B5.2 (freshness and trust). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

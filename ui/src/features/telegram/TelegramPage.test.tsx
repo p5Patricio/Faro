@@ -212,4 +212,38 @@ describe('TelegramPage', () => {
       within(rulesSection).getByRole('switch', { name: 'Activar regla Fallo de tarea programada' }),
     ).toHaveAttribute('aria-checked', 'false');
   });
+
+  it('never renders a UUID or raw rule kind as the label and falls back to Regla de notificación', async () => {
+    const knownUuid = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+    const unknownUuid = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+    mockGetEndpoints({
+      notification_rules: [
+        { id: knownUuid, kind: 'stale_data', name: knownUuid, enabled: true },
+        { id: unknownUuid, kind: 'mystery_rule', name: unknownUuid, enabled: false },
+      ],
+      recent_notifications: [
+        {
+          created_at: LAST_SYNC_ISO,
+          kind: 'mystery_rule',
+          title: 'AAPL price data is stale',
+          status: 'sent',
+        },
+      ],
+    });
+
+    renderWithQuery(<TelegramPage />);
+
+    const rulesSection = screen.getByRole('region', { name: 'Reglas de notificación' });
+    expect(await within(rulesSection).findByText('Datos desactualizados')).toBeInTheDocument();
+    expect(within(rulesSection).getByText('Regla de notificación')).toBeInTheDocument();
+    expect(rulesSection.textContent).not.toContain(knownUuid);
+    expect(rulesSection.textContent).not.toContain(unknownUuid);
+    expect(rulesSection.textContent).not.toContain('stale_data');
+    expect(rulesSection.textContent).not.toContain('mystery_rule');
+
+    const recentSection = screen.getByRole('region', { name: 'Notificaciones recientes' });
+    expect(within(recentSection).getByText('Regla de notificación')).toBeInTheDocument();
+    expect(within(recentSection).getByText('Precios de AAPL desactualizados')).toBeInTheDocument();
+    expect(recentSection.textContent).not.toContain('mystery_rule');
+  });
 });

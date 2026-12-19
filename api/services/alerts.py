@@ -28,7 +28,7 @@ def build_operational_alerts(
             {
                 "severity": "critical",
                 "code": "no_prices",
-                "message": f"{ticker.upper()} no tiene precios disponibles para analisis.",
+                "message": f"{ticker.upper()} no tiene precios registrados para analizar.",
                 "details": {},
             }
         )
@@ -37,7 +37,7 @@ def build_operational_alerts(
             {
                 "severity": "warning",
                 "code": "missing_price_timestamp",
-                "message": "La ultima lectura de precios no incluye timestamp.",
+                "message": "La última lectura de precios no incluye fecha ni hora.",
                 "details": {},
             }
         )
@@ -48,7 +48,7 @@ def build_operational_alerts(
                 {
                     "severity": "warning",
                     "code": "invalid_price_timestamp",
-                    "message": "No se pudo interpretar la fecha de la ultima lectura de precios.",
+                    "message": "No se pudo leer la fecha de la última lectura de precios.",
                     "details": {},
                 }
             )
@@ -60,7 +60,7 @@ def build_operational_alerts(
                     {
                         "severity": "warning",
                         "code": "stale_prices",
-                        "message": "La ultima lectura de precios esta atrasada.",
+                        "message": "La última lectura de precios está desactualizada.",
                         "details": {
                             "latest_price_at": latest_price_dt.isoformat(),
                             "age_hours": round(age_hours, 2),
@@ -74,7 +74,7 @@ def build_operational_alerts(
             {
                 "severity": "warning",
                 "code": "no_prediction",
-                "message": "No hay una prediccion versionada reciente para este activo.",
+                "message": "Aún no hay una predicción reciente para este activo.",
                 "details": {},
             }
         )
@@ -89,7 +89,7 @@ def build_operational_alerts(
             {
                 "severity": "info",
                 "code": "insufficient_feedback",
-                "message": "Aun hay pocas predicciones evaluadas para juzgar estabilidad.",
+                "message": "Aún hay pocas predicciones comprobadas para medir qué tan estable es el modelo.",
                 "details": {
                     "evaluated_predictions": evaluated,
                     "min_feedback_samples": min_feedback_samples,
@@ -102,7 +102,7 @@ def build_operational_alerts(
                 {
                     "severity": "warning",
                     "code": "low_accuracy",
-                    "message": "El acierto observado esta por debajo del umbral operativo.",
+                    "message": "El porcentaje de acierto está por debajo del mínimo esperado.",
                     "details": {"accuracy": float(accuracy), "min_accuracy": min_accuracy},
                 }
             )
@@ -111,7 +111,7 @@ def build_operational_alerts(
                 {
                     "severity": "warning",
                     "code": "negative_edge",
-                    "message": "El retorno medio observado no supera el umbral minimo.",
+                    "message": "El rendimiento promedio observado está por debajo del mínimo esperado.",
                     "details": {
                         "mean_outcome_return": float(mean_outcome_return),
                         "min_mean_outcome_return": min_mean_outcome_return,

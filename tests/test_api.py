@@ -722,8 +722,11 @@ def test_operational_alerts_endpoint_reports_stale_prices_and_low_accuracy() -> 
     assert response.status_code == 200
     payload = response.json()
     assert payload["status"] == "warning"
-    codes = {alert["code"] for alert in payload["alerts"]}
-    assert {"stale_prices", "no_prediction", "low_accuracy", "negative_edge"}.issubset(codes)
+    messages_by_code = {alert["code"]: alert["message"] for alert in payload["alerts"]}
+    assert messages_by_code["stale_prices"] == "La última lectura de precios está desactualizada."
+    assert messages_by_code["no_prediction"] == "Aún no hay una predicción reciente para este activo."
+    assert messages_by_code["low_accuracy"] == "El porcentaje de acierto está por debajo del mínimo esperado."
+    assert messages_by_code["negative_edge"] == "El rendimiento promedio observado está por debajo del mínimo esperado."
 
 
 def test_operational_alerts_endpoint_returns_503_when_database_unavailable() -> None:

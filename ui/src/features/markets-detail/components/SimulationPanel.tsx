@@ -19,6 +19,7 @@ import {
   actionLabel,
   formatCostPercent,
   formatPercent,
+  modelLabel,
   paperTradingNote,
   positionLabel,
 } from '../marketsCopy.ts';
@@ -145,7 +146,7 @@ export function SimulationPanel({
               <div>
                 <h3 className="mb-2 text-sm font-medium text-ink">Operaciones recientes</h3>
                 <DataTable
-                  ariaLabel="Operaciones recientes de paper trading"
+                  ariaLabel="Operaciones recientes de la simulación"
                   rows={recentTrades}
                   getRowKey={(row, i) => `trade-${row.timestamp ?? i}`}
                   columns={[
@@ -170,7 +171,7 @@ export function SimulationPanel({
               <div className={recentTrades.length === 0 ? 'xl:col-span-2' : undefined}>
                 <h3 className="mb-2 text-sm font-medium text-ink">Señales recientes</h3>
                 <DataTable
-                  ariaLabel="Señales recientes de paper trading"
+                  ariaLabel="Señales recientes de la simulación"
                   rows={recentSignals}
                   getRowKey={(row, i) => `signal-${row.timestamp ?? i}`}
                   columns={[
@@ -200,6 +201,13 @@ function PaperTradingRunsPanel({
   onRetry: () => void;
 }) {
   const best = [...rows].sort((a, b) => (b.metrics?.total_return ?? -Infinity) - (a.metrics?.total_return ?? -Infinity))[0];
+  const technicalIds = [
+    ...new Set(
+      rows
+        .map((row) => [row.model?.name ?? row.params?.model_name, row.model?.version ?? row.params?.model_version ?? row.name].filter(Boolean).join(':'))
+        .filter(Boolean),
+    ),
+  ];
 
   return (
     <div className="rounded-lg border border-hairline/70 p-3">
@@ -224,28 +232,42 @@ function PaperTradingRunsPanel({
           hint="Pulsa «Guardar» para conservar esta y compararla después."
         />
       ) : (
-        <DataTable
-          ariaLabel="Simulaciones guardadas"
-          rows={rows}
-          getRowKey={(row, i) => row.id ?? row.name ?? String(i)}
-          columns={[
-            {
-              key: 'modelo',
-              header: 'Modelo',
-              render: (row) => (
-                <span className="whitespace-nowrap text-ink">
-                  {row.model?.name ?? row.params?.model_name ?? 'Modelo'}:
-                  {row.model?.version ?? row.params?.model_version ?? row.name ?? <MissingValue />}
-                </span>
-              ),
-            },
-            { key: 'retorno', header: METRIC_COPY.result.label, numeric: true, render: (row) => <span className={metricTone(row.metrics?.total_return)}>{formatPercent(row.metrics?.total_return)}</span> },
-            { key: 'dd', header: METRIC_COPY.worstDrop.label, numeric: true, render: (row) => formatPercent(row.metrics?.max_drawdown) },
-            { key: 'trades', header: METRIC_COPY.operations.label, numeric: true, render: (row) => formatCount(row.metrics?.trade_count) },
-            { key: 'equity', header: METRIC_COPY.accountValue.label, numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.metrics?.final_equity) },
-            { key: 'fecha', header: 'Fecha', numeric: true, priority: 'secondary', render: (row) => (row.created_at ? formatShortDate(row.created_at) : <MissingValue />) },
-          ]}
-        />
+        <div className="space-y-3">
+          <DataTable
+            ariaLabel="Simulaciones guardadas"
+            rows={rows}
+            getRowKey={(row, i) => row.id ?? row.name ?? String(i)}
+            columns={[
+              {
+                key: 'modelo',
+                header: 'Modelo',
+                render: (row) => (
+                  <span className="whitespace-nowrap text-ink">
+                    {modelLabel(row.model?.name ?? row.params?.model_name)}
+                  </span>
+                ),
+              },
+              { key: 'retorno', header: METRIC_COPY.result.label, numeric: true, render: (row) => <span className={metricTone(row.metrics?.total_return)}>{formatPercent(row.metrics?.total_return)}</span> },
+              { key: 'dd', header: METRIC_COPY.worstDrop.label, numeric: true, render: (row) => formatPercent(row.metrics?.max_drawdown) },
+              { key: 'trades', header: METRIC_COPY.operations.label, numeric: true, render: (row) => formatCount(row.metrics?.trade_count) },
+              { key: 'equity', header: METRIC_COPY.accountValue.label, numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.metrics?.final_equity) },
+              { key: 'fecha', header: 'Fecha', numeric: true, priority: 'secondary', render: (row) => (row.created_at ? formatShortDate(row.created_at) : <MissingValue />) },
+            ]}
+          />
+
+          {technicalIds.length > 0 ? (
+            <details className="rounded-lg border border-hairline/60 bg-inset px-3 py-2 text-xs text-ink-secondary">
+              <summary className="cursor-pointer font-medium text-ink-muted hover:text-ink">
+                Detalles técnicos
+              </summary>
+              <ul className="mt-2 space-y-1 font-mono text-[11px] text-ink">
+                {technicalIds.map((id) => (
+                  <li key={id} className="truncate">{id}</li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
+        </div>
       )}
     </div>
   );

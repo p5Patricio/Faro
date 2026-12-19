@@ -66,7 +66,7 @@ export function TelegramHelpCard() {
       <div className="mt-4 rounded-lg border border-hairline/60 bg-inset p-3.5">
         <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-ink-muted">
           <WarmTooltip
-            content="Estructura exacta que valida ops/finance_bot.py."
+            content="Estructura que espera el bot de Telegram para registrar cada movimiento."
             side="top"
             surfaceColor="var(--color-ink)"
             inkColor="var(--color-canvas)"
@@ -102,7 +102,7 @@ export function TelegramHelpCard() {
         <div className="rounded-lg border border-hairline/50 bg-surface-2/60 p-3">
           <dt className="font-semibold text-ink">Categoría y cuenta (opcional)</dt>
           <dd className="mt-1 leading-relaxed text-ink-secondary">
-            Usa el slug exacto o un alias (sin importar acentos): gastos como{' '}
+            Usa el nombre exacto de la categoría o una palabra equivalente (sin importar acentos): gastos como{' '}
             <code className="font-mono text-ink">comida</code>, <code className="font-mono text-ink">super</code>,{' '}
             <code className="font-mono text-ink">uber</code>, <code className="font-mono text-ink">gasolina</code>,{' '}
             <code className="font-mono text-ink">renta</code>, <code className="font-mono text-ink">luz</code>,{' '}

@@ -14,6 +14,81 @@ export function positionLabel(state?: string | null): string {
   return POSITION_LABELS[key] ?? key;
 }
 
+export const DEFAULT_MODEL_LABEL = 'Modelo propio';
+export const DEFAULT_FEATURE_SET_LABEL = 'Conjunto de indicadores propio';
+export const DEFAULT_LABEL_METHOD_LABEL = 'Método de etiquetado propio';
+
+const MODEL_NAME_LABELS: Record<string, string> = {
+  extra_trees: 'Modelo de árboles (Extra Trees)',
+  random_forest: 'Bosque aleatorio (Random Forest)',
+  baseline_hist_gradient_boosting: 'Árboles reforzados (Gradient Boosting)',
+  hist_gradient_boosting: 'Árboles reforzados (Gradient Boosting)',
+  logistic_regression: 'Regresión logística',
+};
+
+const FEATURE_SET_LABELS: Record<string, string> = {
+  technical_v1: 'Indicadores técnicos v1',
+  technical_v2: 'Indicadores técnicos v2',
+  fundamental_v1: 'Indicadores técnicos y fundamentales',
+  technical_alpha_v1: 'Indicadores técnicos ampliados',
+  sentiment_v1: 'Indicadores técnicos y sentimiento de noticias',
+};
+
+const LABEL_METHOD_LABELS: Record<string, string> = {
+  triple_barrier: 'Etiquetado por barreras de precio',
+  fixed_horizon: 'Etiquetado por horizonte fijo',
+};
+
+const BLOCKED_REASON_LABELS: Record<string, string> = {
+  confidence_below_trade_threshold: 'Confianza insuficiente',
+  short_disabled: 'Ventas en corto desactivadas',
+  expected_risk_above_limit: 'Riesgo esperado sobre el límite',
+};
+
+export function modelLabel(name?: string | null): string {
+  const trimmed = name?.trim();
+  if (!trimmed) return DEFAULT_MODEL_LABEL;
+  const key = trimmed.split(':')[0].trim().toLowerCase();
+  return MODEL_NAME_LABELS[key] ?? DEFAULT_MODEL_LABEL;
+}
+
+export function featureSetLabel(featureSet?: string | null): string {
+  const key = featureSet?.trim().toLowerCase();
+  if (!key) return DEFAULT_FEATURE_SET_LABEL;
+  return FEATURE_SET_LABELS[key] ?? DEFAULT_FEATURE_SET_LABEL;
+}
+
+export function labelMethodLabel(method?: string | null): string {
+  const key = method?.trim().toLowerCase();
+  if (!key) return DEFAULT_LABEL_METHOD_LABEL;
+  return LABEL_METHOD_LABELS[key] ?? DEFAULT_LABEL_METHOD_LABEL;
+}
+
+export function humanizeBlockedReason(reason: string): string {
+  const trimmed = reason.trim();
+  return BLOCKED_REASON_LABELS[trimmed] ?? trimmed.replaceAll('_', ' ');
+}
+
+export function formatReasonChip(reason: string): string {
+  const trimmed = reason.trim();
+  const modelMatch = /^Modelo\s+([^:\s]+)(?::\S+)?$/i.exec(trimmed);
+  if (modelMatch) return modelLabel(modelMatch[1]);
+  const featureMatch = /^Feature\s+set\s+(\S+)$/i.exec(trimmed);
+  if (featureMatch) return featureSetLabel(featureMatch[1]);
+  const labelMatch = /^Label(?:\s+method)?\s+(\S+)$/i.exec(trimmed);
+  if (labelMatch) return labelMethodLabel(labelMatch[1]);
+  const blockedMatch = /^Bloqueada por riesgo:\s*(.+)$/i.exec(trimmed);
+  if (blockedMatch) {
+    const translated = blockedMatch[1]
+      .split(',')
+      .map((item) => humanizeBlockedReason(item))
+      .filter(Boolean)
+      .join(', ');
+    return `Ajustada por riesgo: ${translated}`;
+  }
+  return trimmed;
+}
+
 /** Each metric has one name and one short explanation, whichever tab shows it. */
 export const METRIC_COPY = {
   accountValue: { label: 'Valor de la cuenta', hint: 'Cuánto valdría la cuenta simulada ahora, ya con comisiones.' },
@@ -27,6 +102,94 @@ export const METRIC_COPY = {
   costPerOperation: {
     label: 'Costo por operación',
     hint: 'Comisión más deslizamiento: la diferencia entre el precio esperado y el que realmente se obtiene.',
+  },
+  lastClose: {
+    label: 'Último cierre',
+    hint: 'Último precio registrado al cierre de la jornada más reciente.',
+  },
+  positionSize: {
+    label: 'Tamaño máximo',
+    hint: 'Qué parte de tu capital permitiría usar este perfil en una sola operación.',
+  },
+  stopLoss: {
+    label: 'Límite de pérdida',
+    hint: 'Porcentaje máximo de caída desde la entrada antes de cerrar la operación simulada.',
+  },
+  takeProfit: {
+    label: 'Meta de ganancia',
+    hint: 'Porcentaje de subida esperado para considerar cerrar la operación simulada.',
+  },
+  riskProfile: {
+    label: 'Perfil activo',
+    hint: 'Conjunto de límites de riesgo aplicado al evaluar la señal de este activo.',
+  },
+  baseSignal: {
+    label: 'Señal original',
+    hint: 'Lo que arrojó el modelo antes de aplicar tus límites de riesgo.',
+  },
+  expectedRisk: {
+    label: 'Riesgo esperado',
+    hint: 'Estimación de qué tanto podría variar el precio en el horizonte analizado.',
+  },
+  minConfidence: {
+    label: 'Confianza mínima',
+    hint: 'Nivel mínimo de seguridad que debe tener el modelo para mostrar una señal de compra o venta.',
+  },
+  maxRisk: {
+    label: 'Riesgo máximo permitido',
+    hint: 'Límite superior de variación esperada para no bloquear la señal.',
+  },
+  allowShort: {
+    label: 'Permitir ventas en corto',
+    hint: 'Permite evaluar señales de ganancia si el precio baja; si lo desactivas, solo se consideran compras.',
+  },
+  accuracy: {
+    label: 'Acierto',
+    hint: 'Porcentaje de predicciones pasadas cuya dirección coincidió con lo que pasó en el mercado.',
+  },
+  meanConfidence: {
+    label: 'Confianza promedio',
+    hint: 'Qué tan seguro estuvo el modelo, en promedio, al emitir esas señales.',
+  },
+  meanReturn: {
+    label: 'Rendimiento medio',
+    hint: 'Resultado promedio observado por cada predicción evaluada.',
+  },
+  totalReturn: {
+    label: 'Rendimiento acumulado',
+    hint: 'Suma de los resultados observados en todas las predicciones evaluadas.',
+  },
+  modelType: {
+    label: 'Tipo de modelo',
+    hint: 'Algoritmo estadístico que analiza el historial para generar la señal informativa.',
+  },
+  dataUsed: {
+    label: 'Datos analizados',
+    hint: 'Grupo de indicadores de precio, fundamentales o noticias que usa el modelo.',
+  },
+  targetMethod: {
+    label: 'Cómo se evalúa el objetivo',
+    hint: 'Regla usada durante el entrenamiento para definir si un movimiento fue de subida, bajada o lateral.',
+  },
+  lastEvaluation: {
+    label: 'Última comprobación',
+    hint: 'Si la señal ya cumplió su plazo y si coincidió con el movimiento real del precio.',
+  },
+  analystCount: {
+    label: 'Analistas',
+    hint: 'Cantidad de analistas externos incluidos en el consenso público.',
+  },
+  analystTargetMean: {
+    label: 'Precio objetivo promedio',
+    hint: 'Promedio de los precios objetivo publicados por analistas externos; es solo referencia.',
+  },
+  analystTargetRange: {
+    label: 'Rango estimado',
+    hint: 'Diferencia entre el precio objetivo más bajo y el más alto reportado por analistas.',
+  },
+  profitFactor: {
+    label: 'Factor de ganancia',
+    hint: 'Ganancia bruta dividida entre pérdida bruta. Arriba de 1 indica más ganancias que pérdidas.',
   },
 } as const;
 
