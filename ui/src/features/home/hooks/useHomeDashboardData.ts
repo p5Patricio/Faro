@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useFinanceSpace } from '../../finance/space.ts';
 import { formatMonth } from '../../finance/lib/format.ts';
 import type {
   DashboardCryptoResponse,
@@ -43,7 +44,8 @@ export function pickSoonestJob(jobs: ScheduledJob[]): { soonest: ScheduledJob | 
  */
 export function useHomeDashboardData(): HomeDashboardData {
   const currentMonth = useMemo(() => formatMonth(), []);
-  const financeParams = useMemo(() => ({ month: currentMonth }), [currentMonth]);
+  const { space } = useFinanceSpace();
+  const financeParams = useMemo(() => ({ month: currentMonth, space }), [currentMonth, space]);
   const signalsParams = useMemo(() => ({ limit: 5 }), []);
   const newsParams = useMemo(() => ({ limit: 8 }), []);
 

@@ -27,6 +27,7 @@ from brain.finance.currency import (
 from brain.finance.liquidity import is_liquidity_classified, summarize_net_worth_liquidity
 from brain.finance.recurrence import occurrence_on_or_after
 from collector.local_repository import LocalPostgresRepository
+from collector.repositories.base import DEFAULT_SPACE_SLUG
 
 # ``YYYY-MM`` with a real month; year 1000+ keeps ``YYYY-MM-01`` a valid date.
 # (Pydantic's regex engine has no look-around, hence the explicit ranges.)
@@ -184,14 +185,16 @@ def build_finance_summary(
     *,
     target_month: str,
     today: date,
+    space: str = DEFAULT_SPACE_SLUG,
 ) -> dict[str, Any]:
-    """Compose the personal-finance overview payload for ``target_month``."""
+    """Compose the personal-finance overview payload for ``target_month``,
+    from the records of ``space`` only."""
     categories = repository.get_finance_categories()
-    transactions = repository.get_finance_transactions(month=target_month, limit=10_000)
+    transactions = repository.get_finance_transactions(month=target_month, limit=10_000, space=space)
     monthly_summary = compute_monthly_summary(transactions, categories)
     budget_limits = {
         budget["category_id"]: budget["limit_cents"]
-        for budget in repository.get_finance_budgets(month=target_month)
+        for budget in repository.get_finance_budgets(month=target_month, space=space)
     }
     category_breakdown = compute_category_breakdown(transactions, categories, budget_limits)
 
@@ -202,14 +205,15 @@ def build_finance_summary(
     baseline = compute_trailing_baseline(
         [
             compute_monthly_summary(
-                repository.get_finance_transactions(month=trailing_month, limit=10_000), categories
+                repository.get_finance_transactions(month=trailing_month, limit=10_000, space=space),
+                categories,
             )
             for trailing_month in trailing_months(target_month, count=TRAILING_MONTHS_CONSIDERED)
         ]
     )
     history_sufficient = baseline["months_used"] > 0
 
-    snapshots = repository.get_finance_net_worth_snapshots(limit=1)
+    snapshots = repository.get_finance_net_worth_snapshots(limit=1, space=space)
     latest_snapshot = snapshots[0] if snapshots else None
     net_worth_sufficient = latest_snapshot is not None
     net_worth_cents = latest_snapshot["net_worth_cents"] if latest_snapshot else 0
@@ -238,7 +242,7 @@ def build_finance_summary(
     investable_surplus = compute_investable_surplus(monthly_summary, emergency_fund_status)
 
     recurring_bills = with_next_due_date(
-        repository.get_finance_recurring_bills(include_inactive=False), today=today
+        repository.get_finance_recurring_bills(include_inactive=False, space=space), today=today
     )
     subscriptions = compute_subscription_total(recurring_bills)
     # Each bill's NEXT pending occurrence seeds the forecast (0008's

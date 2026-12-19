@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.dependencies import get_repository
-from api.routers.finance.common import current_today, require_repository
+from api.routers.finance.common import current_today, get_space, require_repository
 from api.services.finance import MONTH_PATTERN, build_finance_summary
 from collector.local_repository import LocalPostgresRepository
 
@@ -15,6 +15,7 @@ router = APIRouter()
 @router.get("/summary")
 def get_summary(
     month: str | None = Query(default=None, pattern=MONTH_PATTERN),
+    space: str = Depends(get_space),
     repository: LocalPostgresRepository | None = Depends(get_repository),
 ):
     """One composed payload for the dashboard's overview screen. Degrades
@@ -55,6 +56,6 @@ def get_summary(
     target_month = month or today.strftime("%Y-%m")
 
     try:
-        return build_finance_summary(repository, target_month=target_month, today=today)
+        return build_finance_summary(repository, target_month=target_month, today=today, space=space)
     except RuntimeError:
         raise HTTPException(status_code=503, detail="No se pudo calcular el resumen financiero") from None

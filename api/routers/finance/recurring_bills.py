@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.dependencies import get_repository
-from api.routers.finance.common import current_today, require_repository
+from api.routers.finance.common import current_today, get_space, require_repository
 from api.schemas import FinanceRecurringBillPayload, FinanceRecurringBillPaymentPayload
 from api.services.finance import FinanceValidationError, require_base_currency, with_next_due_date
 from collector.local_repository import (
@@ -22,11 +22,12 @@ router = APIRouter()
 @router.get("/recurring-bills")
 def get_recurring_bills(
     include_inactive: bool = Query(default=False),
+    space: str = Depends(get_space),
     repository: LocalPostgresRepository | None = Depends(get_repository),
 ):
     repository = require_repository(repository)
     try:
-        bills = repository.get_finance_recurring_bills(include_inactive=include_inactive)
+        bills = repository.get_finance_recurring_bills(include_inactive=include_inactive, space=space)
     except RuntimeError:
         raise HTTPException(status_code=503, detail="No se pudieron obtener los pagos recurrentes") from None
     return with_next_due_date(bills, today=current_today())
@@ -35,6 +36,7 @@ def get_recurring_bills(
 @router.put("/recurring-bills")
 def put_recurring_bill(
     payload: FinanceRecurringBillPayload,
+    space: str = Depends(get_space),
     repository: LocalPostgresRepository | None = Depends(get_repository),
 ):
     """Create or edit a bill. An active bill always ends up with a pending
@@ -47,7 +49,9 @@ def put_recurring_bill(
     except FinanceValidationError as error:
         raise HTTPException(status_code=422, detail=error.detail) from None
     try:
-        return repository.upsert_finance_recurring_bill(row, today=current_today())
+        if row.get("account_id") and repository.get_finance_account(row["account_id"], space) is None:
+            raise HTTPException(status_code=422, detail="La cuenta indicada no existe.")
+        return repository.upsert_finance_recurring_bill(row, today=current_today(), space=space)
     except LocalPostgresRecordNotFound:
         raise HTTPException(status_code=404, detail="El pago recurrente indicado no existe.") from None
     except RuntimeError:
@@ -57,6 +61,7 @@ def put_recurring_bill(
 @router.put("/recurring-bills/payments")
 def put_recurring_bill_payment(
     payload: FinanceRecurringBillPaymentPayload,
+    space: str = Depends(get_space),
     repository: LocalPostgresRepository | None = Depends(get_repository),
 ):
     """Record an occurrence's status. Settling it (``paid`` / ``skipped``)
@@ -75,7 +80,9 @@ def put_recurring_bill_payment(
     # status clears it so a paid -> skipped correction leaves no stale time.
     row["paid_at"] = datetime.now(UTC).isoformat() if row["status"] == "paid" else None
     try:
-        payment = repository.upsert_finance_recurring_bill_payment(row)
+        payment = repository.upsert_finance_recurring_bill_payment(row, space)
+    except LocalPostgresRecordNotFound:
+        raise HTTPException(status_code=422, detail="La transacción indicada no existe.") from None
     except PendingOccurrenceConflict as conflict:
         raise HTTPException(
             status_code=422,
