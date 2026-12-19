@@ -18,7 +18,7 @@ function resolveHomeQueryKey(path: string, params?: Record<string, string | numb
       return queryKeys.system.jobs();
     case '/finance/summary':
       return params?.month !== undefined
-        ? queryKeys.finance.summary(String(params.month))
+        ? queryKeys.finance.summary(String(params.space ?? 'personal'), String(params.month))
         : queryKeys.homeResource(path, params);
     case '/investments/positions':
       return queryKeys.investments.positions();

@@ -17,6 +17,7 @@ import {
   useFinanceSummary,
   useFinanceTransactions,
 } from './hooks/useFinanceApi.ts';
+import { DEFAULT_SPACE, useFinanceSpace } from './space.ts';
 import { formatMonth, formatMonthLabel, shiftMonth } from './lib/format.ts';
 import { MonthSummaryPanel } from './components/MonthSummaryPanel.tsx';
 import { CategoryBreakdownPanel } from './components/CategoryBreakdownPanel.tsx';
@@ -89,6 +90,7 @@ export function FinanceDashboard() {
   const [section, setSection] = useState<FinanceSection>('resumen');
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const { space, name: spaceName, spaces, selectable, setSpace } = useFinanceSpace();
   const summary = useFinanceSummary(month);
   const categories = useFinanceCategories();
   const accounts = useFinanceAccounts();
@@ -209,6 +211,31 @@ export function FinanceDashboard() {
   return (
     <div className="space-y-5">
       <style>{FINANCE_TABS_STYLE}</style>
+
+      {selectable ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <label htmlFor="finance-space" className="text-sm font-medium text-ink-secondary">
+            Espacio
+          </label>
+          <select
+            id="finance-space"
+            value={space}
+            onChange={(event) => setSpace(event.target.value)}
+            className="focus-ring touch-target rounded-lg border border-hairline bg-surface px-3 py-2 text-sm text-ink"
+          >
+            {spaces.map((item) => (
+              <option key={item.slug} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+          {space !== DEFAULT_SPACE && spaceName ? (
+            <p className="rounded-lg border border-beam/40 bg-beam/10 px-3 py-1.5 text-sm font-semibold text-ink">
+              Estás viendo: {spaceName}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>

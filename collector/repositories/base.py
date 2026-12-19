@@ -37,6 +37,14 @@ LEDGER_TIMEZONE = "America/Mexico_City"
 # `FinancePlanningMixin.net_worth_liquidity_flags_available`.
 _LIQUIDITY_PROBE_ATTR = "_faro_net_worth_is_liquid_present"
 
+# Finance "spaces" (0020): the slug every finance read/write defaults to, and
+# the subquery that turns a slug into its id. An unknown slug yields NULL, so a
+# filter on it matches nothing.
+DEFAULT_SPACE_SLUG = "personal"
+SPACE_ID_SQL = sql.SQL("(SELECT id FROM finance_spaces WHERE slug = %s)")
+
+_FINANCE_SPACES_PROBE_ATTR = "_faro_finance_spaces_present"
+
 _VALID_ORDER_DIRECTIONS: frozenset[str] = frozenset({"ASC", "DESC"})
 
 
@@ -316,13 +324,30 @@ class _RepositoryBase:
         return row
 
     @staticmethod
+    def _finance_space_id(cur: psycopg.Cursor[dict[str, Any]], slug: str) -> str:
+        """The id of the finance space ``slug``; ``LocalPostgresRecordNotFound``
+        when no such space exists (callers that write must not guess one)."""
+        cur.execute("SELECT id FROM finance_spaces WHERE slug = %s", (slug,))
+        row = cur.fetchone()
+        if row is None:
+            raise LocalPostgresRecordNotFound(f"finance space not found: {slug}")
+        return row["id"]
+
+    @staticmethod
     def _upsert_by_id_on(
-        cur: psycopg.Cursor[dict[str, Any]], table: str, row: dict[str, Any]
+        cur: psycopg.Cursor[dict[str, Any]],
+        table: str,
+        row: dict[str, Any],
+        *,
+        space_id: str | None = None,
     ) -> dict[str, Any]:
         """``_upsert_by_id`` on a cursor the caller already holds (see
-        ``_upsert_batch_on`` for why)."""
+        ``_upsert_batch_on`` for why). With ``space_id`` the row is scoped to
+        that finance space: an insert stores it, and an update only matches a
+        row of that space (an id from another space is "not found")."""
         payload = dict(row)
         record_id = payload.pop("id", None)
+        payload.pop("space_id", None)
         columns = list(payload.keys())
 
         if record_id:
@@ -332,15 +357,21 @@ class _RepositoryBase:
                 )
                 for column in columns
             )
+            scope_sql = sql.SQL(" AND space_id = %s") if space_id is not None else sql.SQL("")
             query = sql.SQL(
-                "UPDATE {table} SET {updates}, updated_at = now() WHERE id = {placeholder} RETURNING *"
-            ).format(table=sql.Identifier(table), updates=updates_sql, placeholder=sql.Placeholder())
-            cur.execute(query, (*payload.values(), record_id))
+                "UPDATE {table} SET {updates}, updated_at = now() WHERE id = {placeholder}{scope} RETURNING *"
+            ).format(
+                table=sql.Identifier(table), updates=updates_sql, placeholder=sql.Placeholder(), scope=scope_sql
+            )
+            cur.execute(query, (*payload.values(), record_id, *((space_id,) if space_id is not None else ())))
             updated = cur.fetchone()
             if updated is None:
                 raise LocalPostgresRecordNotFound(f"{table} row not found: {record_id}")
             return updated
 
+        if space_id is not None:
+            payload["space_id"] = space_id
+            columns = list(payload.keys())
         insert_cols_sql = sql.SQL(", ").join(sql.Identifier(column) for column in columns)
         placeholders_sql = sql.SQL(", ").join(sql.Placeholder() for _ in columns)
         query = sql.SQL(
