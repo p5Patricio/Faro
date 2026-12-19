@@ -163,6 +163,10 @@ export const METRIC_COPY = {
     label: 'Tipo de modelo',
     hint: 'Algoritmo estadístico que analiza el historial para generar la señal informativa.',
   },
+  modelAge: {
+    label: 'Entrenamiento',
+    hint: 'Cuándo se entrenó el modelo activo; si supera 30 días se marca como desactualizado.',
+  },
   dataUsed: {
     label: 'Datos analizados',
     hint: 'Grupo de indicadores de precio, fundamentales o noticias que usa el modelo.',

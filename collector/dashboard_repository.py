@@ -215,7 +215,7 @@ class DashboardRepository(LocalPostgresRepository):
             with self._cursor() as cur:
                 cur.execute(
                     "SELECT fired_at, rule_type, title, status FROM notifications "
-                    "WHERE channel = 'telegram' ORDER BY fired_at DESC, id DESC LIMIT 10"
+                    "WHERE channel = 'telegram' ORDER BY fired_at DESC, id DESC LIMIT 50"
                 )
                 recent = cur.fetchall()
 

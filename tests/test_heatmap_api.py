@@ -189,3 +189,4 @@ def test_heatmap_returns_null_change_pct_with_single_close() -> None:
     clear_overrides()
     assert response.status_code == 200
     assert response.json()[0]["change_pct"] is None
+    assert response.json()[0]["as_of"] == "2026-09-16T00:00:00+00:00"

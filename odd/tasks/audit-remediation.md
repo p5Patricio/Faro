@@ -182,7 +182,7 @@ Outside the repository
 | B4.2 | S4 | delegated (Neon) | done | claude/remediation-b4-2 |
 | B4.3 | S4 | delegated (Neon) | done | claude/remediation-b4-3 |
 | B5.1 | S1, S4 | delegated (Neon) | done | claude/remediation-b5-1 |
-| B5.2 | S1 | delegated (Neon) | pending | — |
+| B5.2 | S1 | delegated (Neon) | done | claude/remediation-b5-2 |
 | B5.3 | S1 | inline | pending | — |
 | B5.4 | S4 | delegated (Neon) | pending | — |
 | B5.5 | S4 | delegated (Neon) | pending | — |
@@ -293,4 +293,10 @@ Outside the repository
   "Detalles técnicos"; operational alert messages in Spanish (`api/services/alerts.py`); Telegram rules
   without raw ids; tooltips for accounting terms. Claude: ruff, pytest 1,096 passed, lint, Vitest 205
   passed, build OK; spot-checked copy (no voseo, no advice wording). Risk: none.
-- Next: B5.2 (freshness and trust). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L23 (2026-12-18): B5.2 by Neon: `DataBadge` (source, "Actualizado hace…", "Desactualizado"); model age
+  (stale > 30 d) and prediction age (> 3 d) on Mercados; heatmap as-of and a legend note for tiles without
+  change; news grouped by normalized headline with original links only (Finnhub API URLs dropped) and a
+  sentiment explanation; Telegram notifications grouped by day and alert. Additive API fields only, no
+  migration. Claude made the AppShell lazy-route waits 5 s (they timed out under a loaded full run, also on
+  the base). Ruff, mypy, pytest 1,099 passed; lint, Vitest 214 passed twice, build OK. Risk: none.
+- Next: B5.3 (empty states, Inversiones context). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

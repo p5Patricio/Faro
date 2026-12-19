@@ -26,6 +26,8 @@ export interface ModelMetadata {
   feature_set?: string;
   label_method?: string;
   horizon?: number;
+  trained_at?: string | null;
+  created_at?: string | null;
 }
 
 export interface FeedbackMetadata {
@@ -49,6 +51,7 @@ export interface Analysis {
     sma_20?: number | null;
   };
   prediction_timestamp?: string;
+  prediction_created_at?: string | null;
   expected_return?: number | null;
   expected_risk?: number | null;
 }

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
@@ -240,8 +240,10 @@ describe('HomePage', () => {
     expect(within(bento).getByText(/28,000/)).toBeInTheDocument();
     expect(within(bento).getByText(/105,000/)).toBeInTheDocument();
     expect(within(bento).getByText('1 con futuro · 1 a descartar')).toBeInTheDocument();
+    expect(within(bento).getByText('1 compra')).toBeInTheDocument();
+    expect(within(bento).getByText('1 venta')).toBeInTheDocument();
     expect(within(bento).getByText('+2.45%')).toBeInTheDocument();
-    expect(within(bento).getByText('+4')).toBeInTheDocument();
+    expect(within(bento).getByText('4 más positivas')).toBeInTheDocument();
     expect(within(bento).getByText('Sincronización del bot')).toBeInTheDocument();
 
     // Shared data hook: exactly one GET per endpoint (8 total), no duplicate fetches for bento tiles.
@@ -273,5 +275,86 @@ describe('HomePage', () => {
 
     // Sibling cards still load normally despite the finance error.
     expect(screen.getByText('S&P 500')).toBeInTheDocument();
+  });
+
+  it('groups duplicate news headlines, blocks finnhub API links, explains sentiment, and flags stale crypto prices', async () => {
+    const staleCryptoIso = '2026-11-26T10:00:00-06:00';
+    mockEndpoints({
+      '/dashboard/crypto': {
+        as_of: NOW_ISO,
+        data_sufficient: true,
+        reason: null,
+        items: [
+          {
+            ticker: 'BTC-USD',
+            name: 'Bitcoin',
+            last_close: '92500.50',
+            change_1d_pct: '2.45',
+            change_7d_pct: '-1.10',
+            as_of: staleCryptoIso,
+            sparkline: ['90000', '91000', '92500.50'],
+          },
+        ],
+      },
+      '/news': {
+        as_of: NOW_ISO,
+        data_sufficient: true,
+        reason: null,
+        configured: true,
+        items: [
+          {
+            ticker: 'AAPL',
+            headline: 'Apple   launches  new chip',
+            source: 'finnhub',
+            url: 'https://finnhub.io/api/news?id=123',
+            published_at: TWO_HOURS_AGO,
+            sentiment_score: 0.7,
+            sentiment_label: 'positive',
+          },
+          {
+            ticker: 'MSFT',
+            headline: 'apple launches new chip',
+            source: 'Reuters',
+            url: 'https://reuters.com/tech/apple-chip',
+            published_at: TWO_HOURS_AGO,
+            sentiment_score: -0.2,
+            sentiment_label: 'negative',
+          },
+          {
+            ticker: 'NVDA',
+            headline: 'Only API URL item',
+            source: 'finnhub',
+            url: 'https://finnhub.io/api/news?id=456',
+            published_at: TWO_HOURS_AGO,
+            sentiment_score: 0,
+            sentiment_label: 'neutral',
+          },
+        ],
+        sentiment_summary: { window_days: 7, positive: 1, neutral: 1, negative: 1, unscored: 0, total: 3 },
+      },
+    });
+    renderHome();
+
+    const newsCard = screen.getByRole('region', { name: 'Noticias y sentimiento' });
+    await waitFor(() => {
+      expect(within(newsCard).getAllByRole('listitem')).toHaveLength(2);
+    });
+
+    const groupedLink = within(newsCard).getByRole('link', { name: /Apple\s+launches\s+new chip/i });
+    expect(groupedLink).toHaveAttribute('href', 'https://reuters.com/tech/apple-chip');
+    expect(within(newsCard).getByText(/finnhub, Reuters/)).toBeInTheDocument();
+
+    expect(within(newsCard).queryByRole('link', { name: /Only API URL item/i })).not.toBeInTheDocument();
+    expect(within(newsCard).getByText('Only API URL item')).toBeInTheDocument();
+
+    const sentimentBadge = within(newsCard).getByText('Positivo');
+    fireEvent.focus(sentimentBadge);
+    expect(within(newsCard).getByRole('tooltip')).toHaveTextContent(
+      'Calculado automáticamente a partir del titular; puede equivocarse',
+    );
+
+    const cryptoCard = screen.getByRole('region', { name: 'Criptomonedas' });
+    expect(within(cryptoCard).getByText('Precios')).toBeInTheDocument();
+    expect(within(cryptoCard).getByText('Desactualizado')).toBeInTheDocument();
   });
 });

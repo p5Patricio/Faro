@@ -31,7 +31,7 @@ const COLUMNS: Column<HeatmapTile>[] = [
       tile.change_pct !== null && Number.isFinite(tile.change_pct) ? (
         <span className={changeClass(tile.change_pct)}>{formatChangeWithMark(tile.change_pct)}</span>
       ) : (
-        <MissingValue reason="Sin variación diaria" />
+        <MissingValue reason="Sin variación: solo hay un precio registrado" />
       ),
   },
   {
