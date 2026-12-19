@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import SplitText from '../../components/reactbits/SplitText.tsx';
+import { RequiresAttentionCard } from './attention/RequiresAttentionCard.tsx';
 import { HomeBentoSummary } from './components/HomeBentoSummary.tsx';
 import {
   CryptoSummaryCard,
@@ -50,6 +51,8 @@ export function HomePage() {
       </div>
 
       <HomeBentoSummary data={dashboard} />
+
+      <RequiresAttentionCard />
 
       <div className="columns-1 gap-4 md:columns-2 xl:columns-3 2xl:columns-4">
         <div className="mb-4 break-inside-avoid">
