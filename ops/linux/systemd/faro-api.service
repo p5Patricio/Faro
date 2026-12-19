@@ -1,9 +1,13 @@
 [Unit]
 Description=Faro API (uvicorn, no reload) on 127.0.0.1:47318
-After=network-online.target postgresql.service
+# PostgreSQL is a system unit a user unit cannot order after; db.wait polls it instead.
+After=network-online.target
 
 [Service]
 WorkingDirectory=@REPO@
+ExecStartPre=@REPO@/.venv/bin/python -m db.wait --timeout 180
+# The default 90 s start timeout would kill the 180 s wait above.
+TimeoutStartSec=210
 ExecStart=@REPO@/.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 47318
 Restart=on-failure
 RestartSec=5
