@@ -1,19 +1,12 @@
 """Market heatmap API (mounted at ``/api`` by ``api/main.py``, route
-``/heatmap``). This is a market-data endpoint, so -- unlike
-``api/routers/finance.py``, which deliberately has NO demo fallback -- it
-follows the exact demo-fallback shape every other market-data endpoint in
-``api/main.py`` uses: ``repository is None`` or a ``RuntimeError`` falls
-back to synthetic data, gated by ``config.allow_demo_fallback`` (503 when
-disabled).
+``/heatmap``).
 
-Import-order note: this module imports ``get_repository``/``get_app_config``
-from ``api.main`` (safe -- both are defined near the top of that module,
-before its deferred router-mount imports run). It deliberately does NOT
-import ``api.main``'s ``require_demo_fallback``/``log_repo_error`` helpers:
-those are defined further down in ``api/main.py``, AFTER the point where
-that module imports and mounts this router, so importing them at this
-module's top level would be a circular/ordering failure. This module
-defines its own small equivalents instead (same behavior, same logger).
+No fallback data: when the database is unavailable or raises ``RuntimeError``,
+returns 503 via ``api.errors.database_unavailable``.
+
+Import-order note: this module imports ``get_repository`` from ``api.main``
+(defined near the top of that module, before its deferred router-mount imports
+run) and uses ``api.errors.database_unavailable`` for the shared 503 response.
 """
 
 from __future__ import annotations
@@ -23,26 +16,14 @@ import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from api.main import get_app_config, get_repository
-from app_config import AppConfig
+from api.errors import database_unavailable
+from api.main import get_repository
 from collector.local_repository import LocalPostgresRepository
 from collector.universe import HEATMAP_MARKETS, HeatmapMarket, load_universe_document
 
 router = APIRouter()
 
 logger = logging.getLogger("faro.api")
-
-# Fallback used only if config/universe.sp100.json itself can't be read (it
-# is checked into the repo, so this should never trigger in practice) --
-# mirrors api/main.py's demo_assets() in spirit: a tiny, clearly-synthetic
-# set so the endpoint still renders something instead of an empty page.
-# The Mexican and Canadian universes have no such fallback: they render empty.
-_FALLBACK_DEMO_MEMBERS: tuple[dict[str, str], ...] = (
-    {"ticker": "AAPL", "name": "Apple Inc."},
-    {"ticker": "MSFT", "name": "Microsoft Corp."},
-    {"ticker": "GOOGL", "name": "Alphabet Inc. (Class A)"},
-    {"ticker": "AMZN", "name": "Amazon"},
-)
 
 # Static, best-effort GICS-style sector classification for the S&P 100
 # universe (config/universe.sp100.json). This is public reference data
@@ -90,19 +71,9 @@ SECTOR_BY_TICKER: dict[str, str] = {
 }
 
 
-def _require_demo_fallback(config: AppConfig) -> None:
-    """Same 503 contract as api.main.require_demo_fallback (see module
-    docstring for why this isn't a direct import)."""
-    if not config.allow_demo_fallback:
-        raise HTTPException(
-            status_code=503,
-            detail="Fuente de datos no disponible y modo demo desactivado",
-        )
-
-
 def _log_repo_error(error: Exception) -> None:
     logger.warning(
-        "endpoint=get_heatmap serving demo data after repository error: %s: %s",
+        "endpoint=get_heatmap repository error: %s: %s",
         type(error).__name__,
         error,
         exc_info=error,
@@ -133,15 +104,6 @@ def _placeholder_market_cap(ticker: str, price: float) -> float:
     """
     placeholder_shares = 300_000_000 + (_ticker_seed(f"{ticker}|shares") % 15_000_000_000)
     return round(price * placeholder_shares, 2)
-
-
-def _synthetic_demo_price(ticker: str) -> float:
-    return round(10.0 + (_ticker_seed(f"{ticker}|price") % 49_000) / 100, 2)
-
-
-def _synthetic_demo_change_pct(ticker: str) -> float:
-    # -6.00% .. +6.00% in 0.01% steps.
-    return round(((_ticker_seed(f"{ticker}|chg") % 1201) - 600) / 100, 2)
 
 
 def _tile(
@@ -229,36 +191,10 @@ def _build_live_heatmap(repository: LocalPostgresRepository, market_key: str) ->
     return tiles
 
 
-def _demo_heatmap(market_key: str) -> list[dict]:
-    market = HEATMAP_MARKETS[market_key]
-    members = _members(market) or (_FALLBACK_DEMO_MEMBERS if market_key == "us" else ())
-    sectors = _sectors(market_key, members)
-
-    tiles = []
-    for member in members:
-        ticker = str(member["ticker"]).upper()
-        name = str(member.get("name") or ticker)
-        price = _synthetic_demo_price(ticker)
-        change_pct = _synthetic_demo_change_pct(ticker)
-        tiles.append(
-            _tile(
-                ticker=ticker,
-                name=name,
-                sector=sectors.get(ticker, "Other"),
-                price=price,
-                change_pct=change_pct,
-                currency=market.currency,
-                market_cap=None,
-            )
-        )
-    return tiles
-
-
 @router.get("/heatmap")
 def get_heatmap(
     market: str = Query(default="us"),
     repository: LocalPostgresRepository | None = Depends(get_repository),
-    config: AppConfig = Depends(get_app_config),
 ):
     """Heatmap tiles for `market` (`us` S&P 100, `mx` IPC, `ca` S&P/TSX 60):
     `{ticker, name, sector, market_cap, change_pct, price, currency,
@@ -274,12 +210,10 @@ def get_heatmap(
         )
 
     if repository is None:
-        _require_demo_fallback(config)
-        return _demo_heatmap(market_key)
+        raise database_unavailable()
 
     try:
         return _build_live_heatmap(repository, market_key)
     except RuntimeError as error:
         _log_repo_error(error)
-        _require_demo_fallback(config)
-        return _demo_heatmap(market_key)
+        raise database_unavailable() from error

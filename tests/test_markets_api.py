@@ -7,9 +7,9 @@ from pathlib import Path
 import pandas as pd
 from fastapi.testclient import TestClient
 
-from api.main import app, get_app_config, get_repository
+from api.errors import DATABASE_UNAVAILABLE_DETAIL
+from api.main import app, get_repository
 from api.routers.markets import GROUPS
-from app_config import AppConfig
 from collector.main import load_asset_configs
 from collector.universe import MARKET_ASSET_CLASSES, load_universe_document
 
@@ -42,10 +42,8 @@ def _bars(asset_id: str, last: float, previous: float, days_old: int = 0) -> lis
     ]
 
 
-def _use(repository, config: AppConfig | None = None) -> TestClient:
+def _use(repository) -> TestClient:
     app.dependency_overrides[get_repository] = lambda: repository
-    if config is not None:
-        app.dependency_overrides[get_app_config] = lambda: config
     return TestClient(app)
 
 
@@ -74,7 +72,7 @@ def test_markets_overview_groups_live_items_and_skips_missing_data() -> None:
     app.dependency_overrides.clear()
     assert response.status_code == 200
     body = response.json()
-    assert body["is_demo"] is False
+    assert "is_demo" not in body
     assert datetime.fromisoformat(body["as_of"]).tzinfo is not None
     # Display order is fixed; groups without items (Canadá, China y Hong Kong) are omitted.
     assert [group["key"] for group in body["groups"]] == ["indices_us", "indices_mx", "fx", "commodities", "yields"]
@@ -91,26 +89,14 @@ def test_markets_overview_groups_live_items_and_skips_missing_data() -> None:
     assert items["^TNX"]["unit"] == "percent"
 
 
-def test_markets_overview_serves_demo_data_and_honours_the_503_gate() -> None:
-    client = _use(None)
-    from_none = client.get("/api/markets/overview")
-    app.dependency_overrides.clear()
+def test_markets_overview_returns_503_when_database_is_unavailable() -> None:
+    for repository in (None, RaisingRepository()):
+        client = _use(repository)
+        response = client.get("/api/markets/overview")
+        app.dependency_overrides.clear()
 
-    client = _use(RaisingRepository())
-    from_error = client.get("/api/markets/overview")
-    app.dependency_overrides.clear()
-
-    for response in (from_none, from_error):
-        assert response.status_code == 200
-        body = response.json()
-        assert body["is_demo"] is True
-        assert [group["key"] for group in body["groups"]] == [key for key, _ in GROUPS]
-        assert sum(len(group["items"]) for group in body["groups"]) == 18
-
-    client = _use(None, AppConfig(environment="production", allow_demo_fallback=False))
-    disabled = client.get("/api/markets/overview")
-    app.dependency_overrides.clear()
-    assert disabled.status_code == 503
+        assert response.status_code == 503
+        assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
 def test_assets_picker_hides_market_instruments() -> None:
