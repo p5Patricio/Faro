@@ -12,6 +12,7 @@ from collector.local_repository import LocalPostgresRepository, validate_order_d
 
 EXPECTED_PUBLIC_METHODS: set[str] = {
     "create_backtest",
+    "create_finance_account",
     "create_model_run",
     "create_paper_trading_run",
     "get_active_notification_rules",

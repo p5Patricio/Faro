@@ -93,6 +93,35 @@ class FinanceLedgerMixin(_RepositoryBase):
             cur.execute(query, (account_id, space))
             return cur.fetchone()
 
+    def create_finance_account(
+        self,
+        name: str,
+        account_type: str,
+        currency: str,
+        opening_balance_cents: int = 0,
+        space: str = DEFAULT_SPACE_SLUG,
+    ) -> dict[str, Any]:
+        """The ACTIVE account called ``name`` in ``space`` (case-insensitive),
+        created when missing: calling it twice never duplicates an account, and
+        the same name in another space is a different account."""
+        columns = "id, name, account_type, currency, is_active"
+        with self._cursor() as cur:
+            space_id = self._finance_space_id(cur, space)
+            cur.execute(
+                f"SELECT {columns} FROM finance_accounts "  # noqa: S608 -- constant column list
+                "WHERE space_id = %s AND lower(name) = lower(%s) AND is_active",
+                (space_id, name),
+            )
+            existing = cur.fetchone()
+            if existing is not None:
+                return existing
+            cur.execute(
+                "INSERT INTO finance_accounts (name, account_type, currency, opening_balance_cents, space_id) "
+                f"VALUES (%s, %s, %s, %s, %s) RETURNING {columns}",  # noqa: S608
+                (name, account_type, currency, opening_balance_cents, space_id),
+            )
+            return self._require_row(cur, "INSERT finance_accounts")
+
     def get_finance_sync_cursor(self, source: str, space: str = DEFAULT_SPACE_SLUG) -> int | None:
         """The current high-water mark for ``source`` -- ``max`` over
         non-failed batches only, so a crashed pull never advances it (the
