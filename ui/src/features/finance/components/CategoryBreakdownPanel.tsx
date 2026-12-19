@@ -5,6 +5,7 @@ import { Panel } from '../../../components/ui/Panel.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
 import { cn } from '../../../lib/cn.ts';
+import { parseApiError, useFieldErrors, type FieldErrors } from '../../../lib/fieldErrors.tsx';
 import { BASE_CURRENCY, formatCents } from '../lib/format.ts';
 import { usePutBudgetMutation } from '../hooks/useFinanceApi.ts';
 import type { BreakdownBucket, CategoryBreakdownRow, FinanceCategory } from '../types.ts';
@@ -168,6 +169,8 @@ export function CategoryBreakdownPanel({
   );
 }
 
+const BUDGET_API_FIELDS = { category_id: 'category', limit_cents: 'limit', percent_of_income: 'percent' };
+
 function BudgetForm({
   categories,
   month,
@@ -180,6 +183,7 @@ function BudgetForm({
   categoryRef: RefObject<HTMLSelectElement | null>;
 }) {
   const putBudgetMutation = usePutBudgetMutation();
+  const f = useFieldErrors();
   const [categoryId, setCategoryId] = useState('');
   const [limit, setLimit] = useState('');
   const [percentOfIncome, setPercentOfIncome] = useState('');
@@ -188,7 +192,18 @@ function BudgetForm({
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!categoryId || !limit) return;
+    const invalid: FieldErrors = {};
+    if (!categoryId) invalid.category = 'Elige una categoría.';
+    if (!limit || !(Number(limit) >= 0)) invalid.limit = 'Escribe el límite mensual en números.';
+    if (percentOfIncome && !(Number(percentOfIncome) >= 0 && Number(percentOfIncome) <= 100)) {
+      invalid.percent = 'Escribe un porcentaje entre 0 y 100.';
+    }
+    if (Object.keys(invalid).length > 0) {
+      setStatus(null);
+      f.fail(invalid);
+      return;
+    }
+    f.reset();
     setSaving(true);
     setStatus(null);
     try {
@@ -204,23 +219,27 @@ function BudgetForm({
       setLimit('');
       setPercentOfIncome('');
       onSaved();
-    } catch {
-      setStatus('No se pudo guardar el presupuesto.');
+    } catch (caught) {
+      const parsed = parseApiError(caught, 'No se pudo guardar el presupuesto.', BUDGET_API_FIELDS);
+      setStatus(parsed.message || null);
+      f.fail(parsed.fields);
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:items-end xl:grid-cols-2">
-      <label className="block text-xs text-ink-muted sm:col-span-2">
-        Categoría
+    <form onSubmit={handleSubmit} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-5 sm:items-end xl:grid-cols-2">
+      <div className="sm:col-span-2">
+        <label className="block text-xs text-ink-muted">
+          Categoría
         <select
+          {...f.attrs('category')}
           ref={categoryRef}
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         >
           <option value="" disabled>
             Elige una categoría
@@ -232,33 +251,43 @@ function BudgetForm({
             </option>
           ))}
         </select>
-      </label>
+        </label>
+        {f.message('category')}
+      </div>
 
-      <label className="block text-xs text-ink-muted">
-        Límite mensual
+      <div>
+        <label className="block text-xs text-ink-muted">
+          Límite mensual
         <input
+          {...f.attrs('limit')}
           type="number"
           min="0"
           step="0.01"
           value={limit}
           onChange={(event) => setLimit(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('limit')}
+      </div>
 
-      <label className="block text-xs text-ink-muted">
-        % del ingreso
+      <div>
+        <label className="block text-xs text-ink-muted">
+          % del ingreso
         <input
+          {...f.attrs('percent')}
           type="number"
           min="0"
           max="100"
           step="1"
           value={percentOfIncome}
           onChange={(event) => setPercentOfIncome(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
-      </label>
+        </label>
+        {f.message('percent')}
+      </div>
 
       <label className="block text-xs text-ink-muted">
         Moneda
@@ -278,7 +307,7 @@ function BudgetForm({
         {saving ? 'Guardando' : 'Guardar presupuesto'}
       </button>
 
-      {status ? <p className="text-xs text-ink-muted sm:col-span-5 xl:col-span-2">{status}</p> : null}
+      {status ? <p role="status" className="text-xs text-ink-muted sm:col-span-5 xl:col-span-2">{status}</p> : null}
     </form>
   );
 }

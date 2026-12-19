@@ -6,7 +6,7 @@ import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { InfoLabel } from '../../components/ui/Tooltip.tsx';
-import { XmlImportForm } from '../../components/ui/XmlImportForm.tsx';
+import { XmlImport } from '../finance/components/XmlImport.tsx';
 import { apiErrorDetail } from '../../lib/apiError.ts';
 import { queryKeys } from '../../lib/queryKeys.ts';
 import { formatCents, formatSignedCents } from '../finance/lib/format.ts';
@@ -107,7 +107,7 @@ export function ConstanciasPanel({ year }: { year: number }) {
       icon={<IconFileText aria-hidden="true" size={16} stroke={1.75} />}
     >
       <div ref={importContainerRef}>
-        <XmlImportForm
+        <XmlImport
           label="Constancias de retenciones (XML de tu intermediario)"
           upload={putRetention}
           onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.investments.retentions(year) })}

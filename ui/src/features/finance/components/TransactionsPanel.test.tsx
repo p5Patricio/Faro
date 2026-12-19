@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, fireEvent, screen } from '@testing-library/react';
 import axios from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../../../components/ui/Toast.tsx';
 import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
 import { TransactionsPanel } from './TransactionsPanel.tsx';
 import type { FinanceTransaction } from '../types.ts';
@@ -22,27 +22,72 @@ const TRANSACTION: FinanceTransaction = {
   source: 'ui',
 } as FinanceTransaction;
 
+const ROW_LABEL = 'Eliminar movimiento Cafe';
+
+function renderPanel(onChanged = vi.fn()) {
+  renderWithQuery(
+    <ToastProvider>
+      <TransactionsPanel transactions={[TRANSACTION]} categories={[]} accounts={[]} onChanged={onChanged} />
+    </ToastProvider>,
+  );
+  return onChanged;
+}
+
+const toastExpires = () => act(async () => void vi.advanceTimersByTime(6000));
+
 describe('TransactionsPanel delete', () => {
   beforeEach(() => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    vi.useFakeTimers();
     vi.mocked(axios.put).mockReset();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
-  it('says so next to the action when the delete fails, and does not refresh', async () => {
-    vi.mocked(axios.put).mockRejectedValue(new Error('boom'));
-    const user = userEvent.setup();
-    const onChanged = vi.fn();
-    renderWithQuery(
-      <TransactionsPanel transactions={[TRANSACTION]} categories={[]} accounts={[]} onChanged={onChanged} />,
+  it('removes the row at once and sends the delete only after the undo toast expires', async () => {
+    vi.mocked(axios.put).mockResolvedValue({ data: TRANSACTION });
+    const onChanged = renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: ROW_LABEL }));
+
+    expect(screen.queryByRole('button', { name: ROW_LABEL })).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Eliminado');
+    expect(axios.put).not.toHaveBeenCalled();
+
+    await toastExpires();
+
+    expect(axios.put).toHaveBeenCalledWith(
+      expect.stringContaining('/finance/transactions'),
+      expect.objectContaining({ client_id: 'client-1', deleted_at: expect.any(String) }),
     );
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
 
-    await user.click(screen.getByRole('button', { name: 'Eliminar movimiento Cafe' }));
+  it('restores the row and never sends the delete when the user presses Deshacer', async () => {
+    renderPanel();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo eliminar el movimiento');
+    fireEvent.click(screen.getByRole('button', { name: ROW_LABEL }));
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+    await toastExpires();
+
+    expect(screen.getByRole('button', { name: ROW_LABEL })).toBeInTheDocument();
+    expect(axios.put).not.toHaveBeenCalled();
+  });
+
+  it('restores the row and shows the server detail when the delete fails', async () => {
+    vi.mocked(axios.put).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 409, data: { detail: 'El movimiento ya está conciliado.' } },
+    });
+    const onChanged = renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: ROW_LABEL }));
+    await toastExpires();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('El movimiento ya está conciliado.');
+    expect(screen.getByRole('button', { name: ROW_LABEL })).toBeInTheDocument();
     expect(onChanged).not.toHaveBeenCalled();
   });
 });

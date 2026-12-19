@@ -6,7 +6,7 @@ import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { MissingValue } from '../../../components/ui/MissingData.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../../components/ui/Skeleton.tsx';
-import { XmlImportForm } from '../../../components/ui/XmlImportForm.tsx';
+import { XmlImport } from './XmlImport.tsx';
 import { apiErrorDetail } from '../../../lib/apiError.ts';
 import { queryKeys } from '../../../lib/queryKeys.ts';
 import { fetchCfdis, putCfdi, type CfdiYear } from '../lib/cfdi.ts';
@@ -46,7 +46,7 @@ export function CfdiPanel() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[340px_minmax(0,1fr)] xl:items-start">
         <div className="space-y-4">
           <div ref={importContainerRef}>
-            <XmlImportForm
+            <XmlImport
               label="Facturas CFDI 4.0 (XML descargados del SAT)"
               upload={putCfdi}
               onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.finance.cfdi(year) })}
