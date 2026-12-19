@@ -6,7 +6,7 @@ import {
   type TreemapLeafInput,
 } from '../../components/charts/TreemapChart.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
-import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { MissingData } from '../../components/ui/MissingData.tsx';
 import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { COLOR_DOMAIN_PCT, TILE_TEXT_COLOR, tileFillColor } from './heatmapColors.ts';
@@ -68,7 +68,8 @@ function HeatmapTooltip({ tile }: { tile: HeatmapTile }) {
       </p>
       <p className="text-ink-muted">{tile.sector}</p>
       <p className="tabular-nums text-ink-secondary">
-        Precio: ${tile.price.toFixed(2)} {tile.currency} · Cambio: {formatChangePct(tile.change_pct)}
+        Precio: {Number.isFinite(tile.price) ? `$${tile.price.toFixed(2)} ${tile.currency}` : 'Falta información'} ·
+        Cambio: {formatChangePct(tile.change_pct)}
       </p>
       <p className="tabular-nums text-ink-secondary">
         Cap. de mercado{tile.market_cap_estimated ? ' (estimada)' : ''}: {formatMarketCap(tile.market_cap)}{' '}
@@ -128,17 +129,9 @@ export function HeatmapDashboard() {
               <div className="h-[460px] rounded-lg border border-hairline/60 bg-inset sm:h-[520px] lg:h-[min(78vh,760px)] 2xl:h-[min(82vh,880px)]" />
             </div>
           ) : error && tiles.length === 0 ? (
-            <EmptyState
-              variant="error"
-              icon={<IconLayoutGrid aria-hidden="true" size={24} stroke={1.75} />}
-              title={error}
-              onRetry={() => void refetch()}
-            />
+            <MissingData reason={error} onRetry={() => void refetch()} />
           ) : tiles.length === 0 ? (
-            <EmptyState
-              icon={<IconLayoutGrid aria-hidden="true" size={24} stroke={1.75} />}
-              title="Sin datos de mercado para mostrar."
-            />
+            <MissingData reason="Sin datos de mercado para mostrar." />
           ) : view === 'map' ? (
             <div role="tabpanel" id="heatmap-view-panel-map" aria-labelledby="heatmap-view-tab-map">
               <TreemapChart

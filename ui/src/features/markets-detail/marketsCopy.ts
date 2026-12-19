@@ -32,7 +32,7 @@ export const METRIC_COPY = {
 
 /** A ratio as a percentage; a small real value (0.06%) must not read as "0%", nor a tiny negative as "-0%". */
 export function formatPercent(value?: number | null): string {
-  if (value === null || value === undefined || Number.isNaN(value)) return 'N/D';
+  if (value === null || value === undefined || Number.isNaN(value)) return 'Falta información';
   const pct = Math.abs(value * 100) < 0.005 ? 0 : value * 100;
   return `${pct.toFixed(Math.abs(pct) > 0 && Math.abs(pct) < 0.5 ? 2 : 0)}%`;
 }

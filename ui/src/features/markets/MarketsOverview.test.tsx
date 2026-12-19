@@ -8,7 +8,6 @@ vi.mock('axios');
 
 const OVERVIEW: MarketsOverviewResponse = {
   as_of: '2026-10-01T15:30:00Z',
-  is_demo: true,
   groups: [
     {
       key: 'indices',
@@ -50,11 +49,11 @@ describe('MarketsOverview', () => {
     vi.mocked(axios.get).mockResolvedValue({ data: OVERVIEW });
   });
 
-  it('renders signed changes, the stale badge and the demo banner', async () => {
+  it('renders signed changes and the stale badge with no demo banner', async () => {
     render(<MarketsOverview />);
 
-    expect(await screen.findByText('Datos de demostración, no son reales')).toBeInTheDocument();
-    expect(screen.getByText('+1.23%')).toBeInTheDocument();
+    expect(await screen.findByText('+1.23%')).toBeInTheDocument();
+    expect(screen.queryByText(/demostración|demo/i)).not.toBeInTheDocument();
     expect(screen.getByText('-0.87%')).toBeInTheDocument();
 
     // Only the stale reading (the WTI card) carries the badge.
@@ -76,7 +75,7 @@ describe('MarketsOverview', () => {
       { key: 'fx', label: 'Divisas', items: [item('MXN=X', 'USD/MXN')] },
       { key: 'commodities', label: 'Materias primas', items: [item('GC=F', 'Oro')] },
     ];
-    vi.mocked(axios.get).mockResolvedValue({ data: { ...OVERVIEW, is_demo: false, groups } });
+    vi.mocked(axios.get).mockResolvedValue({ data: { ...OVERVIEW, groups } });
 
     render(<MarketsOverview />);
 

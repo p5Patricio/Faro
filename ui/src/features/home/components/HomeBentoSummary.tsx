@@ -9,6 +9,7 @@ import {
   IconWallet,
 } from '@tabler/icons-react';
 import MagicBento, { type MagicBentoItem } from '../../../components/reactbits/MagicBento.tsx';
+import { MissingValue } from '../../../components/ui/MissingData.tsx';
 import { readCssColor, usePrefersReducedMotion, useTheme, type Theme } from '../../../lib/theme.ts';
 import { BASE_CURRENCY, formatCents } from '../../finance/lib/format.ts';
 import { formatDecimalPrice, formatRelativeTimeEs, formatSignedPctString, toneTextClass } from '../format.ts';
@@ -79,19 +80,24 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
     const fin = data.finance;
     const summary = fin.data?.monthly_summary;
     const finReady = !fin.loading && !fin.error && fin.data?.data_sufficient !== false && summary?.data_sufficient;
-    const netSavingsValue = finReady && summary ? formatCents(summary.net_cents, BASE_CURRENCY) : '—';
-    const netSavingsTone =
-      finReady && summary
-        ? summary.net_cents >= 0
-          ? 'text-status-good'
-          : 'text-status-critical'
-        : 'text-ink-muted';
     const netSavingsDetail =
       finReady && summary
         ? `Tasa de ahorro ${summary.savings_rate_pct.toFixed(1)}%`
         : fin.error
           ? 'No disponible'
           : 'Sin movimientos este mes';
+    const netSavingsValue =
+      finReady && summary ? (
+        formatCents(summary.net_cents, BASE_CURRENCY)
+      ) : (
+        <MissingValue reason={netSavingsDetail} className="text-sm" />
+      );
+    const netSavingsTone =
+      finReady && summary
+        ? summary.net_cents >= 0
+          ? 'text-status-good'
+          : 'text-status-critical'
+        : 'text-ink-muted';
 
     // 2. Portfolio cost basis (integer cents sum)
     const pos = data.positions;
@@ -101,18 +107,27 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
     for (const position of positions) {
       totalCostCents += position.cost_basis_mxn_cents;
     }
-    const portfolioValue = posReady ? formatCents(totalCostCents, BASE_CURRENCY) : '—';
     const portfolioDetail = posReady
       ? `${positions.length} ${positions.length === 1 ? 'posición abierta' : 'posiciones abiertas'}`
       : pos.error
         ? 'No disponible'
         : 'Sin posiciones abiertas';
+    const portfolioValue = posReady ? (
+      formatCents(totalCostCents, BASE_CURRENCY)
+    ) : (
+      <MissingValue reason={portfolioDetail} className="text-sm" />
+    );
 
     // 3. Model signals (#promising vs #discard)
     const sig = data.signals;
     const sigReady = !sig.loading && !sig.error && Boolean(sig.data?.data_sufficient);
     const promisingCount = sig.data?.promising?.length ?? 0;
     const discardCount = sig.data?.discard?.length ?? 0;
+    const signalsDetail = sigReady
+      ? `${promisingCount} con futuro · ${discardCount} a descartar`
+      : sig.error
+        ? 'No disponible'
+        : 'Sin predicciones activas';
     const signalsValue = sigReady ? (
       <span>
         <span className="text-status-good">{promisingCount}</span>
@@ -120,33 +135,45 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
         <span className="text-status-critical">{discardCount}</span>
       </span>
     ) : (
-      '—'
+      <MissingValue reason={signalsDetail} className="text-sm" />
     );
-    const signalsDetail = sigReady
-      ? `${promisingCount} con futuro · ${discardCount} a descartar`
-      : sig.error
-        ? 'No disponible'
-        : 'Sin predicciones activas';
 
     // 4. BTC 1d %
     const cry = data.crypto;
     const cryptoItems = cry.data?.items ?? [];
     const btc = cryptoItems.find((item) => item.ticker.toUpperCase().startsWith('BTC')) ?? cryptoItems[0] ?? null;
     const btcReady = !cry.loading && !cry.error && Boolean(cry.data?.data_sufficient) && Boolean(btc);
-    const btcChange = btcReady && btc ? formatSignedPctString(btc.change_1d_pct) : { text: '—', tone: 'neutral' as const };
+    const btcChange =
+      btcReady && btc ? formatSignedPctString(btc.change_1d_pct) : { text: 'Falta información', tone: 'neutral' as const };
     const btcDetail =
       btcReady && btc
         ? `${btc.ticker} · ${formatDecimalPrice(btc.last_close)}`
         : cry.error
           ? 'No disponible'
           : 'Sin cotización cripto';
+    const btcValue =
+      btcReady && btc && btc.change_1d_pct != null && btcChange.text !== 'Falta información' ? (
+        btcChange.text
+      ) : (
+        <MissingValue reason={btcDetail} className="text-sm" />
+      );
 
     // 5. News sentiment balance
     const news = data.news;
     const sent = news.data?.sentiment_summary;
     const sentReady = !news.loading && !news.error && Boolean(news.data?.data_sufficient) && Boolean(sent && sent.total > 0);
     const balance = sentReady && sent ? sent.positive - sent.negative : 0;
-    const balanceText = sentReady ? (balance > 0 ? `+${balance}` : String(balance)) : '—';
+    const sentDetail =
+      sentReady && sent
+        ? `${sent.positive} pos · ${sent.neutral} neu · ${sent.negative} neg`
+        : news.error
+          ? 'No disponible'
+          : 'Sin noticias recientes';
+    const balanceValue = sentReady ? (
+      balance > 0 ? `+${balance}` : String(balance)
+    ) : (
+      <MissingValue reason={sentDetail} className="text-sm" />
+    );
     const balanceTone = sentReady
       ? balance > 0
         ? 'text-status-good'
@@ -154,24 +181,23 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
           ? 'text-status-critical'
           : 'text-cobalt'
       : 'text-ink-muted';
-    const sentDetail =
-      sentReady && sent
-        ? `${sent.positive} pos · ${sent.neutral} neu · ${sent.negative} neg`
-        : news.error
-          ? 'No disponible'
-          : 'Sin noticias recientes';
 
     // 6. Next scheduled job
     const jobs = data.jobs;
     const { soonest } = pickSoonestJob(jobs.data?.jobs ?? []);
     const jobReady = !jobs.loading && !jobs.error && Boolean(jobs.data?.data_sufficient) && Boolean(soonest);
-    const jobValue = jobReady && soonest ? formatRelativeTimeEs(soonest.next_run_at, data.nowMs) : '—';
     const jobDetail =
       jobReady && soonest
         ? soonest.label
         : jobs.error
           ? 'No disponible'
           : 'Sin tareas programadas';
+    const jobValue =
+      jobReady && soonest ? (
+        formatRelativeTimeEs(soonest.next_run_at, data.nowMs)
+      ) : (
+        <MissingValue reason={jobDetail} className="text-sm" />
+      );
 
     return [
       {
@@ -227,10 +253,10 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
           <BentoMetricTile
             icon={<IconCurrencyBitcoin aria-hidden="true" size={14} stroke={1.75} />}
             label="Bitcoin (1d)"
-            value={btcChange.text}
+            value={btcValue}
             detail={btcDetail}
             loading={cry.loading}
-            valueClassName={btcReady ? toneTextClass(btcChange.tone) : 'text-ink-muted'}
+            valueClassName={btcReady && btc?.change_1d_pct != null ? toneTextClass(btcChange.tone) : 'text-ink-muted'}
           />
         ),
       },
@@ -242,7 +268,7 @@ export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
           <BentoMetricTile
             icon={<IconNews aria-hidden="true" size={14} stroke={1.75} />}
             label="Sentimiento noticias"
-            value={balanceText}
+            value={balanceValue}
             detail={sentDetail}
             loading={news.loading}
             valueClassName={balanceTone}

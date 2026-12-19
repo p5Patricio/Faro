@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
+import { apiErrorDetail } from '../../lib/apiError.ts';
 import type { MarketsOverviewResponse } from './types.ts';
 
 interface MarketsOverviewState {
@@ -30,9 +31,9 @@ export function useMarketsOverview(): MarketsOverviewState {
       const response = await axios.get<MarketsOverviewResponse>(`${API_BASE_URL}/markets/overview`);
       if (requestId !== latestRequest.current) return;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (requestId !== latestRequest.current) return;
-      setError('No se pudo cargar el panorama de mercados.');
+      setError(apiErrorDetail(caught, 'No se pudo cargar el panorama de mercados.'));
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }

@@ -27,7 +27,5 @@ export interface MarketGroup {
 export interface MarketsOverviewResponse {
   /** ISO timestamp of when the overview was assembled. */
   as_of: string;
-  /** True when the backend served synthetic data (e.g. database unreachable). */
-  is_demo: boolean;
   groups: MarketGroup[];
 }

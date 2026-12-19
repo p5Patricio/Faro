@@ -129,7 +129,6 @@ function defaultFixtures(): Record<string, unknown> {
     },
     '/markets/overview': {
       as_of: NOW_ISO,
-      is_demo: false,
       groups: [
         {
           key: 'indices_us',

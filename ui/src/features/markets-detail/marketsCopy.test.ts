@@ -38,6 +38,6 @@ describe('marketsCopy', () => {
       '0%',
       '0%',
     ]);
-    expect(formatPercent(null)).toBe('N/D');
+    expect(formatPercent(null)).toBe('Falta información');
   });
 });

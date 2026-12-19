@@ -16,6 +16,7 @@ import { DonutChart } from '../../../components/charts/DonutChart.tsx';
 import { GroupedBarChart } from '../../../components/charts/GroupedBarChart.tsx';
 import { SparklineChart } from '../../../components/charts/SparklineChart.tsx';
 import { StackedBarChart } from '../../../components/charts/StackedBarChart.tsx';
+import { MissingValue } from '../../../components/ui/MissingData.tsx';
 import { BASE_CURRENCY, formatCents, formatMonth } from '../../finance/lib/format.ts';
 import {
   formatDecimalPrice,
@@ -337,8 +338,8 @@ function SignalList({
                       style={{ width: `${confPct ?? 0}%`, backgroundColor: barColor }}
                     />
                   </div>
-                  <span className="w-9 text-right text-[11px] tabular-nums text-ink-muted">
-                    {confPct !== null ? `${confPct}%` : '—'}
+                  <span className="shrink-0 text-right text-[11px] tabular-nums text-ink-muted">
+                    {confPct !== null ? `${confPct}%` : <MissingValue reason="Confianza no disponible" />}
                   </span>
                 </div>
               </li>
@@ -636,13 +637,6 @@ export function MarketsTodayCard({
       onRetry={() => void refetch()}
       emptyReason={emptyReason}
       className={className}
-      headerBadge={
-        data?.is_demo ? (
-          <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-status-warning">
-            Demo
-          </span>
-        ) : null
-      }
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <Link to="/macro" className="font-medium text-cobalt hover:underline">
@@ -667,8 +661,16 @@ export function MarketsTodayCard({
                 <p className="text-[11px] text-ink-muted">{item.ticker}</p>
               </div>
               <div className="shrink-0 text-right tabular-nums">
-                <p className="font-semibold text-ink">{formatMarketQuote(item.last, item.unit, item.currency)}</p>
-                <p className={`text-[11px] font-medium ${toneTextClass(pct.tone)}`}>{pct.text}</p>
+                <p className="font-semibold text-ink">
+                  {Number.isFinite(item.last) ? (
+                    formatMarketQuote(item.last, item.unit, item.currency)
+                  ) : (
+                    <MissingValue reason="Sin cotización" />
+                  )}
+                </p>
+                <p className={`text-[11px] font-medium ${toneTextClass(pct.tone)}`}>
+                  {Number.isFinite(item.change_pct) ? pct.text : <MissingValue reason="Sin variación diaria" />}
+                </p>
               </div>
             </li>
           );
