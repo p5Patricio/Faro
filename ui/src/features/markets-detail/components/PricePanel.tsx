@@ -1,0 +1,86 @@
+import { Suspense, lazy } from 'react';
+import { IconChartBar, IconCoin } from '@tabler/icons-react';
+import type { PricePoint } from '../../../components/FinancialChart';
+import { EmptyState } from '../../../components/ui/EmptyState.tsx';
+import { MissingData } from '../../../components/ui/MissingData.tsx';
+import { formatCurrency, formatShortDate } from '../format.ts';
+import type { Signal } from '../types.ts';
+import { ChartLoadingState } from './MarketPrimitives.tsx';
+
+const FinancialChart = lazy(() =>
+  import('../../../components/FinancialChart').then((module) => ({ default: module.FinancialChart })),
+);
+
+function PriceSnapshot({ prices }: { prices: PricePoint[] }) {
+  const latest = prices[0];
+  if (!latest) {
+    return <span className="text-sm text-ink-muted">Sin precio</span>;
+  }
+
+  return (
+    <div className="flex items-center gap-2 rounded-lg border border-hairline/70 bg-inset px-3 py-2">
+      <IconCoin aria-hidden="true" size={16} stroke={1.75} className="text-beam" />
+      <span className="text-sm font-medium tabular-nums text-ink">
+        {formatCurrency(Number(latest.close))}
+      </span>
+    </div>
+  );
+}
+
+export function PricePanel({
+  prices,
+  ticker,
+  signals,
+  error,
+  onRetry,
+}: {
+  prices: PricePoint[];
+  ticker: string;
+  signals: { timestamp?: string; action: Signal }[];
+  error?: string;
+  onRetry: () => void;
+}) {
+  const latest = prices[0];
+  const oldest = prices[prices.length - 1];
+  const asOf = latest?.timestamp ? formatShortDate(latest.timestamp) : null;
+
+  return (
+    <section className="rounded-lg border border-hairline/70 bg-surface p-4">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-base font-medium text-ink">Precio</h2>
+          {asOf ? <p className="text-xs text-ink-muted">Último cierre {asOf}</p> : null}
+        </div>
+        <PriceSnapshot prices={prices} />
+      </div>
+      {prices.length > 0 ? (
+        <>
+          <p className="sr-only">
+            Gráfico de precio de {ticker || 'el activo'}
+            {oldest?.timestamp && latest?.timestamp
+              ? `, del ${formatShortDate(oldest.timestamp)} al ${formatShortDate(latest.timestamp)}`
+              : ''}
+            {latest ? `. Último cierre ${formatCurrency(Number(latest.close))}.` : '.'}
+          </p>
+          <Suspense fallback={<ChartLoadingState height={420} />}>
+            <FinancialChart data={prices} signals={signals} />
+          </Suspense>
+        </>
+      ) : error ? (
+        <MissingData
+          reason={error}
+          hint="Vuelve a intentarlo cuando el servicio esté disponible."
+          onRetry={onRetry}
+          className="min-h-[420px] justify-center"
+        />
+      ) : (
+        <EmptyState
+          icon={<IconChartBar aria-hidden="true" size={24} stroke={1.75} />}
+          title="Sin histórico de precio"
+          hint="Los datos de este activo se descargan solos cada día a las 06:20."
+          className="min-h-[420px] justify-center"
+        />
+      )}
+    </section>
+  );
+}
