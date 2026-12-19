@@ -60,6 +60,14 @@ Faro corre dentro de **WSL (Ubuntu-24.04)**:
    cd faro
    ops/linux/setup_wsl.sh
    ```
+   Alternativa sin `sudo` para Python (la que usa esta máquina desde 2026-12-18): instala
+   [uv](https://docs.astral.sh/uv/) en tu usuario y crea el `.venv` con él:
+   ```bash
+   curl -LsSf https://astral.sh/uv/install.sh | UV_NO_MODIFY_PATH=1 sh
+   ~/.local/bin/uv python install 3.14
+   ~/.local/bin/uv venv .venv --python 3.14
+   ~/.local/bin/uv pip install --python .venv/bin/python -r requirements-dev.txt
+   ```
 3. Instala Claude Code (o el agente que uses) y Engram si quieres conservar la memoria del proyecto.
 4. Inicia sesión en GitHub desde WSL: `gh auth login`.
 5. Opcional: instala Google Drive para escritorio si quieres mantener la sincronización externa de los
