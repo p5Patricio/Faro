@@ -62,6 +62,15 @@ export function SystemStatusButton({
   );
 }
 
+function checkStatusLabel(status?: string) {
+  if (!status) return null;
+  const normalized = status.trim().toLowerCase();
+  if (normalized === 'ok') return 'Correcto';
+  if (normalized === 'degraded') return 'Con avisos';
+  if (normalized === 'error') return 'Con error';
+  return status;
+}
+
 function SystemHealthPanel({
   health,
   loading,
@@ -99,8 +108,8 @@ function SystemHealthPanel({
       <div className="space-y-2 text-sm">
         <InfoRow label="Estado" value={isOk ? 'Listo' : status === 'unknown' ? 'Sin lectura' : 'Revisar'} />
         <InfoRow label="Entorno" value={health?.environment ?? <MissingValue />} />
-        <InfoRow label="Base de datos" value={health?.checks.database?.status ?? <MissingValue />} />
-        <InfoRow label="Schema" value={health?.checks.schema?.status ?? <MissingValue />} />
+        <InfoRow label="Base de datos" value={checkStatusLabel(health?.checks.database?.status) ?? <MissingValue />} />
+        <InfoRow label="Estructura de tablas" value={checkStatusLabel(health?.checks.schema?.status) ?? <MissingValue />} />
       </div>
       {missing.length > 0 ? <p className="mt-3 text-xs text-status-warning">Faltan: {missing.join(', ')}</p> : null}
     </section>
@@ -152,10 +161,20 @@ function OperationalAlertsPanel({
                     {statusLabel(alert.severity)}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-ink-muted">{alert.code}</p>
               </div>
             );
           })}
+
+          <details className="rounded-lg border border-hairline/60 bg-inset px-3 py-2 text-xs text-ink-secondary">
+            <summary className="cursor-pointer font-medium text-ink-muted hover:text-ink">
+              Detalles técnicos
+            </summary>
+            <ul className="mt-2 space-y-1 font-mono text-[11px] text-ink">
+              {alerts.map((alert) => (
+                <li key={`code-${alert.code}-${alert.message}`}>{alert.code}</li>
+              ))}
+            </ul>
+          </details>
         </div>
       )}
     </section>

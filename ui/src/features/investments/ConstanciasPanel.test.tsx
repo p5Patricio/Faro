@@ -49,6 +49,9 @@ describe('ConstanciasPanel', () => {
     expect(screen.getByText('AAA010101AAA')).toBeInTheDocument();
     expect(screen.getByText('$1,000.25')).toBeInTheDocument();
     expect(screen.getByText('Pérdida real por intereses')).toBeInTheDocument();
+    expect(screen.getByText('Dividendo acumulable')).toBeInTheDocument();
+    expect(screen.queryByText('Dividendo acumulable (piramidado)')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Qué es Dividendo acumulable' })).toBeInTheDocument();
     expect(screen.getByText('$620.75')).toBeInTheDocument();
     expect(screen.getByText(/RFC genérico/)).toBeInTheDocument();
     expect(screen.getByText(YEAR_DATA.disclaimer)).toBeInTheDocument();

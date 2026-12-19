@@ -174,4 +174,89 @@ describe('MarketsPage', () => {
       await within(defaultRiskSection).findByText('Perfil predeterminado (aún no guardas uno)'),
     ).toBeInTheDocument();
   });
+
+  it('shows plain Spanish model labels and keeps raw identifiers only inside collapsed Detalles técnicos', async () => {
+    baseMock({
+      '/analysis/AAPL': () =>
+        Promise.resolve({
+          data: {
+            ticker: 'AAPL',
+            timestamp: '2026-12-18T12:00:00Z',
+            source: 'prediction',
+            analysis: {
+              signal: 'BUY',
+              confidence: 0.72,
+              reasons: ['Modelo extra_trees:auto_20261026', 'Feature set technical_v2'],
+              model: {
+                name: 'extra_trees',
+                version: 'auto_20261026',
+                feature_set: 'technical_v2',
+                label_method: 'triple_barrier',
+                run_id: 'run-9876',
+              },
+            },
+          },
+        }),
+    });
+
+    const { unmount } = renderWithQuery(<MarketsPage />);
+
+    const modelSection = (await screen.findByRole('heading', { name: 'Modelo' })).closest('section')!;
+    expect(within(modelSection).getByText('Modelo de árboles (Extra Trees)')).toBeInTheDocument();
+    expect(within(modelSection).getByText('Indicadores técnicos v2')).toBeInTheDocument();
+    expect(within(modelSection).getByText('Etiquetado por barreras de precio')).toBeInTheDocument();
+
+    const details = modelSection.querySelector('details')!;
+    expect(details).not.toBeNull();
+    expect(details.open).toBe(false);
+    expect(within(details).getByText('Detalles técnicos')).toBeInTheDocument();
+    expect(within(details).getByText('extra_trees')).toBeInTheDocument();
+    expect(within(details).getByText('auto_20261026')).toBeInTheDocument();
+    expect(within(details).getByText('technical_v2')).toBeInTheDocument();
+    expect(within(details).getByText('triple_barrier')).toBeInTheDocument();
+    expect(within(details).getByText('run-9876')).toBeInTheDocument();
+
+    // Clone the hero and model section without <details> to prove raw identifiers do not leak outside.
+    const modelOutsideDetails = modelSection.cloneNode(true) as HTMLElement;
+    modelOutsideDetails.querySelectorAll('details').forEach((el) => el.remove());
+    expect(modelOutsideDetails.textContent).not.toContain('extra_trees');
+    expect(modelOutsideDetails.textContent).not.toContain('auto_20261026');
+    expect(modelOutsideDetails.textContent).not.toContain('technical_v2');
+    expect(modelOutsideDetails.textContent).not.toContain('triple_barrier');
+    expect(modelOutsideDetails.textContent).not.toContain('run-9876');
+
+    const hero = screen.getByRole('heading', { name: 'AAPL' }).closest('section')!;
+    expect(within(hero).getByText('Modelo de árboles (Extra Trees)')).toBeInTheDocument();
+    expect(within(hero).getByText('Indicadores técnicos v2')).toBeInTheDocument();
+    expect(hero.textContent).not.toContain('extra_trees');
+    expect(hero.textContent).not.toContain('technical_v2');
+    unmount();
+
+    baseMock({
+      '/analysis/AAPL': () =>
+        Promise.resolve({
+          data: {
+            ticker: 'AAPL',
+            timestamp: '2026-12-18T12:00:00Z',
+            source: 'prediction',
+            analysis: {
+              signal: 'HOLD',
+              confidence: 0.55,
+              model: { name: 'custom_net_v9', version: 'v1' },
+            },
+          },
+        }),
+    });
+
+    renderWithQuery(<MarketsPage />);
+
+    const unknownModelSection = (await screen.findByRole('heading', { name: 'Modelo' })).closest('section')!;
+    expect(within(unknownModelSection).getByText('Modelo propio')).toBeInTheDocument();
+    const unknownDetails = unknownModelSection.querySelector('details')!;
+    expect(unknownDetails.open).toBe(false);
+    expect(within(unknownDetails).getByText('custom_net_v9')).toBeInTheDocument();
+    const unknownOutside = unknownModelSection.cloneNode(true) as HTMLElement;
+    unknownOutside.querySelectorAll('details').forEach((el) => el.remove());
+    expect(unknownOutside.textContent).not.toContain('custom_net_v9');
+  });
 });

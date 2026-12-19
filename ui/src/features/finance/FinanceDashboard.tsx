@@ -6,6 +6,7 @@ import { Panel } from '../../components/ui/Panel.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { SkeletonLines, SkeletonMetrics } from '../../components/ui/Skeleton.tsx';
 import { Drawer } from '../../components/ui/Drawer.tsx';
+import { InfoLabel } from '../../components/ui/Tooltip.tsx';
 import { cn } from '../../lib/cn.ts';
 import {
   useFinanceAccounts,
@@ -163,7 +164,16 @@ export function FinanceDashboard() {
         netWorth={summary.data.net_worth}
       />
     ) : (
-      <Panel title="Excedente invertible">
+      <Panel
+        title={(
+          <h2 className="truncate text-sm font-medium text-ink">
+            <InfoLabel
+              label="Excedente invertible"
+              hint="Dinero que te sobró en el mes después de gastos y que queda disponible una vez cubierto tu fondo de emergencia."
+            />
+          </h2>
+        )}
+      >
         {summary.error ? (
           <EmptyState
             variant="error"

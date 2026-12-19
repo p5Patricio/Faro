@@ -69,7 +69,7 @@ export function SourceRibbon({ source }: { source?: string }) {
     >
       <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0 text-status-warning" />
       <p>
-        Sin modelo versionado para este activo: se muestran indicadores técnicos, no una predicción del modelo.
+        Sin modelo entrenado para este activo: se muestran indicadores de precio como referencia informativa.
       </p>
     </div>
   );

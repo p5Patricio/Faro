@@ -175,13 +175,13 @@ Outside the repository
 | B2.2 | S1 | delegated (Neon) | done | claude/remediation-b2-2 |
 | B3.1 | S4 | delegated (Neon) | done | claude/remediation-b3-1 |
 | B3.2 | S4 | delegated (Neon) | done | claude/remediation-b3-2 |
-| B3.3 | S4 | inline | pending | — |
+| B3.3 | S4 | delegated (Neon) | done (verifier: no blockers) | claude/remediation-b3-3 |
 | B3.4 | S4 | delegated (Neon) | done | claude/remediation-b3-4 |
 | B3.5 | S4 | inline | done (npm + Actions); Python bumps moved to B1.1 | claude/remediation-b3-5 |
 | B4.1 | S4 | delegated (Neon) | done | claude/remediation-b4-1 |
-| B4.2 | S4 | inline | pending | — |
+| B4.2 | S4 | delegated (Neon) | done | claude/remediation-b4-2 |
 | B4.3 | S4 | delegated (Neon) | done | claude/remediation-b4-3 |
-| B5.1 | S1, S4 | inline | pending | — |
+| B5.1 | S1, S4 | delegated (Neon) | done | claude/remediation-b5-1 |
 | B5.2 | S1 | delegated (Neon) | pending | — |
 | B5.3 | S1 | inline | pending | — |
 | B5.4 | S4 | delegated (Neon) | pending | — |
@@ -288,4 +288,9 @@ Outside the repository
   `types.ts`, `format.ts`, `useMarketsRiskDraft.ts`), HomeCards → one file per card behind an index,
   TelegramPage → sections, MagicBento 1,442 → 173 + `magic-bento/`; no UI file over 400 lines. Same
   exports and DOM. Claude: lint clean, Vitest 202 passed, build OK. Risk: none.
-- Next: Phase 5 (B5.1 plain language). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L22 (2026-12-18): B5.1 by Neon: Mercados tabs in plain Spanish with "¿Qué significa?" hints, model /
+  feature set / labeling ids mapped to plain labels (fallback "Modelo propio") with raw ids only under
+  "Detalles técnicos"; operational alert messages in Spanish (`api/services/alerts.py`); Telegram rules
+  without raw ids; tooltips for accounting terms. Claude: ruff, pytest 1,096 passed, lint, Vitest 205
+  passed, build OK; spot-checked copy (no voseo, no advice wording). Risk: none.
+- Next: B5.2 (freshness and trust). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
