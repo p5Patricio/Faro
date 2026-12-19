@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import axios from 'axios';
 import {
   IconAlertCircle,
@@ -18,12 +19,13 @@ import {
 // Official Telegram logo fetched via https://api.svgl.app?search=telegram
 // Source: https://svgl.app/library/telegram.svg — brand logo belongs to Telegram.
 import telegramLogo from '../../assets/brands/telegram.svg';
-import Counter from '../../components/reactbits/Counter.tsx';
 import SquishSwitch from '../../components/reactbits/SquishSwitch.tsx';
 import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
+import { Countdown, RelativeTime } from '../../components/ui/Countdown.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
-import { formatRelativeTimeEs, splitCountdown } from '../home/format.ts';
+import { apiErrorDetail } from '../../lib/apiError.ts';
+import { queryKeys } from '../../lib/queryKeys.ts';
 import type {
   ScheduledJob,
   SystemJobsResponse,
@@ -38,167 +40,128 @@ import {
 } from './format.ts';
 import { TelegramHelpCard } from './TelegramHelpCard.tsx';
 
-function extractApiError(caught: unknown, fallback: string): string {
-  const detail = axios.isAxiosError(caught)
-    ? (caught.response?.data as { detail?: unknown } | undefined)?.detail
-    : undefined;
-  return typeof detail === 'string' && detail.trim() ? detail : fallback;
-}
-
 export function TelegramPage() {
-  const [status, setStatus] = useState<TelegramStatusResponse | null>(null);
-  const [statusLoading, setStatusLoading] = useState(true);
-  const [statusError, setStatusError] = useState<string | null>(null);
-
-  const [jobsData, setJobsData] = useState<SystemJobsResponse | null>(null);
-  const [jobsLoading, setJobsLoading] = useState(true);
-  const [jobsError, setJobsError] = useState<string | null>(null);
-
+  const queryClient = useQueryClient();
   const [pendingRuleIds, setPendingRuleIds] = useState<Set<string>>(() => new Set());
   const [ruleErrors, setRuleErrors] = useState<Record<string, string>>({});
-  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const statusReqId = useRef(0);
-  const jobsReqId = useRef(0);
+  const statusQuery = useQuery<TelegramStatusResponse>({
+    queryKey: queryKeys.telegram.status(),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<TelegramStatusResponse>(`${API_BASE_URL}/telegram/status`, { signal });
+      return response.data;
+    },
+  });
 
-  const fetchStatus = useCallback(async () => {
-    const reqId = ++statusReqId.current;
-    setStatusLoading(true);
-    setStatusError(null);
-    try {
-      const response = await axios.get<TelegramStatusResponse>(`${API_BASE_URL}/telegram/status`);
-      if (reqId !== statusReqId.current) return;
-      setStatus(response.data);
-      setRuleErrors({});
-    } catch (caught) {
-      if (reqId !== statusReqId.current) return;
-      setStatusError(extractApiError(caught, 'No se pudo consultar el estado del bot de Telegram.'));
-    } finally {
-      if (reqId === statusReqId.current) setStatusLoading(false);
-    }
-  }, []);
+  const jobsQuery = useQuery<SystemJobsResponse>({
+    queryKey: queryKeys.system.jobs(),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<SystemJobsResponse>(`${API_BASE_URL}/system/jobs`, { signal });
+      return response.data;
+    },
+  });
 
-  const fetchJobs = useCallback(async () => {
-    const reqId = ++jobsReqId.current;
-    setJobsLoading(true);
-    setJobsError(null);
-    try {
-      const response = await axios.get<SystemJobsResponse>(`${API_BASE_URL}/system/jobs`);
-      if (reqId !== jobsReqId.current) return;
-      setJobsData(response.data);
-    } catch (caught) {
-      if (reqId !== jobsReqId.current) return;
-      setJobsError(extractApiError(caught, 'No se pudo consultar el horario de sincronización.'));
-    } finally {
-      if (reqId === jobsReqId.current) setJobsLoading(false);
-    }
-  }, []);
+  const status = statusQuery.data ?? null;
+  const statusLoading = statusQuery.isLoading || statusQuery.isFetching;
+  const statusError = statusQuery.error
+    ? apiErrorDetail(statusQuery.error, 'No se pudo consultar el estado del bot de Telegram.')
+    : null;
+
+  const jobsData = jobsQuery.data ?? null;
+  const jobsLoading = jobsQuery.isLoading || jobsQuery.isFetching;
+  const jobsError = jobsQuery.error
+    ? apiErrorDetail(jobsQuery.error, 'No se pudo consultar el horario de sincronización.')
+    : null;
 
   const refreshAll = useCallback(() => {
-    void fetchStatus();
-    void fetchJobs();
-  }, [fetchStatus, fetchJobs]);
-
-  useEffect(() => {
-    const statusCounter = statusReqId;
-    const jobsCounter = jobsReqId;
-    let disposed = false;
-    queueMicrotask(() => {
-      if (disposed) return;
-      void fetchStatus();
-      void fetchJobs();
-    });
-    return () => {
-      disposed = true;
-      statusCounter.current += 1;
-      jobsCounter.current += 1;
-    };
-  }, [fetchStatus, fetchJobs]);
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
+    setRuleErrors({});
+    void statusQuery.refetch();
+    void jobsQuery.refetch();
+  }, [statusQuery, jobsQuery]);
 
   const telegramJob: ScheduledJob | null = useMemo(() => {
     const jobs = jobsData?.jobs ?? [];
     return jobs.find((job) => job.key === 'telegram_bot_sync') ?? null;
   }, [jobsData?.jobs]);
 
-  const countdown = useMemo(
-    () => splitCountdown(telegramJob?.next_run_at, nowMs),
-    [telegramJob?.next_run_at, nowMs],
-  );
-  const paddedCountdown = `${String(countdown.hours).padStart(2, '0')}:${String(countdown.minutes).padStart(2, '0')}:${String(countdown.seconds).padStart(2, '0')}`;
-
   const activeRulesCount = useMemo(
     () => (status?.notification_rules ?? []).filter((rule) => rule.enabled).length,
     [status?.notification_rules],
   );
 
-  const handleToggleRule = useCallback(
-    async (rule: TelegramNotificationRule, nextEnabled: boolean) => {
-      const previousEnabled = rule.enabled;
-
+  const toggleRuleMutation = useMutation({
+    mutationFn: async ({ ruleId, enabled }: { ruleId: string; previousEnabled: boolean; enabled: boolean }) => {
+      const response = await axios.put<TelegramNotificationRule>(
+        `${API_BASE_URL}/telegram/rules/${encodeURIComponent(ruleId)}`,
+        { enabled },
+      );
+      return response.data;
+    },
+    onMutate: async ({ ruleId, enabled }) => {
+      await queryClient.cancelQueries({ queryKey: queryKeys.telegram.status() });
       setPendingRuleIds((prev) => {
         const next = new Set(prev);
-        next.add(rule.id);
+        next.add(ruleId);
         return next;
       });
       setRuleErrors((prev) => {
-        if (!(rule.id in prev)) return prev;
+        if (!(ruleId in prev)) return prev;
         const next = { ...prev };
-        delete next[rule.id];
+        delete next[ruleId];
         return next;
       });
-      setStatus((prev) => {
+      queryClient.setQueryData<TelegramStatusResponse>(queryKeys.telegram.status(), (prev) => {
         if (!prev) return prev;
         return {
           ...prev,
           notification_rules: prev.notification_rules.map((item) =>
-            item.id === rule.id ? { ...item, enabled: nextEnabled } : item,
+            item.id === ruleId ? { ...item, enabled } : item,
           ),
         };
       });
-
-      try {
-        const response = await axios.put<TelegramNotificationRule>(
-          `${API_BASE_URL}/telegram/rules/${encodeURIComponent(rule.id)}`,
-          { enabled: nextEnabled },
-        );
-        setStatus((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            notification_rules: prev.notification_rules.map((item) =>
-              item.id === rule.id ? response.data : item,
-            ),
-          };
-        });
-      } catch (caught) {
-        const message = extractApiError(
-          caught,
-          'No se pudo actualizar la regla. Se restauró su estado anterior.',
-        );
-        setStatus((prev) => {
-          if (!prev) return prev;
-          return {
-            ...prev,
-            notification_rules: prev.notification_rules.map((item) =>
-              item.id === rule.id ? { ...item, enabled: previousEnabled } : item,
-            ),
-          };
-        });
-        setRuleErrors((prev) => ({ ...prev, [rule.id]: message }));
-      } finally {
-        setPendingRuleIds((prev) => {
-          const next = new Set(prev);
-          next.delete(rule.id);
-          return next;
-        });
-      }
     },
-    [],
+    onSuccess: (updatedRule) => {
+      queryClient.setQueryData<TelegramStatusResponse>(queryKeys.telegram.status(), (prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          notification_rules: prev.notification_rules.map((item) =>
+            item.id === updatedRule.id ? updatedRule : item,
+          ),
+        };
+      });
+    },
+    onError: (caught, { ruleId, previousEnabled }) => {
+      const message = apiErrorDetail(
+        caught,
+        'No se pudo actualizar la regla. Se restauró su estado anterior.',
+      );
+      queryClient.setQueryData<TelegramStatusResponse>(queryKeys.telegram.status(), (prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          notification_rules: prev.notification_rules.map((item) =>
+            item.id === ruleId ? { ...item, enabled: previousEnabled } : item,
+          ),
+        };
+      });
+      setRuleErrors((prev) => ({ ...prev, [ruleId]: message }));
+    },
+    onSettled: (_data, _error, { ruleId }) => {
+      setPendingRuleIds((prev) => {
+        const next = new Set(prev);
+        next.delete(ruleId);
+        return next;
+      });
+    },
+  });
+
+  const mutateToggleRule = toggleRuleMutation.mutate;
+  const handleToggleRule = useCallback(
+    (rule: TelegramNotificationRule, nextEnabled: boolean) => {
+      mutateToggleRule({ ruleId: rule.id, previousEnabled: rule.enabled, enabled: nextEnabled });
+    },
+    [mutateToggleRule],
   );
 
   const isRefreshing = statusLoading || jobsLoading;
@@ -337,7 +300,7 @@ export function TelegramPage() {
           </h2>
           {status?.as_of ? (
             <span className="text-xs text-ink-muted">
-              Consultado {formatRelativeTimeEs(status.as_of, nowMs)}
+              Consultado <RelativeTime iso={status.as_of} />
             </span>
           ) : null}
         </div>
@@ -412,7 +375,7 @@ export function TelegramPage() {
                 </WarmTooltip>
               </div>
               <p className="mt-2 text-lg font-semibold text-ink">
-                {formatRelativeTimeEs(status.last_sync_at, nowMs)}
+                <RelativeTime iso={status.last_sync_at} />
               </p>
               <p className="mt-0.5 text-xs text-ink-secondary">
                 {formatAbsoluteEsMx(status.last_sync_at)}
@@ -511,53 +474,13 @@ export function TelegramPage() {
           </div>
 
           {!jobsError && telegramJob ? (
-            <div
-              aria-label={`Cuenta regresiva para la próxima sincronización: ${paddedCountdown}`}
-              className="inline-flex items-center gap-1.5 self-start rounded-lg border border-hairline/70 bg-surface px-3.5 py-2 text-ink sm:self-auto"
-            >
-              <Counter
-                value={countdown.hours}
-                minDigits={2}
-                format={{ useGrouping: false }}
-                duration={0.45}
-                bounce={0.1}
-                intro={false}
-                motionBlur={false}
-                fontSize="1.25rem"
-                fontWeight={600}
-                textColor="var(--color-ink)"
-              />
-              <span aria-hidden="true" className="text-base font-semibold text-ink-muted">
-                :
-              </span>
-              <Counter
-                value={countdown.minutes}
-                minDigits={2}
-                format={{ useGrouping: false }}
-                duration={0.45}
-                bounce={0.1}
-                intro={false}
-                motionBlur={false}
-                fontSize="1.25rem"
-                fontWeight={600}
-                textColor="var(--color-ink)"
-              />
-              <span aria-hidden="true" className="text-base font-semibold text-ink-muted">
-                :
-              </span>
-              <Counter
-                value={countdown.seconds}
-                minDigits={2}
-                format={{ useGrouping: false }}
-                duration={0.45}
-                bounce={0.1}
-                intro={false}
-                motionBlur={false}
-                fontSize="1.25rem"
-                fontWeight={600}
-                textColor="var(--color-beam)"
-              />
-            </div>
+            <Countdown
+              target={telegramJob.next_run_at}
+              ariaLabelPrefix="Cuenta regresiva para la próxima sincronización"
+              fontSize="1.25rem"
+              className="self-start bg-surface sm:self-auto"
+              separatorClassName="text-base"
+            />
           ) : null}
         </div>
       </section>
@@ -770,7 +693,7 @@ export function TelegramPage() {
                     >
                       <td className="whitespace-nowrap px-3.5 py-3 align-top">
                         <p className="font-medium text-ink">
-                          {formatRelativeTimeEs(item.created_at, nowMs)}
+                          <RelativeTime iso={item.created_at} />
                         </p>
                         <p className="text-[11px] text-ink-muted">
                           {formatAbsoluteEsMx(item.created_at)}

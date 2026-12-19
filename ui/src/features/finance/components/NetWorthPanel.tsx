@@ -16,7 +16,7 @@ import {
   parseDateValue,
 } from '../lib/format.ts';
 import { defaultIsLiquid, isLiquidityUnclassified } from '../lib/liquidity.ts';
-import { putNetWorthSnapshot } from '../hooks/useFinanceApi.ts';
+import { usePutNetWorthSnapshotMutation } from '../hooks/useFinanceApi.ts';
 import type { NetWorthItem, NetWorthSnapshot } from '../types.ts';
 
 interface NetWorthPanelProps {
@@ -229,6 +229,7 @@ function newDraftItem(isAsset: boolean): DraftItem {
 }
 
 function NetWorthForm({ onSaved }: { onSaved: () => void }) {
+  const putNetWorthMutation = usePutNetWorthSnapshotMutation();
   const [snapshotDate, setSnapshotDate] = useState(() => formatDateOnly());
   const [notes, setNotes] = useState('');
   const [items, setItems] = useState<DraftItem[]>([newDraftItem(true)]);
@@ -266,7 +267,7 @@ function NetWorthForm({ onSaved }: { onSaved: () => void }) {
     setSaving(true);
     setStatus(null);
     try {
-      await putNetWorthSnapshot({ snapshot_date: snapshotDate, notes: notes || undefined, items: validItems });
+      await putNetWorthMutation.mutateAsync({ snapshot_date: snapshotDate, notes: notes || undefined, items: validItems });
       setStatus('Corte guardado.');
       setItems([newDraftItem(true)]);
       setNotes('');

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconInfoCircle, IconReceipt } from '@tabler/icons-react';
 import { Badge } from '../../../components/ui/Badge.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
@@ -6,7 +7,9 @@ import { MissingValue } from '../../../components/ui/MissingData.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../../components/ui/Skeleton.tsx';
 import { XmlImportForm } from '../../../components/ui/XmlImportForm.tsx';
-import { apiDetail, fetchCfdis, putCfdi, type CfdiYear } from '../lib/cfdi.ts';
+import { apiErrorDetail } from '../../../lib/apiError.ts';
+import { queryKeys } from '../../../lib/queryKeys.ts';
+import { fetchCfdis, putCfdi, type CfdiYear } from '../lib/cfdi.ts';
 import { formatCents, formatShortDate } from '../lib/format.ts';
 
 const TH_CLASS = 'py-2 pr-3 font-medium';
@@ -19,37 +22,25 @@ export function CfdiPanel() {
   const yearSelectId = useId();
   const currentYear = new Date().getFullYear();
   const [year, setYear] = useState(currentYear);
-  const [data, setData] = useState<CfdiYear | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const latestRequest = useRef(0);
+  const queryClient = useQueryClient();
 
-  const load = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    setError(null);
-    try {
-      const loaded = await fetchCfdis(year);
-      if (requestId === latestRequest.current) setData(loaded);
-    } catch (caught) {
-      if (requestId === latestRequest.current) {
-        setData(null);
-        setError(apiDetail(caught, 'No se pudieron cargar las facturas.'));
-      }
-    }
-  }, [year]);
+  const cfdiQuery = useQuery<CfdiYear>({
+    queryKey: queryKeys.finance.cfdi(year),
+    queryFn: ({ signal }) => fetchCfdis(year, signal),
+  });
 
-  useEffect(() => {
-    const requests = latestRequest;
-    queueMicrotask(() => void load());
-    return () => {
-      requests.current += 1;
-    };
-  }, [load]);
+  const data = cfdiQuery.data ?? null;
+  const error = cfdiQuery.error ? apiErrorDetail(cfdiQuery.error, 'No se pudieron cargar las facturas.') : null;
 
   return (
     <Panel title="Facturas (CFDI)" icon={<IconReceipt aria-hidden="true" size={16} stroke={1.75} />}>
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[340px_minmax(0,1fr)] xl:items-start">
         <div className="space-y-4">
-          <XmlImportForm label="Facturas CFDI 4.0 (XML descargados del SAT)" upload={putCfdi} onDone={() => void load()} />
+          <XmlImportForm
+            label="Facturas CFDI 4.0 (XML descargados del SAT)"
+            upload={putCfdi}
+            onDone={() => void queryClient.invalidateQueries({ queryKey: queryKeys.finance.cfdi(year) })}
+          />
           <div className="border-t border-hairline/50 pt-4">
             <label htmlFor={yearSelectId} className="block text-xs font-medium text-ink-muted">Año</label>
             <select
@@ -65,7 +56,7 @@ export function CfdiPanel() {
 
         <div className="border-t border-hairline/50 pt-4 xl:border-l xl:border-t-0 xl:pl-5 xl:pt-0">
           {error ? (
-            <EmptyState variant="error" title="Facturas no disponibles" hint={error} onRetry={() => void load()} />
+            <EmptyState variant="error" title="Facturas no disponibles" hint={error} onRetry={() => void cfdiQuery.refetch()} />
           ) : !data ? (
             <SkeletonLines rows={3} />
           ) : (

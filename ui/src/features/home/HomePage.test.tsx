@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { HomePage } from './HomePage.tsx';
 
 vi.mock('axios');
@@ -165,7 +166,7 @@ function mockEndpoints(overrides: Record<string, unknown> = {}) {
 }
 
 function renderHome() {
-  return render(
+  return renderWithQuery(
     <MemoryRouter>
       <HomePage />
     </MemoryRouter>,

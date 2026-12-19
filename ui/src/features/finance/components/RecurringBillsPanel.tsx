@@ -6,7 +6,7 @@ import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { BASE_CURRENCY, formatCents, parseDateValue } from '../lib/format.ts';
-import { putRecurringBill, putRecurringBillPayment } from '../hooks/useFinanceApi.ts';
+import { usePutRecurringBillMutation, usePutRecurringBillPaymentMutation } from '../hooks/useFinanceApi.ts';
 import type {
   BillFrequency,
   FinanceAccount,
@@ -51,6 +51,7 @@ export function RecurringBillsPanel({
   error,
   onChanged,
 }: RecurringBillsPanelProps) {
+  const paymentMutation = usePutRecurringBillPaymentMutation();
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
@@ -60,7 +61,7 @@ export function RecurringBillsPanel({
     setBusyId(bill.id);
     setActionError(null);
     try {
-      await putRecurringBillPayment({ bill_id: bill.id, due_date: bill.next_due_date, status });
+      await paymentMutation.mutateAsync({ bill_id: bill.id, due_date: bill.next_due_date, status });
       await onChanged();
     } catch {
       setActionError(
@@ -239,6 +240,7 @@ function RecurringBillForm({
   accounts: FinanceAccount[];
   onSaved: () => void;
 }) {
+  const billMutation = usePutRecurringBillMutation();
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -257,7 +259,7 @@ function RecurringBillForm({
     setSaving(true);
     setStatus(null);
     try {
-      await putRecurringBill({
+      await billMutation.mutateAsync({
         name: name.trim(),
         category_id: categoryId || undefined,
         account_id: accountId || undefined,

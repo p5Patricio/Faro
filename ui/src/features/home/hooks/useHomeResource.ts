@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { API_BASE_URL } from '../../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../../lib/apiError.ts';
+import { queryKeys } from '../../../lib/queryKeys.ts';
 
 export interface HomeResourceState<T> {
   data: T | null;
@@ -10,10 +12,35 @@ export interface HomeResourceState<T> {
   refetch: () => Promise<void>;
 }
 
+function resolveHomeQueryKey(path: string, params?: Record<string, string | number>) {
+  switch (path) {
+    case '/system/jobs':
+      return queryKeys.system.jobs();
+    case '/finance/summary':
+      return params?.month !== undefined
+        ? queryKeys.finance.summary(String(params.month))
+        : queryKeys.homeResource(path, params);
+    case '/investments/positions':
+      return queryKeys.investments.positions();
+    case '/dashboard/signals':
+      return queryKeys.dashboard.signals(Number(params?.limit ?? 5));
+    case '/dashboard/crypto':
+      return queryKeys.dashboard.crypto();
+    case '/news':
+      return queryKeys.dashboard.news(Number(params?.limit ?? 8));
+    case '/markets/overview':
+      return queryKeys.markets.overview();
+    case '/telegram/status':
+      return queryKeys.telegram.status();
+    default:
+      return queryKeys.homeResource(path, params);
+  }
+}
+
 /**
- * Independent GET resource hook for home dashboard cards.
- * Mirrors the codebase's useState + useEffect + axios pattern with a sequence guard
- * so each card loads and fails completely independently.
+ * Independent GET resource hook for home dashboard cards backed by TanStack
+ * Query so each card caches, deduplicates, aborts on unmount, and fails
+ * independently.
  */
 export function useHomeResource<T>(
   path: string,
@@ -21,43 +48,37 @@ export function useHomeResource<T>(
   params?: Record<string, string | number>,
   enabled: boolean = true,
 ): HomeResourceState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [loading, setLoading] = useState(enabled);
-  const [error, setError] = useState<string | null>(null);
-  const latestRequest = useRef(0);
   const paramsKey = JSON.stringify(params ?? null);
+  const stableParams = useMemo(
+    () => (paramsKey === 'null' ? undefined : (JSON.parse(paramsKey) as Record<string, string | number>)),
+    [paramsKey],
+  );
+  const queryKey = useMemo(() => resolveHomeQueryKey(path, stableParams), [path, stableParams]);
 
-  const refetch = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const parsedParams =
-        paramsKey === 'null' ? undefined : (JSON.parse(paramsKey) as Record<string, string | number>);
+  const query = useQuery<T>({
+    queryKey,
+    enabled,
+    queryFn: async ({ signal }) => {
       const url = `${API_BASE_URL}${path}`;
-      const response = parsedParams ? await axios.get<T>(url, { params: parsedParams }) : await axios.get<T>(url);
-      if (requestId !== latestRequest.current) return;
-      setData(response.data);
-    } catch (caught) {
-      if (requestId !== latestRequest.current) return;
-      setError(apiErrorDetail(caught, errorMessage));
-    } finally {
-      if (requestId === latestRequest.current) setLoading(false);
-    }
-  }, [path, paramsKey, errorMessage]);
+      const response = stableParams
+        ? await axios.get<T>(url, { params: stableParams, signal })
+        : await axios.get<T>(url, { signal });
+      return response.data;
+    },
+  });
 
-  useEffect(() => {
-    if (!enabled) return undefined;
-    const requests = latestRequest;
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      requests.current += 1;
-    };
-  }, [refetch, enabled]);
+  const queryRefetch = query.refetch;
+  const refetch = useCallback(async () => {
+    await queryRefetch();
+  }, [queryRefetch]);
 
-  return { data, loading, error, refetch };
+  const loading = enabled && (query.isLoading || (query.isFetching && query.data === undefined));
+  const error = query.error ? apiErrorDetail(query.error, errorMessage) : null;
+
+  return {
+    data: query.data ?? null,
+    loading,
+    error,
+    refetch,
+  };
 }

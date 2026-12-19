@@ -7,7 +7,7 @@ import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
 import { Drawer } from '../../../components/ui/Drawer.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { formatCents, formatShortDate } from '../lib/format.ts';
-import { putTransaction } from '../hooks/useFinanceApi.ts';
+import { usePutTransactionMutation } from '../hooks/useFinanceApi.ts';
 import { TransactionForm } from './TransactionForm.tsx';
 import type { FinanceAccount, FinanceCategory, FinanceTransaction } from '../types.ts';
 
@@ -55,6 +55,7 @@ export function TransactionsPanel({
   error,
   onChanged,
 }: TransactionsPanelProps) {
+  const putTransactionMutation = usePutTransactionMutation();
   const [editing, setEditing] = useState<FinanceTransaction | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -67,7 +68,7 @@ export function TransactionsPanel({
     setDeletingId(transaction.id);
     setActionError(null);
     try {
-      await putTransaction({
+      await putTransactionMutation.mutateAsync({
         client_id: transaction.client_id,
         account_id: transaction.account_id,
         category_id: transaction.category_id ?? undefined,

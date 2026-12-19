@@ -1,27 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { IconAlertTriangle, IconClock, IconRefresh } from '@tabler/icons-react';
-import Counter from '../../../components/reactbits/Counter.tsx';
 import WarmTooltip from '../../../components/reactbits/WarmTooltip.tsx';
+import { Countdown, RelativeTime } from '../../../components/ui/Countdown.tsx';
 import { cn } from '../../../lib/cn.ts';
-import { formatRelativeTimeEs, splitCountdown } from '../format.ts';
 import { pickSoonestJob } from '../hooks/useHomeDashboardData.ts';
 import { useHomeResource, type HomeResourceState } from '../hooks/useHomeResource.ts';
 import type { SystemJobsResponse } from '../types.ts';
 
 export interface NextAnalysisBannerProps {
   resource?: HomeResourceState<SystemJobsResponse>;
-  nowMs?: number;
   className?: string;
   id?: string;
 }
 
 /**
  * Scheduled-analysis countdown panel (S5): shows the soonest `next_run_at` job
- * with a live hh:mm:ss React Bits Counter and lists remaining jobs compactly.
+ * with a live hh:mm:ss leaf Countdown and lists remaining jobs compactly.
  */
 export function NextAnalysisBanner({
   resource,
-  nowMs: externalNowMs,
   className,
   id = 'next-analysis',
 }: NextAnalysisBannerProps = {}) {
@@ -33,20 +30,7 @@ export function NextAnalysisBanner({
   );
   const { data, loading, error, refetch } = resource ?? internalResource;
 
-  const [localNowMs, setLocalNowMs] = useState(() => Date.now());
-  const usesExternalClock = typeof externalNowMs === 'number';
-
-  useEffect(() => {
-    if (usesExternalClock) return undefined;
-    const timerId = window.setInterval(() => setLocalNowMs(Date.now()), 1000);
-    return () => window.clearInterval(timerId);
-  }, [usesExternalClock]);
-
-  const nowMs = usesExternalClock ? externalNowMs : localNowMs;
   const { soonest, others } = useMemo(() => pickSoonestJob(data?.jobs ?? []), [data?.jobs]);
-  const countdown = useMemo(() => splitCountdown(soonest?.next_run_at, nowMs), [soonest?.next_run_at, nowMs]);
-
-  const paddedCountdown = `${String(countdown.hours).padStart(2, '0')}:${String(countdown.minutes).padStart(2, '0')}:${String(countdown.seconds).padStart(2, '0')}`;
 
   return (
     <section
@@ -99,7 +83,7 @@ export function NextAnalysisBanner({
               <>
                 <p className="mt-0.5 text-base font-semibold text-ink">{soonest.label}</p>
                 <p className="text-xs text-ink-secondary">
-                  {soonest.schedule_text} · última: {formatRelativeTimeEs(soonest.last_run_at, nowMs)}
+                  {soonest.schedule_text} · última: <RelativeTime iso={soonest.last_run_at} />
                 </p>
               </>
             )}
@@ -107,53 +91,13 @@ export function NextAnalysisBanner({
         </div>
 
         {!error && !loading && data?.data_sufficient && soonest ? (
-          <div
-            aria-label={`Cuenta regresiva para ${soonest.label}: ${paddedCountdown}`}
-            className="inline-flex items-center gap-1.5 self-start rounded-lg border border-hairline/70 bg-inset px-3.5 py-2 text-ink lg:self-auto"
-          >
-            <Counter
-              value={countdown.hours}
-              minDigits={2}
-              format={{ useGrouping: false }}
-              duration={0.45}
-              bounce={0.1}
-              intro={false}
-              motionBlur={false}
-              fontSize="1.35rem"
-              fontWeight={600}
-              textColor="var(--color-ink)"
-            />
-            <span aria-hidden="true" className="text-lg font-semibold text-ink-muted">
-              :
-            </span>
-            <Counter
-              value={countdown.minutes}
-              minDigits={2}
-              format={{ useGrouping: false }}
-              duration={0.45}
-              bounce={0.1}
-              intro={false}
-              motionBlur={false}
-              fontSize="1.35rem"
-              fontWeight={600}
-              textColor="var(--color-ink)"
-            />
-            <span aria-hidden="true" className="text-lg font-semibold text-ink-muted">
-              :
-            </span>
-            <Counter
-              value={countdown.seconds}
-              minDigits={2}
-              format={{ useGrouping: false }}
-              duration={0.45}
-              bounce={0.1}
-              intro={false}
-              motionBlur={false}
-              fontSize="1.35rem"
-              fontWeight={600}
-              textColor="var(--color-beam)"
-            />
-          </div>
+          <Countdown
+            target={soonest.next_run_at}
+            ariaLabelPrefix={`Cuenta regresiva para ${soonest.label}`}
+            fontSize="1.35rem"
+            className="self-start bg-inset lg:self-auto"
+            separatorClassName="text-lg"
+          />
         ) : null}
       </div>
 
@@ -166,10 +110,10 @@ export function NextAnalysisBanner({
             >
               <span className="truncate font-medium text-ink">{job.label}</span>
               <span className="mt-1 text-ink-secondary">
-                Próxima: <strong className="font-medium text-ink">{formatRelativeTimeEs(job.next_run_at, nowMs)}</strong>
+                Próxima: <strong className="font-medium text-ink"><RelativeTime iso={job.next_run_at} /></strong>
               </span>
               <span className="text-[11px] text-ink-muted">
-                Última: {formatRelativeTimeEs(job.last_run_at, nowMs)}
+                Última: <RelativeTime iso={job.last_run_at} />
               </span>
             </li>
           ))}

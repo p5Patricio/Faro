@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
+import { apiErrorDetail } from '../../lib/apiError.ts';
 
 export const INVESTMENTS_URL = `${API_BASE_URL}/investments`;
 
@@ -114,19 +115,15 @@ export function formatQuantity(text: string): string {
 
 /** The API's `detail` when it sent one (e.g. the missing-migration 503), else `fallback`. */
 export function errorDetail(error: unknown, fallback: string): string {
-  if (axios.isAxiosError(error)) {
-    const detail = (error.response?.data as { detail?: unknown } | undefined)?.detail;
-    if (typeof detail === 'string') return detail;
-  }
-  return fallback;
+  return apiErrorDetail(error, fallback);
 }
 
-export async function fetchInvestments(year: number) {
+export async function fetchInvestments(year: number, signal?: AbortSignal) {
   const [accounts, positions, operations, worksheet] = await Promise.all([
-    axios.get<InvestmentAccount[]>(`${INVESTMENTS_URL}/accounts`),
-    axios.get<{ positions: Position[]; disclaimer: string }>(`${INVESTMENTS_URL}/positions`),
-    axios.get<InvestmentOperation[]>(`${INVESTMENTS_URL}/transactions`),
-    axios.get<Worksheet>(`${INVESTMENTS_URL}/worksheet`, { params: { year } }),
+    axios.get<InvestmentAccount[]>(`${INVESTMENTS_URL}/accounts`, { signal }),
+    axios.get<{ positions: Position[]; disclaimer: string }>(`${INVESTMENTS_URL}/positions`, { signal }),
+    axios.get<InvestmentOperation[]>(`${INVESTMENTS_URL}/transactions`, { signal }),
+    axios.get<Worksheet>(`${INVESTMENTS_URL}/worksheet`, { params: { year }, signal }),
   ]);
   return {
     accounts: accounts.data,
@@ -181,8 +178,8 @@ export interface RetentionsYear {
 
 export const RETENTIONS_URL = `${INVESTMENTS_URL}/retentions`;
 
-export async function fetchRetentions(year: number): Promise<RetentionsYear> {
-  return (await axios.get<RetentionsYear>(RETENTIONS_URL, { params: { year } })).data;
+export async function fetchRetentions(year: number, signal?: AbortSignal): Promise<RetentionsYear> {
+  return (await axios.get<RetentionsYear>(RETENTIONS_URL, { params: { year }, signal })).data;
 }
 
 /** Uploads one constancia; a rejected file throws an `Error` carrying the API's Spanish detail. */
