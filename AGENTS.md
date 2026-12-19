@@ -26,7 +26,7 @@ advice. It prepares records and worksheets for the user's accountant.
 ## 2. Resuming on a new machine (do this first)
 
 1. `git clone https://github.com/p5Patricio/faro` and read this file, `docs/ROADMAP.md`,
-   `docs/sat/verificacion-2026-10.md` and the progress logs in `odd/tasks/*.md`.
+   `docs/sat/verificacion-2026-10.md` and the progress logs in `odd/tasks/*.md` (local only, gitignored; they travel in the transfer bundle, not in git).
 2. Follow **`docs/MIGRACION-NUEVA-PC.md`** (Spanish, step by step): in WSL (Ubuntu-24.04), run
    `ops/linux/setup_wsl.sh` (installs Python 3.14, Node 24, PostgreSQL 18 cluster on port **5433** with
    peer auth over `/var/run/postgresql`, Git, `gh`, `.venv` with `requirements-dev.txt`, and `ui/` deps);
@@ -70,7 +70,7 @@ advice. It prepares records and worksheets for the user's accountant.
   why with evidence; propose alternatives with tradeoffs only when there is a real fork.
 - **Shell habits** (user's global preference): `rg`/`fd`/`bat`/`sd`/`eza` instead of
   `grep`/`find`/`cat`/`sed`/`ls`. Prefer the dedicated Read/Grep/Glob tools when available.
-- **Workflow (ODD)**: substantial work gets `odd/tasks/<feature>.md` (objective, scope, checklist,
+- **Workflow (ODD)**: substantial work gets `odd/tasks/<feature>.md` (local only: `odd/` is gitignored because the logs hold personal context; objective, scope, checklist,
   progress) mirrored in Engram under topic `odd/<feature>/tasks`; delegate to one writer when a block
   touches 2+ non-trivial files; TDD is off by default; verify before checking items off.
 
