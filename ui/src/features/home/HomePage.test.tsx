@@ -246,8 +246,8 @@ describe('HomePage', () => {
     expect(within(bento).getByText('4 más positivas')).toBeInTheDocument();
     expect(within(bento).getByText('Sincronización del bot')).toBeInTheDocument();
 
-    // Shared data hook: exactly one GET per endpoint (8 total), no duplicate fetches for bento tiles.
-    expect(vi.mocked(axios.get)).toHaveBeenCalledTimes(8);
+    // Shared data hook: exactly one GET per endpoint (8 shared + AI status and previous-year constancias for the attention card), no duplicate fetches.
+    expect(vi.mocked(axios.get)).toHaveBeenCalledTimes(10);
   });
 
   it('shows the API reason when data_sufficient is false and isolates a failing card', async () => {
