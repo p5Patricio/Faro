@@ -177,7 +177,7 @@ Outside the repository
 | B3.2 | S4 | delegated (Neon) | done | claude/remediation-b3-2 |
 | B3.3 | S4 | inline | pending | — |
 | B3.4 | S4 | delegated (Neon) | done | claude/remediation-b3-4 |
-| B3.5 | S4 | inline | pending | — |
+| B3.5 | S4 | inline | done (npm + Actions); Python bumps moved to B1.1 | claude/remediation-b3-5 |
 | B4.1 | S4 | delegated (Neon) | pending | — |
 | B4.2 | S4 | inline | pending | — |
 | B4.3 | S4 | delegated (Neon) | pending | — |
@@ -268,4 +268,9 @@ Outside the repository
   → `api/routers/finance/` package (7 modules) over `api/services/finance.py`; dashboard router split into
   market/system routers over `api/services/dashboard.py`. Differential by Claude on the live DB: 18 routes
   identical (incl. 404 and 422 cases). Ruff, mypy (41 files) clean; pytest 1,095 passed. Risk: none.
-- Next: B3.5 (Dependabot #9-#11), then Phase 4. B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L17 (2026-12-18): B3.5 inline: Actions bumps from #10 (checkout/setup-python/setup-node v7); npm bumps from
+  #9 except TypeScript (stays ~6.0.2: typescript-eslint 8.71.1 requires TypeScript < 6.1, which is why #9's
+  CI failed) and `@types/node` kept on 24 to match Node 24. Lint clean, Vitest 193 passed, build OK (main
+  chunk 979 → 1,026 kB; B4.2). #11 (Python: scikit-learn 1.9, transformers 5, torch 2.14) is folded into
+  B1.1 because it needs the `.joblib` model differential on a fresh 3.14 venv. Risk: item 5 (dependencies).
+- Next: Phase 4 (B4.1 TanStack Query). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
