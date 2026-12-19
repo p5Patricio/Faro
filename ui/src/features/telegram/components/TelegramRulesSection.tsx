@@ -33,9 +33,10 @@ export function TelegramRulesSection({
             inkColor="var(--color-canvas)"
           >
             <span
+              role="img"
               tabIndex={0}
               aria-label="Configuración de reglas de notificación"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-cobalt focus-ring touch-target"
             >
               <IconBellCog aria-hidden="true" size={18} stroke={1.75} />
             </span>
@@ -134,9 +135,10 @@ export function TelegramRulesSection({
                       inkColor="var(--color-canvas)"
                     >
                       <span
+                        role="img"
                         tabIndex={0}
                         aria-label="Error al guardar regla"
-                        className="inline-flex shrink-0 items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+                        className="inline-flex shrink-0 items-center focus-ring touch-target"
                       >
                         <IconAlertCircle aria-hidden="true" size={15} stroke={1.75} />
                       </span>

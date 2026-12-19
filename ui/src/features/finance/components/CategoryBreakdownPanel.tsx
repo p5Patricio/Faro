@@ -55,7 +55,7 @@ interface CategoryBreakdownPanelProps {
  * list. Also an inline form to set a limit.
  */
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 
 export function CategoryBreakdownPanel({
   breakdown,
@@ -239,7 +239,7 @@ function BudgetForm({
           value={categoryId}
           onChange={(event) => setCategoryId(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         >
           <option value="" disabled>
             Elige una categoría
@@ -266,7 +266,7 @@ function BudgetForm({
           value={limit}
           onChange={(event) => setLimit(event.target.value)}
           required
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('limit')}
@@ -283,7 +283,7 @@ function BudgetForm({
           step="1"
           value={percentOfIncome}
           onChange={(event) => setPercentOfIncome(event.target.value)}
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink outline-none transition focus:border-cobalt/40 aria-invalid:border-status-critical"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-right text-sm text-ink focus-ring transition focus:border-cobalt/40 aria-invalid:border-status-critical"
         />
         </label>
         {f.message('percent')}
@@ -295,7 +295,7 @@ function BudgetForm({
           type="text"
           value={BASE_CURRENCY}
           readOnly
-          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm uppercase text-ink-muted outline-none"
+          className="mt-1 h-9 w-full rounded-lg border border-hairline bg-canvas px-2 text-sm uppercase text-ink-muted focus-ring"
         />
       </label>
 

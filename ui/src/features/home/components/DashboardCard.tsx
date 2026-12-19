@@ -59,9 +59,10 @@ export function DashboardCard({
             inkColor="var(--color-canvas)"
           >
             <span
+              role="img"
               tabIndex={0}
               aria-label={`${title}: ${tooltip}`}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-hairline/60 bg-surface-2 text-cobalt focus-ring touch-target"
             >
               {icon}
             </span>
@@ -78,7 +79,7 @@ export function DashboardCard({
         >
           <Link
             to={to}
-            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-cobalt transition hover:bg-surface-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-cobalt transition hover:bg-surface-2 focus-ring touch-target"
           >
             <span>{linkLabel}</span>
             <IconArrowUpRight aria-hidden="true" size={14} stroke={1.75} />
@@ -111,7 +112,7 @@ export function DashboardCard({
                 <button
                   type="button"
                   onClick={onRetry}
-                  className="inline-flex items-center gap-1 rounded-md border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:border-cobalt/60 hover:text-cobalt focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/60"
+                  className="inline-flex items-center gap-1 rounded-md border border-hairline bg-surface px-2.5 py-1 text-xs font-medium text-ink transition hover:border-cobalt/60 hover:text-cobalt focus-ring touch-target"
                 >
                   <IconRefresh aria-hidden="true" size={13} stroke={1.75} />
                   <span>Reintentar</span>

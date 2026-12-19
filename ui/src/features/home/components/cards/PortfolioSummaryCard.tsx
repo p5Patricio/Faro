@@ -69,7 +69,7 @@ export function PortfolioSummaryCard({
         <button
           type="button"
           onClick={() => navigate('/inversiones')}
-          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-xs font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50"
+          className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-xs font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target"
         >
           + Registrar operación
         </button>

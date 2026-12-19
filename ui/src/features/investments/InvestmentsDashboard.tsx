@@ -31,12 +31,12 @@ import {
 } from './api.ts';
 
 const FIELD_CLASS =
-  'mt-1.5 h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink outline-none transition focus:border-cobalt/50 aria-invalid:border-status-critical';
+  'mt-1.5 h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus-ring transition focus:border-cobalt/50 aria-invalid:border-status-critical';
 const LABEL_CLASS = 'block text-xs font-medium text-ink-muted';
 const BUTTON_CLASS =
   'inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-cobalt/30 bg-cobalt/10 px-4 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50';
 const ACTION_BUTTON_CLASS =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50';
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3.5 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring touch-target';
 const QUANTITY_KINDS: OperationKind[] = ['buy', 'sell', 'split'];
 const STALE_OPERATIONS_DAYS = 45;
 const MS_PER_DAY = 86_400_000;
