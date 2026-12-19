@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from psycopg import sql
 from psycopg.types.json import Jsonb
 
 from collector.local_repository import LocalPostgresRepository
@@ -23,12 +24,14 @@ class CfdiRepository(LocalPostgresRepository):
     def insert_document(self, document: dict[str, Any]) -> bool:
         """Insert once per UUID; returns False when it was already imported."""
         values = [Jsonb(document[c]) if c == "concepts" else document.get(c) for c in _COLUMNS]
+        query = sql.SQL(
+            "INSERT INTO cfdi_documents ({cols}) VALUES ({placeholders}) ON CONFLICT (uuid) DO NOTHING"
+        ).format(
+            cols=sql.SQL(", ").join(sql.Identifier(c) for c in _COLUMNS),
+            placeholders=sql.SQL(", ").join(sql.Placeholder() for _ in _COLUMNS),
+        )
         with self._cursor() as cur:
-            cur.execute(
-                f"INSERT INTO cfdi_documents ({', '.join(_COLUMNS)}) "
-                f"VALUES ({', '.join(['%s'] * len(_COLUMNS))}) ON CONFLICT (uuid) DO NOTHING",
-                values,
-            )
+            cur.execute(query, values)
             return cur.rowcount == 1
 
     def get_documents(self, year: int) -> list[dict[str, Any]]:
