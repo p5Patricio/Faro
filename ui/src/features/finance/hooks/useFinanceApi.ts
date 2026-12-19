@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../../../lib/apiBase.ts';
+import { apiErrorDetail } from '../../../lib/apiError.ts';
 import type {
   BudgetPayload,
   FinanceAccount,
@@ -81,9 +82,9 @@ export function useFinanceSummary(month: string): ResourceState<FinanceSummary |
       if (!isCurrent()) return;
       loadedMonth.current = month;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (!isCurrent()) return;
-      setError('No se pudo cargar el resumen del mes.');
+      setError(apiErrorDetail(caught, 'No se pudo cargar el resumen del mes.'));
     } finally {
       if (isCurrent()) setLoading(false);
     }
@@ -117,9 +118,9 @@ export function useFinanceCategories(): ResourceState<FinanceCategory[]> {
       const response = await axios.get<FinanceCategory[]>(`${FINANCE_BASE_URL}/categories`);
       if (!isCurrent()) return;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (!isCurrent()) return;
-      setError('No se pudieron cargar las categorías.');
+      setError(apiErrorDetail(caught, 'No se pudieron cargar las categorías.'));
     } finally {
       if (isCurrent()) setLoading(false);
     }
@@ -153,9 +154,9 @@ export function useFinanceAccounts(): ResourceState<FinanceAccount[]> {
       const response = await axios.get<FinanceAccount[]>(`${FINANCE_BASE_URL}/accounts`);
       if (!isCurrent()) return;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (!isCurrent()) return;
-      setError('No se pudieron cargar las cuentas.');
+      setError(apiErrorDetail(caught, 'No se pudieron cargar las cuentas.'));
     } finally {
       if (isCurrent()) setLoading(false);
     }
@@ -197,9 +198,9 @@ export function useFinanceTransactions(filters: TransactionFilters = {}): Resour
       if (!isCurrent()) return;
       loadedFilters.current = filtersKey;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (!isCurrent()) return;
-      setError('No se pudieron cargar las transacciones.');
+      setError(apiErrorDetail(caught, 'No se pudieron cargar las transacciones.'));
     } finally {
       if (isCurrent()) setLoading(false);
     }
@@ -233,9 +234,9 @@ export function useFinanceNetWorth(limit = 24): ResourceState<NetWorthSnapshot[]
       const response = await axios.get<NetWorthSnapshot[]>(`${FINANCE_BASE_URL}/net-worth`, { params: { limit } });
       if (!isCurrent()) return;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (!isCurrent()) return;
-      setError('No se pudieron cargar los patrimonios.');
+      setError(apiErrorDetail(caught, 'No se pudieron cargar los patrimonios.'));
     } finally {
       if (isCurrent()) setLoading(false);
     }
@@ -271,9 +272,9 @@ export function useFinanceRecurringBills(includeInactive = false): ResourceState
       });
       if (!isCurrent()) return;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (!isCurrent()) return;
-      setError('No se pudieron cargar los pagos recurrentes.');
+      setError(apiErrorDetail(caught, 'No se pudieron cargar los pagos recurrentes.'));
     } finally {
       if (isCurrent()) setLoading(false);
     }
@@ -307,9 +308,9 @@ export function useFinanceGoals(): ResourceState<FinanceGoal[]> {
       const response = await axios.get<FinanceGoal[]>(`${FINANCE_BASE_URL}/goals`);
       if (!isCurrent()) return;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (!isCurrent()) return;
-      setError('No se pudieron cargar las metas.');
+      setError(apiErrorDetail(caught, 'No se pudieron cargar las metas.'));
     } finally {
       if (isCurrent()) setLoading(false);
     }

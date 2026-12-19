@@ -38,7 +38,7 @@ export function Gauge({ value, threshold, label, tone = 'beam', className }: Gau
             belowThreshold ? 'text-ink-secondary' : 'text-ink',
           )}
         >
-          {pct == null ? 'N/D' : `${pct.toFixed(0)}%`}
+          {pct == null ? 'Falta información' : `${pct.toFixed(0)}%`}
         </span>
       </div>
       <div

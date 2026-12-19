@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../../../lib/apiBase.ts';
+import { apiErrorDetail } from '../../../lib/apiError.ts';
 
 export interface HomeResourceState<T> {
   data: T | null;
@@ -39,10 +40,7 @@ export function useHomeResource<T>(
       setData(response.data);
     } catch (caught) {
       if (requestId !== latestRequest.current) return;
-      const detail = axios.isAxiosError(caught)
-        ? (caught.response?.data as { detail?: unknown } | undefined)?.detail
-        : undefined;
-      setError(typeof detail === 'string' && detail.trim() ? detail : errorMessage);
+      setError(apiErrorDetail(caught, errorMessage));
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }

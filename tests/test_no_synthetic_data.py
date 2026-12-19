@@ -19,6 +19,7 @@ MARKET_ROUTES = [
     "/api/paper-trading-runs/AAPL",
     "/api/heatmap?market=us",
     "/api/markets/overview",
+    "/api/risk-profile",
 ]
 
 TICKER_ROUTES = [

@@ -89,6 +89,19 @@ def test_markets_overview_groups_live_items_and_skips_missing_data() -> None:
     assert items["^TNX"]["unit"] == "percent"
 
 
+def test_markets_overview_returns_null_change_pct_with_single_close() -> None:
+    assets = [{"id": "a-spx", "ticker": "^GSPC", "name": "S&P 500", "asset_class": "index"}]
+    newest = datetime.now(tz=UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    pairs = pd.DataFrame([{"asset_id": "a-spx", "timestamp": newest.isoformat(), "close": 5100.0}])
+    client = _use(FakeMarketsRepository(assets, pairs))
+
+    response = client.get("/api/markets/overview")
+
+    app.dependency_overrides.clear()
+    assert response.status_code == 200
+    assert response.json()["groups"][0]["items"][0]["change_pct"] is None
+
+
 def test_markets_overview_returns_503_when_database_is_unavailable() -> None:
     for repository in (None, RaisingRepository()):
         client = _use(repository)

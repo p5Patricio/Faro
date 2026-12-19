@@ -980,8 +980,8 @@ def test_prices_endpoint_returns_503_when_database_unavailable() -> None:
     assert response.json()["detail"] == DATABASE_UNAVAILABLE_DETAIL
 
 
-def test_risk_profile_endpoint_returns_default_without_auth() -> None:
-    app.dependency_overrides[get_repository] = lambda: None
+def test_risk_profile_endpoint_returns_default_when_none_saved() -> None:
+    override_repository(FakeRepository())
     client = TestClient(app)
 
     response = client.get("/api/risk-profile")
@@ -990,6 +990,7 @@ def test_risk_profile_endpoint_returns_default_without_auth() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["source"] == "default"
+    assert payload["is_default"] is True
     assert payload["profile"]["max_position_size"] == 0.1
     assert payload["profile"]["allow_short"] is True
 
@@ -1017,6 +1018,7 @@ def test_risk_profile_endpoint_returns_scoped_profile() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["source"] == "user"
+    assert payload["is_default"] is False
     assert payload["profile"]["scope_type"] == "asset_class"
     assert payload["profile"]["scope_value"] == "crypto"
     assert repository.profile_lookup_kwargs == {
@@ -1066,6 +1068,7 @@ def test_risk_profile_update_persists_authenticated_profile() -> None:
         "take_profit": 0.06,
         "allow_short": True,
     }
+    assert response.json()["is_default"] is False
     assert response.json()["profile"]["take_profit"] == 0.06
 
 

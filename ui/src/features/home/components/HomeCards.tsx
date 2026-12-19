@@ -16,6 +16,7 @@ import { DonutChart } from '../../../components/charts/DonutChart.tsx';
 import { GroupedBarChart } from '../../../components/charts/GroupedBarChart.tsx';
 import { SparklineChart } from '../../../components/charts/SparklineChart.tsx';
 import { StackedBarChart } from '../../../components/charts/StackedBarChart.tsx';
+import { MissingValue } from '../../../components/ui/MissingData.tsx';
 import { BASE_CURRENCY, formatCents, formatMonth } from '../../finance/lib/format.ts';
 import {
   formatDecimalPrice,
@@ -79,20 +80,26 @@ export function FinanceSummaryCard({
     ? (data?.reason ?? 'Todavía no hay transacciones registradas este mes para resumir tus finanzas.')
     : null;
 
-  const spendingCents = summary ? (summary.spending_cents ?? summary.expense_cents) : 0;
+  const spendingCents: number | null = summary
+    ? (summary.spending_cents ?? summary.expense_cents ?? null)
+    : null;
 
   const chartData = useMemo(() => {
     if (!data || !summary) return [];
     if (isHistoryMonthArray(data.history) && data.history.length > 0) {
-      return data.history.map((entry) => {
-        const expCents = entry.spending_cents ?? entry.expense_cents ?? 0;
-        return {
-          key: formatShortMonthEs(entry.month),
-          values: [entry.income_cents, expCents],
-          formattedValues: [formatCents(entry.income_cents, BASE_CURRENCY), formatCents(expCents, BASE_CURRENCY)],
-        };
+      return data.history.flatMap((entry) => {
+        const expCents = entry.spending_cents ?? entry.expense_cents;
+        if (entry.income_cents == null || expCents == null) return [];
+        return [
+          {
+            key: formatShortMonthEs(entry.month),
+            values: [entry.income_cents, expCents],
+            formattedValues: [formatCents(entry.income_cents, BASE_CURRENCY), formatCents(expCents, BASE_CURRENCY)],
+          },
+        ];
       });
     }
+    if (summary.income_cents == null || spendingCents === null) return [];
     return [
       {
         key: formatShortMonthEs(data.month),
@@ -123,25 +130,29 @@ export function FinanceSummaryCard({
             <div className="rounded-lg border border-hairline/50 bg-surface-2/60 p-2.5">
               <dt className="text-[11px] text-ink-muted">Ingresos</dt>
               <dd className="mt-0.5 text-sm font-semibold tabular-nums text-status-good">
-                {formatCents(summary.income_cents, BASE_CURRENCY)}
+                {summary.income_cents != null ? formatCents(summary.income_cents, BASE_CURRENCY) : <MissingValue />}
               </dd>
             </div>
             <div className="rounded-lg border border-hairline/50 bg-surface-2/60 p-2.5">
               <dt className="text-[11px] text-ink-muted">Gastos</dt>
               <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
-                {formatCents(spendingCents, BASE_CURRENCY)}
+                {spendingCents !== null ? formatCents(spendingCents, BASE_CURRENCY) : <MissingValue />}
               </dd>
             </div>
             <div className="rounded-lg border border-hairline/50 bg-surface-2/60 p-2.5">
               <dt className="text-[11px] text-ink-muted">Ahorrado</dt>
               <dd className="mt-0.5 text-sm font-semibold tabular-nums text-beam">
-                {formatCents(summary.saved_cents, BASE_CURRENCY)}
+                {summary.saved_cents != null ? formatCents(summary.saved_cents, BASE_CURRENCY) : <MissingValue />}
               </dd>
             </div>
             <div className="rounded-lg border border-hairline/50 bg-surface-2/60 p-2.5">
               <dt className="text-[11px] text-ink-muted">Tasa de ahorro</dt>
               <dd className="mt-0.5 text-sm font-semibold tabular-nums text-ink">
-                {summary.savings_rate_pct.toFixed(1)}%
+                {summary.savings_rate_pct != null && Number.isFinite(summary.savings_rate_pct) ? (
+                  `${summary.savings_rate_pct.toFixed(1)}%`
+                ) : (
+                  <MissingValue />
+                )}
               </dd>
             </div>
           </dl>
@@ -329,16 +340,18 @@ function SignalList({
                     aria-label={`Confianza para ${item.ticker}`}
                     aria-valuemin={0}
                     aria-valuemax={100}
-                    aria-valuenow={confPct ?? 0}
+                    aria-valuenow={confPct ?? undefined}
                     className="h-1.5 flex-1 overflow-hidden rounded-full bg-inset"
                   >
-                    <div
-                      className="h-full rounded-full"
-                      style={{ width: `${confPct ?? 0}%`, backgroundColor: barColor }}
-                    />
+                    {confPct !== null ? (
+                      <div
+                        className="h-full rounded-full"
+                        style={{ width: `${confPct}%`, backgroundColor: barColor }}
+                      />
+                    ) : null}
                   </div>
-                  <span className="w-9 text-right text-[11px] tabular-nums text-ink-muted">
-                    {confPct !== null ? `${confPct}%` : '—'}
+                  <span className="shrink-0 text-right text-[11px] tabular-nums text-ink-muted">
+                    {confPct !== null ? `${confPct}%` : <MissingValue reason="Confianza no disponible" />}
                   </span>
                 </div>
               </li>
@@ -636,13 +649,6 @@ export function MarketsTodayCard({
       onRetry={() => void refetch()}
       emptyReason={emptyReason}
       className={className}
-      headerBadge={
-        data?.is_demo ? (
-          <span className="rounded bg-status-warning/15 px-1.5 py-0.5 text-[11px] font-medium text-status-warning">
-            Demo
-          </span>
-        ) : null
-      }
       footer={
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <Link to="/macro" className="font-medium text-cobalt hover:underline">
@@ -667,8 +673,16 @@ export function MarketsTodayCard({
                 <p className="text-[11px] text-ink-muted">{item.ticker}</p>
               </div>
               <div className="shrink-0 text-right tabular-nums">
-                <p className="font-semibold text-ink">{formatMarketQuote(item.last, item.unit, item.currency)}</p>
-                <p className={`text-[11px] font-medium ${toneTextClass(pct.tone)}`}>{pct.text}</p>
+                <p className="font-semibold text-ink">
+                  {Number.isFinite(item.last) ? (
+                    formatMarketQuote(item.last, item.unit, item.currency)
+                  ) : (
+                    <MissingValue reason="Sin cotización" />
+                  )}
+                </p>
+                <p className={`text-[11px] font-medium ${toneTextClass(pct.tone)}`}>
+                  {Number.isFinite(item.change_pct) ? pct.text : <MissingValue reason="Sin variación diaria" />}
+                </p>
               </div>
             </li>
           );

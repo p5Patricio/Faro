@@ -145,7 +145,7 @@ export function TransactionsPanel({
                       </span>
                     </td>
                     <td className="hidden px-3.5 py-3 text-ink-secondary md:table-cell">
-                      {accountById.get(row.account_id)?.name ?? 'N/D'}
+                      {accountById.get(row.account_id)?.name ?? 'Cuenta sin nombre'}
                     </td>
                     <td className="hidden px-3.5 py-3 text-ink-secondary md:table-cell">{row.merchant || '—'}</td>
                     <td

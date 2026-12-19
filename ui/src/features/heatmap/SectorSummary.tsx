@@ -6,7 +6,15 @@ import type { HeatmapTile } from './types.ts';
 function summarizeSectors(tiles: HeatmapTile[]) {
   const bySector = new Map<string, { cap: number; weighted: number }>();
   for (const tile of tiles) {
-    if (!Number.isFinite(tile.market_cap) || tile.market_cap <= 0) continue;
+    if (
+      tile.market_cap === null ||
+      !Number.isFinite(tile.market_cap) ||
+      tile.market_cap <= 0 ||
+      tile.change_pct === null ||
+      !Number.isFinite(tile.change_pct)
+    ) {
+      continue;
+    }
     const total = bySector.get(sectorName(tile)) ?? { cap: 0, weighted: 0 };
     total.cap += tile.market_cap;
     total.weighted += tile.market_cap * tile.change_pct;
@@ -23,6 +31,7 @@ function summarizeSectors(tiles: HeatmapTile[]) {
  */
 export function SectorSummary({ tiles }: { tiles: HeatmapTile[] }) {
   const sectors = useMemo(() => summarizeSectors(tiles), [tiles]);
+  if (sectors.length === 0) return null;
   return (
     <div className="mt-2 space-y-1">
       <p className="text-xs text-ink-secondary">Sectores · cambio ponderado por capitalización</p>

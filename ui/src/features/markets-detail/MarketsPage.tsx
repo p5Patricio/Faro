@@ -29,6 +29,7 @@ import type { PricePoint } from '../../components/FinancialChart';
 import { AssetSwitcher, Watchlist } from '../../components/AssetSwitcher.tsx';
 import { useAssetMemory } from '../../hooks/useAssetMemory.ts';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { MissingData, MissingValue } from '../../components/ui/MissingData.tsx';
 import { SkeletonLines, SkeletonMetrics, SkeletonTable } from '../../components/ui/Skeleton.tsx';
 import { SegmentedControl, type SegmentOption } from '../../components/ui/SegmentedControl.tsx';
 import { Gauge as ConfidenceGauge } from '../../components/ui/Gauge.tsx';
@@ -47,6 +48,7 @@ import {
   positionLabel,
 } from './marketsCopy.ts';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
+import { apiErrorDetail } from '../../lib/apiError.ts';
 
 const FinancialChart = lazy(() =>
   import('../../components/FinancialChart').then((module) => ({ default: module.FinancialChart })),
@@ -112,7 +114,7 @@ interface Analysis {
 interface AnalysisResponse {
   ticker: string;
   timestamp: string;
-  source?: 'prediction' | 'fallback_indicators' | 'demo_indicators' | string;
+  source?: 'prediction' | 'fallback_indicators' | string;
   analysis: Analysis;
 }
 
@@ -173,7 +175,6 @@ interface FeedbackGroupRow {
 interface SystemHealthResponse {
   status: 'ok' | 'degraded' | string;
   environment: string;
-  allow_demo_fallback: boolean;
   timestamp: string;
   checks: Record<string, { status?: string; reason?: string; missing?: string[] }>;
 }
@@ -281,6 +282,7 @@ interface RiskProfile {
 
 interface RiskProfileResponse {
   source: 'default' | 'user' | string;
+  is_default?: boolean;
   profile: RiskProfile;
 }
 
@@ -309,20 +311,12 @@ function readAutoRefresh(): boolean {
   }
 }
 
-const DEFAULT_RISK_PROFILE: RiskProfile = {
-  name: 'default',
-  scope_type: 'default',
-  scope_value: '',
-  max_position_size: 0.1,
-  min_confidence_to_trade: 0.6,
-  max_expected_risk: 0.05,
-  stop_loss: 0.02,
-  take_profit: 0.04,
-  allow_short: true,
-};
+const DEFAULT_RISK_PROFILE_LABEL = 'Perfil predeterminado (aún no guardas uno)';
 
 export function MarketsPage() {
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [assetsLoading, setAssetsLoading] = useState(true);
+  const [assetsError, setAssetsError] = useState<string | null>(null);
   const [selectedTicker, setSelectedTicker] = useState('');
   const [prices, setPrices] = useState<PricePoint[]>([]);
   const [analysisResponse, setAnalysisResponse] = useState<AnalysisResponse | null>(null);
@@ -337,11 +331,13 @@ export function MarketsPage() {
   const [paperStatus, setPaperStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [failedSections, setFailedSections] = useState<Set<string>>(() => new Set());
+  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>({});
   const [systemHealth, setSystemHealth] = useState<SystemHealthResponse | null>(null);
   const [healthLoading, setHealthLoading] = useState(false);
   const [riskProfile, setRiskProfile] = useState<RiskProfileResponse | null>(null);
-  const [riskDraft, setRiskDraft] = useState<RiskProfile>(DEFAULT_RISK_PROFILE);
+  const [riskDraft, setRiskDraft] = useState<RiskProfile | null>(null);
+  const [riskLoading, setRiskLoading] = useState(true);
+  const [riskError, setRiskError] = useState<string | null>(null);
   const [riskScopeType, setRiskScopeType] = useState<RiskProfileScopeType>('default');
   const [riskStatus, setRiskStatus] = useState<string | null>(null);
   const [riskSaving, setRiskSaving] = useState(false);
@@ -392,25 +388,29 @@ export function MarketsPage() {
   }, [riskScopeType, selectedAsset?.asset_class, selectedAsset?.ticker, selectedTicker]);
 
   const fetchAssets = useCallback(async () => {
+    setAssetsLoading(true);
+    setAssetsError(null);
     try {
       const response = await axios.get<Asset[]>(`${API_BASE_URL}/assets`);
       setAssets(response.data);
       setSelectedTicker((currentTicker) => currentTicker || response.data[0]?.ticker || '');
-    } catch {
-      setError('No se pudieron cargar los activos.');
+    } catch (caught) {
+      setAssetsError(apiErrorDetail(caught, 'No se pudieron cargar los activos.'));
+    } finally {
+      setAssetsLoading(false);
     }
   }, []);
 
   const fetchData = useCallback(async (ticker: string) => {
     setLoading(true);
     setError(null);
-    const failed = new Set<string>();
-    const get = async <T,>(section: string, url: string, fallback: T): Promise<T> => {
+    const errors: Record<string, string> = {};
+    const get = async <T,>(section: string, url: string, fallback: T, fallbackError: string): Promise<T> => {
       try {
         const response = await axios.get<T>(url);
         return response.data;
-      } catch {
-        failed.add(section);
+      } catch (caught) {
+        errors[section] = apiErrorDetail(caught, fallbackError);
         return fallback;
       }
     };
@@ -426,15 +426,15 @@ export function MarketsPage() {
         paperData,
         paperRunsData,
       ] = await Promise.all([
-        get<PricePoint[]>('prices', `${API_BASE_URL}/prices/${ticker}?limit=240`, []),
-        get<AnalysisResponse | null>('analysis', `${API_BASE_URL}/analysis/${ticker}`, null),
-        get<AnalystConsensusResponse | null>('analystConsensus', `${API_BASE_URL}/analyst-consensus/${ticker}`, null),
-        get<PredictionAuditRow[]>('history', `${API_BASE_URL}/predictions/${ticker}?limit=8`, []),
-        get<FeedbackSummaryResponse | null>('feedback', `${API_BASE_URL}/feedback/${ticker}?limit=250`, null),
-        get<OperationalAlertsResponse | null>('alerts', `${API_BASE_URL}/alerts/${ticker}`, null),
-        get<BacktestSummaryRow[]>('backtests', `${API_BASE_URL}/backtests/${ticker}?limit=5`, []),
-        get<PaperTradingResponse | null>('paper', `${API_BASE_URL}/paper-trading/${ticker}?limit=250`, null),
-        get<PaperTradingRunRow[]>('paperRuns', `${API_BASE_URL}/paper-trading-runs/${ticker}?limit=8`, []),
+        get<PricePoint[]>('prices', `${API_BASE_URL}/prices/${ticker}?limit=240`, [], 'No se pudo cargar el histórico de precio.'),
+        get<AnalysisResponse | null>('analysis', `${API_BASE_URL}/analysis/${ticker}`, null, 'No se pudo cargar el análisis.'),
+        get<AnalystConsensusResponse | null>('analystConsensus', `${API_BASE_URL}/analyst-consensus/${ticker}`, null, 'No se pudo cargar el consenso de analistas.'),
+        get<PredictionAuditRow[]>('history', `${API_BASE_URL}/predictions/${ticker}?limit=8`, [], 'No se pudo cargar el historial.'),
+        get<FeedbackSummaryResponse | null>('feedback', `${API_BASE_URL}/feedback/${ticker}?limit=250`, null, 'No se pudo cargar el feedback.'),
+        get<OperationalAlertsResponse | null>('alerts', `${API_BASE_URL}/alerts/${ticker}`, null, 'No se pudieron cargar las alertas.'),
+        get<BacktestSummaryRow[]>('backtests', `${API_BASE_URL}/backtests/${ticker}?limit=5`, [], 'No se pudieron cargar los backtests.'),
+        get<PaperTradingResponse | null>('paper', `${API_BASE_URL}/paper-trading/${ticker}?limit=250`, null, 'No se pudo cargar la simulación.'),
+        get<PaperTradingRunRow[]>('paperRuns', `${API_BASE_URL}/paper-trading-runs/${ticker}?limit=8`, [], 'No se pudieron cargar las simulaciones guardadas.'),
       ]);
       setPrices(pricesData);
       setAnalysisResponse(analysisData);
@@ -446,9 +446,9 @@ export function MarketsPage() {
       setPaperTrading(paperData);
       setPaperTradingRuns(paperRunsData);
       setPaperStatus(null);
-      setFailedSections(failed);
-      if (failed.has('analysis') && failed.has('prices')) {
-        setError('No se pudo contactar la API.');
+      setSectionErrors(errors);
+      if (errors.analysis && errors.prices) {
+        setError(errors.prices);
       }
     } finally {
       setLoading(false);
@@ -484,53 +484,63 @@ export function MarketsPage() {
       );
       setPaperTradingRuns(runsResponse.data);
       setPaperStatus(response.data.persisted_run_id ? 'Simulación guardada.' : 'Simulación recalculada.');
-    } catch {
-      setPaperStatus('No se pudo guardar la simulación. Inténtalo de nuevo.');
+    } catch (caught) {
+      setPaperStatus(apiErrorDetail(caught, 'No se pudo guardar la simulación. Inténtalo de nuevo.'));
     } finally {
       setPaperSaving(false);
     }
   }, [paperSaving, selectedTicker]);
 
   const fetchRiskProfile = useCallback(async (scopeType: RiskProfileScopeType, scopeValue: string) => {
+    setRiskLoading(true);
+    setRiskError(null);
     const params = new URLSearchParams({ scope_type: scopeType });
     if (scopeValue) {
       params.set('scope_value', scopeValue);
     }
     try {
       const response = await axios.get<RiskProfileResponse>(`${API_BASE_URL}/risk-profile?${params}`);
+      const isDefault = response.data.is_default ?? response.data.source === 'default';
+      const normalized: RiskProfileResponse = { ...response.data, is_default: isDefault };
       const profile =
-        response.data.source === 'default' && scopeType !== 'default'
+        isDefault && scopeType !== 'default'
           ? { ...response.data.profile, name: scopeValue || scopeType, scope_type: scopeType, scope_value: scopeValue }
           : response.data.profile;
-      setRiskProfile(response.data);
+      setRiskProfile(normalized);
       setRiskDraft(profile);
       setRiskStatus(
-        response.data.source === 'default' && scopeType !== 'default'
-          ? 'Sin perfil especifico; guarda para crearlo.'
+        isDefault && scopeType !== 'default'
+          ? 'Sin perfil específico; guarda para crearlo.'
           : null,
       );
-    } catch {
-      setRiskProfile({ source: 'default', profile: DEFAULT_RISK_PROFILE });
-      setRiskDraft({ ...DEFAULT_RISK_PROFILE, scope_type: scopeType, scope_value: scopeValue });
-      setRiskStatus('No se pudo cargar el perfil.');
+    } catch (caught) {
+      setRiskProfile(null);
+      setRiskDraft(null);
+      setRiskError(apiErrorDetail(caught, 'No se pudo cargar el perfil de riesgo.'));
+      setRiskStatus(null);
+    } finally {
+      setRiskLoading(false);
     }
   }, []);
 
   const updateRiskDraft = useCallback((field: keyof RiskProfile, value: number | string | boolean) => {
-    setRiskDraft((current) => ({ ...current, [field]: value }));
+    setRiskDraft((current) => (current ? { ...current, [field]: value } : current));
   }, []);
 
   const saveRiskProfile = useCallback(async () => {
+    if (!riskDraft) return;
     setRiskSaving(true);
     setRiskStatus(null);
     try {
       const payload = { ...riskDraft, scope_type: riskScopeType, scope_value: riskScopeValue };
       const response = await axios.put<RiskProfileResponse>(`${API_BASE_URL}/risk-profile`, payload);
-      setRiskProfile(response.data);
+      const isDefault = response.data.is_default ?? response.data.source === 'default';
+      setRiskProfile({ ...response.data, is_default: isDefault });
       setRiskDraft(response.data.profile);
+      setRiskError(null);
       setRiskStatus('Perfil guardado.');
-    } catch {
-      setRiskStatus('No se pudo guardar.');
+    } catch (caught) {
+      setRiskStatus(apiErrorDetail(caught, 'No se pudo guardar.'));
     } finally {
       setRiskSaving(false);
     }
@@ -587,8 +597,7 @@ export function MarketsPage() {
   }, [fetchRiskProfile, riskScopeType, riskScopeValue]);
 
   const analysis = analysisResponse?.analysis ?? null;
-  const activeMinConfidence =
-    riskProfile?.profile.min_confidence_to_trade ?? DEFAULT_RISK_PROFILE.min_confidence_to_trade;
+  const activeMinConfidence = riskProfile?.profile.min_confidence_to_trade ?? null;
   const signalHistory = useMemo(
     () => [...predictionHistory].reverse().map((row) => row.action),
     [predictionHistory],
@@ -598,13 +607,21 @@ export function MarketsPage() {
     [predictionHistory],
   );
 
+  const retryFetch = useCallback(() => {
+    if (selectedTicker) void fetchData(selectedTicker);
+  }, [fetchData, selectedTicker]);
+
+  const retryRiskProfile = useCallback(() => {
+    void fetchRiskProfile(riskScopeType, riskScopeValue);
+  }, [fetchRiskProfile, riskScopeType, riskScopeValue]);
+
   const priceChart = (
     <PricePanel
       prices={prices}
       ticker={selectedTicker}
       signals={chartSignals}
-      failed={failedSections.has('prices')}
-      onRetry={() => selectedTicker && fetchData(selectedTicker)}
+      error={sectionErrors.prices}
+      onRetry={retryFetch}
     />
   );
 
@@ -623,9 +640,21 @@ export function MarketsPage() {
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
         {priceChart}
         <div className="space-y-5">
-          <ModelPanel analysis={analysis} />
-          <AnalystConsensusPanel consensus={analystConsensus} failed={failedSections.has('analystConsensus')} />
-          <RiskPanel analysis={analysis} onEdit={() => setRiskDrawerOpen(true)} />
+          <ModelPanel analysis={analysis} error={sectionErrors.analysis} onRetry={retryFetch} />
+          <AnalystConsensusPanel
+            consensus={analystConsensus}
+            error={sectionErrors.analystConsensus}
+            onRetry={retryFetch}
+          />
+          <RiskPanel
+            analysis={analysis}
+            analysisError={sectionErrors.analysis}
+            riskProfile={riskProfile}
+            riskError={riskError}
+            onRetryAnalysis={retryFetch}
+            onRetryRisk={retryRiskProfile}
+            onEdit={() => setRiskDrawerOpen(true)}
+          />
         </div>
       </div>
     );
@@ -634,28 +663,40 @@ export function MarketsPage() {
   } else if (activeTab === 'riesgo') {
     tabContent = (
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <RiskPanel analysis={analysis} onEdit={() => setRiskDrawerOpen(true)} />
-        <ModelPanel analysis={analysis} />
+        <RiskPanel
+          analysis={analysis}
+          analysisError={sectionErrors.analysis}
+          riskProfile={riskProfile}
+          riskError={riskError}
+          onRetryAnalysis={retryFetch}
+          onRetryRisk={retryRiskProfile}
+          onEdit={() => setRiskDrawerOpen(true)}
+        />
+        <ModelPanel analysis={analysis} error={sectionErrors.analysis} onRetry={retryFetch} />
       </div>
     );
   } else if (activeTab === 'backtests') {
-    tabContent = <BacktestPanel rows={backtests} failed={failedSections.has('backtests')} />;
+    tabContent = <BacktestPanel rows={backtests} error={sectionErrors.backtests} onRetry={retryFetch} />;
   } else if (activeTab === 'paper') {
     tabContent = (
       <PaperTradingPanel
         onPersist={persistPaperTrading}
         paper={paperTrading}
         runs={paperTradingRuns}
+        runsError={sectionErrors.paperRuns}
+        riskError={riskError}
+        onRetryRisk={retryRiskProfile}
         saving={paperSaving}
         status={paperStatus}
-        failed={failedSections.has('paper')}
+        error={sectionErrors.paper}
+        onRetry={retryFetch}
       />
     );
   } else {
     tabContent = (
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:items-start">
-        <PredictionHistoryPanel rows={predictionHistory} failed={failedSections.has('history')} />
-        <FeedbackQualityPanel report={feedbackSummary} failed={failedSections.has('feedback')} />
+        <PredictionHistoryPanel rows={predictionHistory} error={sectionErrors.history} onRetry={retryFetch} />
+        <FeedbackQualityPanel report={feedbackSummary} error={sectionErrors.feedback} onRetry={retryFetch} />
       </div>
     );
   }
@@ -672,6 +713,8 @@ export function MarketsPage() {
           <SystemStatusButton
             health={systemHealth}
             alerts={operationalAlerts}
+            alertsError={sectionErrors.alerts}
+            onRetryAlerts={retryFetch}
             loading={healthLoading}
             onRefresh={fetchSystemHealth}
           />
@@ -713,48 +756,58 @@ export function MarketsPage() {
 
       <SourceRibbon source={analysisResponse?.source} />
 
-      <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+      {assetsError ? (
+        <MissingData reason={assetsError} onRetry={() => void fetchAssets()} className="py-4" />
+      ) : assetsLoading ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="w-full shrink-0 sm:w-80">
-            {assets.length > 0 ? (
+            <p className="rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-sm text-ink-muted">
+              Cargando activos…
+            </p>
+          </div>
+        </div>
+      ) : assets.length === 0 ? (
+        <MissingData reason="No hay activos disponibles." onRetry={() => void fetchAssets()} className="py-4" />
+      ) : (
+        <div className="flex flex-col gap-3 xl:flex-row xl:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="w-full shrink-0 sm:w-80">
               <AssetSwitcher
                 assets={assets}
                 selectedTicker={selectedTicker}
                 onSelect={setSelectedTicker}
                 memory={assetMemory}
               />
-            ) : (
-              <p className="rounded-lg border border-hairline/70 bg-inset px-3 py-2.5 text-sm text-ink-muted">
-                Cargando activos…
-              </p>
-            )}
+            </div>
+            <span className="shrink-0 text-xs text-ink-muted">{assets.length} activos</span>
           </div>
-          <span className="shrink-0 text-xs text-ink-muted">{assets.length} activos</span>
-        </div>
 
-        <div className="min-w-0 flex-1">
-          <Watchlist
-            assets={assets}
-            selectedTicker={selectedTicker}
-            onSelect={setSelectedTicker}
-            memory={assetMemory}
-          />
+          <div className="min-w-0 flex-1">
+            <Watchlist
+              assets={assets}
+              selectedTicker={selectedTicker}
+              onSelect={setSelectedTicker}
+              memory={assetMemory}
+            />
+          </div>
         </div>
-      </div>
+      )}
 
-        {error ? (
+        {error && !assetsError ? (
           <div className="rounded-lg border border-status-critical/40 bg-status-critical/10 px-3 py-2 text-sm text-ink">
             {error}
           </div>
         ) : null}
 
-        {firstLoad ? (
+        {assetsError || (!assetsLoading && assets.length === 0) ? null : !selectedTicker || firstLoad ? (
           <DashboardSkeleton />
         ) : (
           <div className={loading ? 'pointer-events-none space-y-5 opacity-60 transition-opacity' : 'space-y-5'}>
             <DecisionHero
               asset={selectedAsset}
               analysis={analysis}
+              error={sectionErrors.analysis}
+              onRetry={retryFetch}
               minConfidence={activeMinConfidence}
               signalHistory={signalHistory}
               editRiskButtonRef={editRiskButtonRef}
@@ -790,13 +843,16 @@ export function MarketsPage() {
         <RiskProfilePanel
           asset={selectedAsset}
           draft={riskDraft}
+          error={riskError}
+          loading={riskLoading}
+          isDefault={Boolean(riskProfile?.is_default)}
           onChange={updateRiskDraft}
+          onRetry={retryRiskProfile}
           onSave={saveRiskProfile}
           onScopeChange={setRiskScopeType}
           saving={riskSaving}
           scopeType={riskScopeType}
           scopeValue={riskScopeValue}
-          source={riskProfile?.source ?? 'default'}
           status={riskStatus}
           bare
         />
@@ -840,17 +896,21 @@ function DashboardSkeleton() {
 function SystemStatusButton({
   health,
   alerts,
+  alertsError,
+  onRetryAlerts,
   loading,
   onRefresh,
 }: {
   health: SystemHealthResponse | null;
   alerts: OperationalAlertsResponse | null;
+  alertsError?: string;
+  onRetryAlerts: () => void;
   loading: boolean;
   onRefresh: () => void;
 }) {
   const healthOk = health?.status === 'ok';
   const alertLevel = alerts?.status;
-  const bad = !health || !healthOk || alertLevel === 'critical' || alertLevel === 'warning';
+  const bad = !health || !healthOk || Boolean(alertsError) || alertLevel === 'critical' || alertLevel === 'warning';
   const dot = !health ? 'bg-ink-muted' : bad ? 'bg-status-warning' : 'bg-status-good';
   const text = !health ? 'Sin lectura' : bad ? 'Revisar' : 'Sistema OK';
 
@@ -878,7 +938,7 @@ function SystemStatusButton({
       panelClassName="w-[min(92vw,22rem)] max-h-[70vh] overflow-y-auto space-y-2 p-2"
     >
       <SystemHealthPanel health={health} loading={loading} onRefresh={onRefresh} />
-      <OperationalAlertsPanel report={alerts} />
+      <OperationalAlertsPanel report={alerts} error={alertsError} onRetry={onRetryAlerts} />
     </Popover>
   );
 }
@@ -919,17 +979,25 @@ function SystemHealthPanel({
 
       <div className="space-y-2 text-sm">
         <InfoRow label="Estado" value={isOk ? 'Listo' : status === 'unknown' ? 'Sin lectura' : 'Revisar'} />
-        <InfoRow label="Entorno" value={health?.environment ?? 'N/D'} />
-        <InfoRow label="Base de datos" value={health?.checks.database?.status ?? 'N/D'} />
-        <InfoRow label="Schema" value={health?.checks.schema?.status ?? 'N/D'} />
+        <InfoRow label="Entorno" value={health?.environment ?? <MissingValue />} />
+        <InfoRow label="Base de datos" value={health?.checks.database?.status ?? <MissingValue />} />
+        <InfoRow label="Schema" value={health?.checks.schema?.status ?? <MissingValue />} />
       </div>
       {missing.length > 0 ? <p className="mt-3 text-xs text-status-warning">Faltan: {missing.join(', ')}</p> : null}
     </section>
   );
 }
 
-function OperationalAlertsPanel({ report }: { report: OperationalAlertsResponse | null }) {
-  const status = report?.status ?? 'unknown';
+function OperationalAlertsPanel({
+  report,
+  error,
+  onRetry,
+}: {
+  report: OperationalAlertsResponse | null;
+  error?: string;
+  onRetry: () => void;
+}) {
+  const status = error ? 'unknown' : (report?.status ?? 'unknown');
   const alerts = report?.alerts ?? [];
   const tone = alertTone(status);
 
@@ -947,7 +1015,9 @@ function OperationalAlertsPanel({ report }: { report: OperationalAlertsResponse 
         <span className={`rounded-md px-2 py-1 text-xs uppercase ${tone.badge}`}>{statusLabel(status)}</span>
       </div>
 
-      {!report ? (
+      {error ? (
+        <MissingData reason={error} onRetry={onRetry} className="py-4" />
+      ) : !report ? (
         <p className="text-sm text-ink-muted">Sin lectura operativa.</p>
       ) : alerts.length === 0 ? (
         <p className="text-sm text-ink-secondary">Sin alertas activas para {report.ticker}.</p>
@@ -1019,117 +1089,130 @@ function statusLabel(status: string) {
   if (status === 'warning') return 'Revision';
   if (status === 'info') return 'Info';
   if (status === 'ok') return 'OK';
-  return 'N/D';
+  return 'Falta información';
 }
 
 function RiskProfilePanel({
   asset,
   draft,
+  error,
+  loading,
+  isDefault,
   onChange,
+  onRetry,
   onSave,
   onScopeChange,
   saving,
   scopeType,
   scopeValue,
-  source,
   status,
   bare = false,
 }: {
   asset?: Asset;
-  draft: RiskProfile;
+  draft: RiskProfile | null;
+  error: string | null;
+  loading: boolean;
+  isDefault: boolean;
   onChange: (field: keyof RiskProfile, value: number | string | boolean) => void;
+  onRetry: () => void;
   onSave: () => void;
   onScopeChange: (scopeType: RiskProfileScopeType) => void;
   saving: boolean;
   scopeType: RiskProfileScopeType;
   scopeValue: string;
-  source: string;
   status: string | null;
   bare?: boolean;
 }) {
   const canUseAssetClass = Boolean(asset?.asset_class);
   const canUseTicker = Boolean(asset?.ticker);
   const Wrapper = bare ? 'div' : 'section';
+  const badge = error || !draft ? null : isDefault ? DEFAULT_RISK_PROFILE_LABEL : 'Perfil guardado';
 
   return (
     <Wrapper className={bare ? '' : 'rounded-lg border border-hairline/70 bg-surface p-4'}>
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {bare ? null : <IconAdjustmentsHorizontal aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
           <h2 className={bare ? 'text-xs uppercase tracking-wide text-ink-muted' : 'text-sm font-medium text-ink'}>
             {bare ? 'Alcance y límites' : 'Perfil'}
           </h2>
         </div>
-        <span className="rounded-md bg-inset px-2 py-1 text-xs uppercase text-ink-muted">{source}</span>
+        {badge ? <span className="rounded-md bg-inset px-2 py-1 text-xs text-ink-muted">{badge}</span> : null}
       </div>
 
-      <div className="space-y-3">
-        <div>
-          <p className="mb-2 text-xs text-ink-muted">Alcance</p>
-          <div className="grid grid-cols-3 gap-1 rounded-lg bg-inset p-1">
-            <ScopeButton active={scopeType === 'default'} label="Default" onClick={() => onScopeChange('default')} />
-            <ScopeButton
-              active={scopeType === 'asset_class'}
-              disabled={!canUseAssetClass}
-              label={asset?.asset_class ?? 'Clase'}
-              onClick={() => onScopeChange('asset_class')}
-            />
-            <ScopeButton
-              active={scopeType === 'ticker'}
-              disabled={!canUseTicker}
-              label={asset?.ticker ?? 'Ticker'}
-              onClick={() => onScopeChange('ticker')}
-            />
+      {error || (!loading && !draft) ? (
+        <MissingData reason={error ?? 'No se pudo cargar el perfil de riesgo.'} onRetry={onRetry} />
+      ) : loading || !draft ? (
+        <SkeletonLines rows={4} />
+      ) : (
+        <div className="space-y-3">
+          <div>
+            <p className="mb-2 text-xs text-ink-muted">Alcance</p>
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-inset p-1">
+              <ScopeButton active={scopeType === 'default'} label="Default" onClick={() => onScopeChange('default')} />
+              <ScopeButton
+                active={scopeType === 'asset_class'}
+                disabled={!canUseAssetClass}
+                label={asset?.asset_class ?? 'Clase'}
+                onClick={() => onScopeChange('asset_class')}
+              />
+              <ScopeButton
+                active={scopeType === 'ticker'}
+                disabled={!canUseTicker}
+                label={asset?.ticker ?? 'Ticker'}
+                onClick={() => onScopeChange('ticker')}
+              />
+            </div>
+            <p className="mt-2 truncate text-xs text-ink-muted">{scopeLabel(scopeType, scopeValue)}</p>
           </div>
-          <p className="mt-2 truncate text-xs text-ink-muted">{scopeLabel(scopeType, scopeValue)}</p>
-        </div>
 
-        <label className="block text-xs text-ink-muted">
-          Nombre
-          <input
-            type="text"
-            value={draft.name}
-            onChange={(event) => onChange('name', event.target.value)}
-            className="mt-1 h-9 w-full rounded-lg border border-hairline/70 bg-inset px-3 text-sm text-ink outline-none transition focus:border-cobalt/40"
-          />
-        </label>
+          <label className="block text-xs text-ink-muted">
+            Nombre
+            <input
+              type="text"
+              value={draft.name}
+              onChange={(event) => onChange('name', event.target.value)}
+              className="mt-1 h-9 w-full rounded-lg border border-hairline/70 bg-inset px-3 text-sm text-ink outline-none transition focus:border-cobalt/40"
+            />
+          </label>
 
-        <PercentField label="Posición máx." value={draft.max_position_size} onChange={(value) => onChange('max_position_size', value)} />
-        <PercentField label="Confianza min" value={draft.min_confidence_to_trade} onChange={(value) => onChange('min_confidence_to_trade', value)} />
-        <PercentField label="Riesgo max" value={draft.max_expected_risk} onChange={(value) => onChange('max_expected_risk', value)} />
-        <PercentField label="Stop" value={draft.stop_loss} onChange={(value) => onChange('stop_loss', value)} />
-        <PercentField label="Objetivo" value={draft.take_profit} onChange={(value) => onChange('take_profit', value)} />
+          <PercentField label="Posición máx." value={draft.max_position_size} onChange={(value) => onChange('max_position_size', value)} />
+          <PercentField label="Confianza min" value={draft.min_confidence_to_trade} onChange={(value) => onChange('min_confidence_to_trade', value)} />
+          <PercentField label="Riesgo max" value={draft.max_expected_risk} onChange={(value) => onChange('max_expected_risk', value)} />
+          <PercentField label="Stop" value={draft.stop_loss} onChange={(value) => onChange('stop_loss', value)} />
+          <PercentField label="Objetivo" value={draft.take_profit} onChange={(value) => onChange('take_profit', value)} />
 
-        <label className="flex items-center justify-between gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-ink-secondary">
-          Permitir short
-          <input
-            type="checkbox"
-            checked={draft.allow_short}
-            onChange={(event) => onChange('allow_short', event.target.checked)}
-            className="h-4 w-4 accent-cobalt"
-          />
-        </label>
+          <label className="flex items-center justify-between gap-3 rounded-lg border border-hairline/70 bg-inset px-3 py-2 text-sm text-ink-secondary">
+            Permitir short
+            <input
+              type="checkbox"
+              checked={draft.allow_short}
+              onChange={(event) => onChange('allow_short', event.target.checked)}
+              className="h-4 w-4 accent-cobalt"
+            />
+          </label>
 
-        <WarmTooltip
-          content="Guardar límites de riesgo para este alcance"
-          side="top"
-          surfaceColor="var(--color-ink)"
-          inkColor="var(--color-canvas)"
-          className="w-full"
-        >
-          <button
-            type="button"
-            onClick={onSave}
-            disabled={saving}
-            className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50"
+          <WarmTooltip
+            content="Guardar límites de riesgo para este alcance"
+            side="top"
+            surfaceColor="var(--color-ink)"
+            inkColor="var(--color-canvas)"
+            className="w-full"
           >
-            <IconDeviceFloppy aria-hidden="true" size={16} stroke={1.75} />
-            {saving ? 'Guardando' : 'Guardar perfil'}
-          </button>
-        </WarmTooltip>
-      </div>
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={saving}
+              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-cobalt/30 bg-cobalt/10 px-3 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <IconDeviceFloppy aria-hidden="true" size={16} stroke={1.75} />
+              {saving ? 'Guardando' : 'Guardar perfil'}
+            </button>
+          </WarmTooltip>
+        </div>
+      )}
 
-      {status && <p className="mt-3 text-sm text-ink-secondary">{status}</p>}
+      {status && !error && <p className="mt-3 text-sm text-ink-secondary">{status}</p>}
     </Wrapper>
   );
 }
@@ -1186,9 +1269,18 @@ function PercentField({ label, value, onChange }: { label: string; value: number
   );
 }
 
+function hasProbabilities(probabilities?: Record<string, number | null | undefined> | null): boolean {
+  if (!probabilities) return false;
+  return (['BUY', 'HOLD', 'SELL'] as const).some(
+    (key) => typeof probabilities[key] === 'number' && Number.isFinite(probabilities[key]),
+  );
+}
+
 function DecisionHero({
   asset,
   analysis,
+  error,
+  onRetry,
   minConfidence,
   signalHistory,
   editRiskButtonRef,
@@ -1196,18 +1288,37 @@ function DecisionHero({
 }: {
   asset?: Asset;
   analysis: Analysis | null;
-  minConfidence: number;
+  error?: string;
+  onRetry: () => void;
+  minConfidence: number | null;
   signalHistory: Signal[];
   editRiskButtonRef: React.RefObject<HTMLButtonElement | null>;
   onEditRisk: () => void;
 }) {
-  const signal = analysis?.signal ?? 'HOLD';
+  if (!analysis || !analysis.signal) {
+    return (
+      <section className="rounded-lg border border-hairline/70 bg-surface p-5">
+        <div className="mb-4 flex items-center gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm text-ink-secondary">{asset?.name ?? 'Activo seleccionado'}</p>
+            <h2 className="font-mono text-2xl font-semibold tracking-normal text-ink">
+              {asset?.ticker ?? '...'}
+            </h2>
+          </div>
+        </div>
+        <MissingData reason={error ?? 'Sin análisis disponible para este activo.'} onRetry={onRetry} />
+      </section>
+    );
+  }
+
+  const signal = analysis.signal;
   const tone = signalTone(signal);
-  const reasons = analysis?.reasons ?? (analysis?.reason ? [analysis.reason] : []);
-  const baseSignal = analysis?.risk?.pre_risk_action;
-  const isUserProfile = analysis?.risk?.profile_source === 'user';
+  const reasons = analysis.reasons ?? (analysis.reason ? [analysis.reason] : []);
+  const baseSignal = analysis.risk?.pre_risk_action;
+  const isUserProfile = analysis.risk?.profile_source === 'user';
   const wasAdjusted = Boolean(baseSignal && baseSignal !== signal);
   const gaugeTone = signal === 'BUY' ? 'emerald' : signal === 'SELL' ? 'red' : 'slate';
+  const showProbabilities = hasProbabilities(analysis.probabilities);
 
   return (
     <section className={`rounded-lg border p-5 ${tone.surface}`}>
@@ -1225,7 +1336,7 @@ function DecisionHero({
             </div>
           </div>
 
-          {analysis?.prediction_timestamp ? (
+          {analysis.prediction_timestamp ? (
             <p className="flex items-center gap-1.5 text-xs text-ink-muted">
               <IconClockHour3 aria-hidden="true" size={14} stroke={1.75} />
               Predicción del {formatDateTime(analysis.prediction_timestamp)}
@@ -1242,7 +1353,7 @@ function DecisionHero({
                 <span className="sr-only">
                   {' '}
                   para {asset?.ticker ?? 'el activo seleccionado'}, confianza{' '}
-                  {formatPercent(analysis?.confidence)}
+                  {formatPercent(analysis.confidence)}
                 </span>
               </p>
             </div>
@@ -1251,27 +1362,29 @@ function DecisionHero({
             ) : null}
             <MetricInline
               label={<InfoLabel label="Horizonte" hint="A cuántos días hacia adelante mira la predicción." />}
-              value={analysis?.model?.horizon ? `${analysis.model.horizon}d` : 'N/D'}
+              value={analysis.model?.horizon ? `${analysis.model.horizon}d` : <MissingValue />}
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <ConfidenceGauge
               label="Confianza"
-              value={analysis?.confidence ?? null}
+              value={analysis.confidence ?? null}
               threshold={minConfidence}
               tone={gaugeTone}
             />
 
-            <div>
-              <p className="mb-1.5 text-xs text-ink-muted">
-                <InfoLabel
-                  label="Distribución del modelo"
-                  hint="Qué tan probable ve el modelo cada opción: comprar, mantener o vender. Suman 100%."
-                />
-              </p>
-              <ProbabilityBar probabilities={analysis?.probabilities} />
-            </div>
+            {showProbabilities ? (
+              <div>
+                <p className="mb-1.5 text-xs text-ink-muted">
+                  <InfoLabel
+                    label="Distribución del modelo"
+                    hint="Qué tan probable ve el modelo cada opción: comprar, mantener o vender. Suman 100%."
+                  />
+                </p>
+                <ProbabilityBar probabilities={analysis.probabilities} />
+              </div>
+            ) : null}
           </div>
 
           {signalHistory.length > 0 ? <SignalSparkline signals={signalHistory} /> : null}
@@ -1280,8 +1393,8 @@ function DecisionHero({
             <RiskAdjustmentNotice
               baseSignal={baseSignal ?? signal}
               finalSignal={signal}
-              profileName={analysis?.risk?.profile_name}
-              reasons={analysis?.risk?.blocked_reasons ?? []}
+              profileName={analysis.risk?.profile_name}
+              reasons={analysis.risk?.blocked_reasons ?? []}
               userProfile={isUserProfile}
             />
           )}
@@ -1304,12 +1417,12 @@ function DecisionHero({
           <MetricBox
             icon={<IconShieldCheck aria-hidden="true" size={16} stroke={1.75} />}
             label={<InfoLabel label="Posición" hint="Qué parte de tu capital sugiere usar el perfil de riesgo en este activo." />}
-            value={formatPercent(analysis?.risk?.position_size)}
+            value={formatPercent(analysis.risk?.position_size)}
           />
           <MetricBox
             icon={<IconGauge aria-hidden="true" size={16} stroke={1.75} />}
             label="Riesgo esperado"
-            value={formatPercent(analysis?.expected_risk ?? null)}
+            value={formatPercent(analysis.expected_risk ?? null)}
           />
           <WarmTooltip
             content="Editar los límites de riesgo del activo"
@@ -1380,10 +1493,36 @@ function RiskAdjustmentNotice({
   );
 }
 
-function RiskPanel({ analysis, onEdit }: { analysis: Analysis | null; onEdit?: () => void }) {
+function RiskPanel({
+  analysis,
+  analysisError,
+  riskProfile,
+  riskError,
+  onRetryAnalysis,
+  onRetryRisk,
+  onEdit,
+}: {
+  analysis: Analysis | null;
+  analysisError?: string;
+  riskProfile: RiskProfileResponse | null;
+  riskError?: string | null;
+  onRetryAnalysis: () => void;
+  onRetryRisk: () => void;
+  onEdit?: () => void;
+}) {
   const risk = analysis?.risk;
   const blocked = risk?.blocked_reasons ?? [];
-  const profileLabel = risk?.profile_source === 'user' ? risk.profile_name || 'usuario' : 'global';
+  const profileLabel: ReactNode = riskError ? (
+    <MissingValue reason={riskError} />
+  ) : risk?.profile_source === 'user' ? (
+    risk.profile_name || 'usuario'
+  ) : riskProfile?.is_default ? (
+    DEFAULT_RISK_PROFILE_LABEL
+  ) : riskProfile?.profile.name ? (
+    riskProfile.profile.name
+  ) : (
+    <MissingValue />
+  );
 
   return (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
@@ -1393,11 +1532,13 @@ function RiskPanel({ analysis, onEdit }: { analysis: Analysis | null; onEdit?: (
           <h2 className="text-sm font-medium text-ink">Riesgo</h2>
         </div>
         <div className="flex items-center gap-2">
-          {blocked.length > 0 ? (
-            <span className="rounded-md bg-status-warning/15 px-2 py-1 text-xs text-status-warning">Bloqueada</span>
-          ) : (
-            <span className="rounded-md bg-status-good/15 px-2 py-1 text-xs text-status-good">Activa</span>
-          )}
+          {analysis && !analysisError ? (
+            blocked.length > 0 ? (
+              <span className="rounded-md bg-status-warning/15 px-2 py-1 text-xs text-status-warning">Bloqueada</span>
+            ) : (
+              <span className="rounded-md bg-status-good/15 px-2 py-1 text-xs text-status-good">Activa</span>
+            )
+          ) : null}
           {onEdit ? (
             <button
               type="button"
@@ -1410,32 +1551,54 @@ function RiskPanel({ analysis, onEdit }: { analysis: Analysis | null; onEdit?: (
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <SmallMetric label="Tamaño" value={formatPercent(risk?.position_size)} />
-        <SmallMetric label="Stop" value={formatPercent(risk?.stop_loss)} />
-        <SmallMetric label="Objetivo" value={formatPercent(risk?.take_profit)} />
-      </div>
+      {analysisError ? (
+        <MissingData reason={analysisError} onRetry={onRetryAnalysis} />
+      ) : (
+        <>
+          <div className="grid grid-cols-3 gap-3">
+            <SmallMetric label="Tamaño" value={formatPercent(risk?.position_size)} />
+            <SmallMetric label="Stop" value={formatPercent(risk?.stop_loss)} />
+            <SmallMetric label="Objetivo" value={formatPercent(risk?.take_profit)} />
+          </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <SmallMetric label="Perfil" value={profileLabel} />
-        <SmallMetric label="Base" value={risk?.pre_risk_action ?? analysis?.signal ?? 'N/D'} />
-      </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <SmallMetric label="Perfil" value={profileLabel} />
+            <SmallMetric label="Base" value={risk?.pre_risk_action ?? analysis?.signal ?? <MissingValue />} />
+          </div>
 
-      {blocked.length > 0 && (
-        <div className="mt-4 space-y-2">
-          {blocked.map((reason) => (
-            <div key={reason} className="flex items-center gap-2 rounded-lg border border-status-warning/35 bg-status-warning/10 px-3 py-2 text-sm text-ink">
-              <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-status-warning" />
-              {humanizeReason(reason)}
+          {blocked.length > 0 && (
+            <div className="mt-4 space-y-2">
+              {blocked.map((reason) => (
+                <div key={reason} className="flex items-center gap-2 rounded-lg border border-status-warning/35 bg-status-warning/10 px-3 py-2 text-sm text-ink">
+                  <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-status-warning" />
+                  {humanizeReason(reason)}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
+          )}
+        </>
       )}
+
+      {riskError ? (
+        <MissingData
+          reason={riskError}
+          onRetry={onRetryRisk}
+          className={analysis && !analysisError ? 'mt-3 py-4' : 'mt-3 py-4'}
+        />
+      ) : null}
     </section>
   );
 }
 
-function ModelPanel({ analysis }: { analysis: Analysis | null }) {
+function ModelPanel({
+  analysis,
+  error,
+  onRetry,
+}: {
+  analysis: Analysis | null;
+  error?: string;
+  onRetry?: () => void;
+}) {
   const model = analysis?.model;
   const feedback = analysis?.feedback;
 
@@ -1445,23 +1608,29 @@ function ModelPanel({ analysis }: { analysis: Analysis | null }) {
         <IconBrain aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />
         <h2 className="text-sm font-medium text-ink">Modelo</h2>
       </div>
-      <div className="space-y-3 text-sm">
-        <InfoRow label="Nombre" value={model?.name ?? 'Indicadores'} />
-        <InfoRow label="Versión" value={model?.version ?? 'Fallback'} />
-        <InfoRow label="Feature set" value={model?.feature_set ?? 'N/D'} />
-        <InfoRow label="Label" value={model?.label_method ?? 'N/D'} />
-        <InfoRow label="Resultado" value={feedbackLabel(feedback)} />
-      </div>
+      {error ? (
+        <MissingData reason={error} onRetry={onRetry} />
+      ) : (
+        <div className="space-y-3 text-sm">
+          <InfoRow label="Nombre" value={model?.name ?? <MissingValue />} />
+          <InfoRow label="Versión" value={model?.version ?? <MissingValue />} />
+          <InfoRow label="Feature set" value={model?.feature_set ?? <MissingValue />} />
+          <InfoRow label="Label" value={model?.label_method ?? <MissingValue />} />
+          <InfoRow label="Resultado" value={analysis ? feedbackLabel(feedback) : <MissingValue />} />
+        </div>
+      )}
     </section>
   );
 }
 
 function AnalystConsensusPanel({
   consensus,
-  failed,
+  error,
+  onRetry,
 }: {
   consensus: AnalystConsensusResponse | null;
-  failed?: boolean;
+  error?: string;
+  onRetry: () => void;
 }) {
   return (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
@@ -1477,12 +1646,8 @@ function AnalystConsensusPanel({
         ) : null}
       </div>
 
-      {failed ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudo cargar el consenso de analistas"
-        />
+      {error ? (
+        <MissingData reason={error} onRetry={onRetry} />
       ) : !consensus ? (
         <EmptyState
           icon={<IconUsers aria-hidden="true" size={24} stroke={1.75} />}
@@ -1532,7 +1697,7 @@ function recommendationLabel(key: string): string {
     underperform: 'Bajo rendimiento',
     outperform: 'Sobre rendimiento',
   };
-  return labels[key?.toLowerCase?.() ?? ''] ?? key ?? 'N/D';
+  return labels[key?.toLowerCase?.() ?? ''] ?? (key || 'Falta información');
 }
 
 function recommendationTone(key: string): string {
@@ -1546,7 +1711,15 @@ function recommendationTone(key: string): string {
   return 'bg-surface-2 text-ink-secondary';
 }
 
-function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: boolean }) {
+function BacktestPanel({
+  rows,
+  error,
+  onRetry,
+}: {
+  rows: BacktestSummaryRow[];
+  error?: string;
+  onRetry: () => void;
+}) {
   const latest = rows[0];
 
   return (
@@ -1559,18 +1732,13 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
         <span className="text-xs text-ink-muted">{rows.length}</span>
       </div>
 
-      {failed ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudieron cargar los backtests"
-        />
+      {error ? (
+        <MissingData reason={error} onRetry={onRetry} />
       ) : !latest ? (
         <EmptyState
           icon={<IconChartBar aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin backtests persistidos"
-          hint="Se generan al promover un modelo con el job de reentrenamiento."
-          command="py -3.14 -m brain.run_retraining_job --tickers <TICKER>"
+          hint="El modelo se reentrena solo cada domingo."
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[320px_minmax(0,1fr)] xl:items-start">
@@ -1591,14 +1759,14 @@ function BacktestPanel({ rows, failed }: { rows: BacktestSummaryRow[]; failed?: 
                 header: 'Modelo',
                 render: (row) => (
                   <span className="whitespace-nowrap text-ink">
-                    {row.model?.name ?? 'Modelo'}:{row.model?.version ?? row.name ?? 'N/D'}
+                    {row.model?.name ?? 'Modelo'}:{row.model?.version ?? row.name ?? <MissingValue />}
                   </span>
                 ),
               },
               { key: 'retorno', header: METRIC_COPY.result.label, numeric: true, render: (row) => <span className={metricTone(row.metrics?.total_return)}>{formatPercent(row.metrics?.total_return)}</span> },
               { key: 'dd', header: METRIC_COPY.worstDrop.label, numeric: true, render: (row) => formatPercent(row.metrics?.max_drawdown) },
               { key: 'pf', header: 'PF', numeric: true, render: (row) => formatNumber(row.metrics?.profit_factor) },
-              { key: 'fecha', header: 'Fecha', numeric: true, priority: 'secondary', render: (row) => (row.created_at ? formatShortDate(row.created_at) : 'N/D') },
+              { key: 'fecha', header: 'Fecha', numeric: true, priority: 'secondary', render: (row) => (row.created_at ? formatShortDate(row.created_at) : <MissingValue />) },
             ]}
           />
         </div>
@@ -1611,16 +1779,24 @@ function PaperTradingPanel({
   onPersist,
   paper,
   runs,
+  runsError,
+  riskError,
+  onRetryRisk,
   saving,
   status,
-  failed,
+  error,
+  onRetry,
 }: {
   onPersist: () => void;
   paper: PaperTradingResponse | null;
   runs: PaperTradingRunRow[];
+  runsError?: string;
+  riskError?: string | null;
+  onRetryRisk: () => void;
   saving: boolean;
   status: string | null;
-  failed?: boolean;
+  error?: string;
+  onRetry: () => void;
 }) {
   const metrics = paper?.metrics;
   const note = paper ? paperTradingNote(metrics) : null;
@@ -1663,19 +1839,15 @@ function PaperTradingPanel({
         Qué habría pasado si hubieras seguido las señales del modelo, sin arriesgar dinero real.
       </p>
       {status ? <p className="mb-4 text-xs text-ink-secondary">{status}</p> : null}
+      {riskError ? <MissingData reason={riskError} onRetry={onRetryRisk} className="mb-4 py-4" /> : null}
 
-      {failed ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudo cargar la simulación"
-        />
+      {error ? (
+        <MissingData reason={error} onRetry={onRetry} />
       ) : !paper ? (
         <EmptyState
           icon={<IconActivity aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin simulación disponible"
-          hint="Necesita predicciones guardadas para este activo."
-          command="py -3.14 -m brain.run_inference_job"
+          hint="Las predicciones se generan solas después de la descarga diaria."
         />
       ) : (
         <div className="space-y-4">
@@ -1698,7 +1870,11 @@ function PaperTradingPanel({
                 </div>
                 <span className="inline-flex items-center gap-1 text-xs text-ink-muted">
                   <InfoLabel label={METRIC_COPY.costPerOperation.label} hint={METRIC_COPY.costPerOperation.hint} />
-                  {formatCostPercent((metrics?.fee_bps ?? 0) + (metrics?.slippage_bps ?? 0))}
+                  {metrics?.fee_bps == null || metrics?.slippage_bps == null ? (
+                    <MissingValue />
+                  ) : (
+                    formatCostPercent(metrics.fee_bps + metrics.slippage_bps)
+                  )}
                 </span>
               </div>
               {note ? <p className="mb-3 rounded-md bg-inset px-3 py-2 text-xs text-ink-secondary">{note}</p> : null}
@@ -1707,7 +1883,7 @@ function PaperTradingPanel({
               </Suspense>
             </div>
 
-            <PaperTradingRunsPanel rows={runs} />
+            <PaperTradingRunsPanel rows={runs} error={runsError} onRetry={onRetry} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2 xl:items-start">
@@ -1719,7 +1895,7 @@ function PaperTradingPanel({
                   rows={recentTrades}
                   getRowKey={(row, i) => `trade-${row.timestamp ?? i}`}
                   columns={[
-                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
+                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : <MissingValue />) },
                     { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{actionLabel(row.action)}</span> },
                     { key: 'delta', header: 'Cambio de posición', numeric: true, priority: 'secondary', render: (row) => formatPercent(row.exposure_delta) },
                     { key: 'costo', header: 'Costo', numeric: true, render: (row) => formatBasisPoints(row.cost) },
@@ -1744,7 +1920,7 @@ function PaperTradingPanel({
                   rows={recentSignals}
                   getRowKey={(row, i) => `signal-${row.timestamp ?? i}`}
                   columns={[
-                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
+                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : <MissingValue />) },
                     { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{actionLabel(row.action)}</span> },
                     { key: 'precio', header: 'Precio', numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.price) },
                     { key: 'posicion', header: 'Posición', render: (row) => positionLabel(row.position_state) },
@@ -1760,7 +1936,15 @@ function PaperTradingPanel({
   );
 }
 
-function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
+function PaperTradingRunsPanel({
+  rows,
+  error,
+  onRetry,
+}: {
+  rows: PaperTradingRunRow[];
+  error?: string;
+  onRetry: () => void;
+}) {
   const best = [...rows].sort((a, b) => (b.metrics?.total_return ?? -Infinity) - (a.metrics?.total_return ?? -Infinity))[0];
 
   return (
@@ -1768,14 +1952,18 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
       <div className="mb-3 flex items-center justify-between gap-3">
         <div>
           <h3 className="text-sm font-medium text-ink">Simulaciones guardadas</h3>
-          <p className="text-xs text-ink-muted">
-            {rows.length > 0 && best ? `Mejor resultado: ${formatPercent(best.metrics?.total_return)}` : 'Todavía no guardas ninguna'}
-          </p>
+          {error ? null : (
+            <p className="text-xs text-ink-muted">
+              {rows.length > 0 && best ? `Mejor resultado: ${formatPercent(best.metrics?.total_return)}` : 'Todavía no guardas ninguna'}
+            </p>
+          )}
         </div>
-        <span className="text-xs text-ink-muted">{rows.length}</span>
+        {error ? null : <span className="text-xs text-ink-muted">{rows.length}</span>}
       </div>
 
-      {rows.length === 0 ? (
+      {error ? (
+        <MissingData reason={error} onRetry={onRetry} />
+      ) : rows.length === 0 ? (
         <EmptyState
           icon={<IconDeviceFloppy aria-hidden="true" size={24} stroke={1.75} />}
           title="Aún no hay simulaciones guardadas"
@@ -1793,7 +1981,7 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
               render: (row) => (
                 <span className="whitespace-nowrap text-ink">
                   {row.model?.name ?? row.params?.model_name ?? 'Modelo'}:
-                  {row.model?.version ?? row.params?.model_version ?? row.name ?? 'N/D'}
+                  {row.model?.version ?? row.params?.model_version ?? row.name ?? <MissingValue />}
                 </span>
               ),
             },
@@ -1801,7 +1989,7 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
             { key: 'dd', header: METRIC_COPY.worstDrop.label, numeric: true, render: (row) => formatPercent(row.metrics?.max_drawdown) },
             { key: 'trades', header: METRIC_COPY.operations.label, numeric: true, render: (row) => formatCount(row.metrics?.trade_count) },
             { key: 'equity', header: METRIC_COPY.accountValue.label, numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.metrics?.final_equity) },
-            { key: 'fecha', header: 'Fecha', numeric: true, priority: 'secondary', render: (row) => (row.created_at ? formatShortDate(row.created_at) : 'N/D') },
+            { key: 'fecha', header: 'Fecha', numeric: true, priority: 'secondary', render: (row) => (row.created_at ? formatShortDate(row.created_at) : <MissingValue />) },
           ]}
         />
       )}
@@ -1811,10 +1999,12 @@ function PaperTradingRunsPanel({ rows }: { rows: PaperTradingRunRow[] }) {
 
 function FeedbackQualityPanel({
   report,
-  failed,
+  error,
+  onRetry,
 }: {
   report: FeedbackSummaryResponse | null;
-  failed?: boolean;
+  error?: string;
+  onRetry: () => void;
 }) {
   const summary = report?.summary;
   const actionRows = report?.by_action ?? [];
@@ -1829,12 +2019,8 @@ function FeedbackQualityPanel({
         <span className="text-xs text-ink-muted">{formatCount(summary?.evaluated_predictions)}</span>
       </div>
 
-      {failed ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudo cargar el feedback"
-        />
+      {error ? (
+        <MissingData reason={error} onRetry={onRetry} />
       ) : !report || !summary?.evaluated_predictions ? (
         <EmptyState
           icon={<IconShieldCheck aria-hidden="true" size={24} stroke={1.75} />}
@@ -1870,10 +2056,12 @@ function FeedbackQualityPanel({
 
 function PredictionHistoryPanel({
   rows,
-  failed,
+  error,
+  onRetry,
 }: {
   rows: PredictionAuditRow[];
-  failed?: boolean;
+  error?: string;
+  onRetry: () => void;
 }) {
   return (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
@@ -1885,12 +2073,8 @@ function PredictionHistoryPanel({
         <span className="text-xs text-ink-muted">{rows.length}</span>
       </div>
 
-      {failed ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudo cargar el historial"
-        />
+      {error ? (
+        <MissingData reason={error} onRetry={onRetry} />
       ) : rows.length === 0 ? (
         <EmptyState
           icon={<IconInbox aria-hidden="true" size={24} stroke={1.75} />}
@@ -1903,14 +2087,14 @@ function PredictionHistoryPanel({
           rows={rows}
           getRowKey={(row, i) => String(row.prediction_id ?? row.timestamp ?? i)}
           columns={[
-            { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : 'N/D') },
+            { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : <MissingValue />) },
             { key: 'accion', header: 'Acción', priority: 'secondary', render: (row) => <span className={`font-medium ${signalTone(row.action).text}`}>{actionLabel(row.action)}</span> },
             {
               key: 'modelo',
               header: 'Modelo',
               render: (row) => (
                 <span className="whitespace-nowrap text-ink">
-                  {row.model?.name ?? 'Modelo'}:{row.model?.version ?? 'N/D'}
+                  {row.model?.name ?? 'Modelo'}:{row.model?.version ?? <MissingValue />}
                 </span>
               ),
             },
@@ -1954,13 +2138,13 @@ function PricePanel({
   prices,
   ticker,
   signals,
-  failed,
+  error,
   onRetry,
 }: {
   prices: PricePoint[];
   ticker: string;
   signals: { timestamp?: string; action: Signal }[];
-  failed: boolean;
+  error?: string;
   onRetry: () => void;
 }) {
   const latest = prices[0];
@@ -1989,12 +2173,10 @@ function PricePanel({
             <FinancialChart data={prices} signals={signals} />
           </Suspense>
         </>
-      ) : failed ? (
-        <EmptyState
-          variant="error"
-          icon={<IconAlertTriangle aria-hidden="true" size={24} stroke={1.75} />}
-          title="No se pudo cargar el histórico"
-          hint="La API respondió con error para este activo."
+      ) : error ? (
+        <MissingData
+          reason={error}
+          hint="Vuelve a intentarlo cuando el servicio esté disponible."
           onRetry={onRetry}
           className="min-h-[420px] justify-center"
         />
@@ -2002,8 +2184,7 @@ function PricePanel({
         <EmptyState
           icon={<IconChartBar aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin histórico de precio"
-          hint="Carga datos de mercado para este activo."
-          command="py -3.14 -m collector.run_market_data_job --tickers <TICKER> --feature-sets technical_v2"
+          hint="Los datos de este activo se descargan solos cada día a las 06:20."
           className="min-h-[420px] justify-center"
         />
       )}
@@ -2021,18 +2202,28 @@ function StatusPill({ source, loading }: { source?: string; loading: boolean }) 
     );
   }
 
-  const isPrediction = source === 'prediction';
-  const isDemo = source === 'demo_indicators';
-  return (
-    <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink-secondary">
-      {isPrediction ? (
+  if (source === 'prediction') {
+    return (
+      <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink-secondary">
         <IconCircleCheck aria-hidden="true" size={16} stroke={1.75} className="text-status-good" />
-      ) : isDemo ? (
-        <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="text-status-warning" />
-      ) : (
+        Modelo activo
+      </span>
+    );
+  }
+
+  if (source === 'fallback_indicators') {
+    return (
+      <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink-secondary">
         <IconCircleMinus aria-hidden="true" size={16} stroke={1.75} className="text-status-warning" />
-      )}
-      {isPrediction ? 'Modelo activo' : isDemo ? 'Datos demo' : 'Indicadores'}
+        Indicadores
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-2 rounded-lg border border-hairline/70 bg-surface-2 px-3 py-2 text-sm text-ink-muted">
+      <IconCircleMinus aria-hidden="true" size={16} stroke={1.75} className="text-ink-muted" />
+      Falta información
     </span>
   );
 }
@@ -2057,26 +2248,14 @@ function RelativeTime({ since }: { since: number }) {
 
 function SourceRibbon({ source }: { source?: string }) {
   if (!source || source === 'prediction') return null;
-  const demo = source === 'demo_indicators';
   return (
     <div
       role="status"
-      className={`flex items-start gap-2 rounded-lg border px-3 py-2 text-sm text-ink ${
-        demo
-          ? 'border-status-critical/40 bg-status-critical/10'
-          : 'border-status-warning/40 bg-status-warning/10'
-      }`}
+      className="flex items-start gap-2 rounded-lg border border-status-warning/40 bg-status-warning/10 px-3 py-2 text-sm text-ink"
     >
-      <IconAlertTriangle
-        aria-hidden="true"
-        size={16}
-        stroke={1.75}
-        className={`mt-0.5 shrink-0 ${demo ? 'text-status-critical' : 'text-status-warning'}`}
-      />
+      <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="mt-0.5 shrink-0 text-status-warning" />
       <p>
-        {demo
-          ? 'Modo demo: las lecturas son sintéticas y no representan datos reales de mercado.'
-          : 'Sin modelo versionado para este activo: se muestran indicadores técnicos, no una predicción del modelo.'}
+        Sin modelo versionado para este activo: se muestran indicadores técnicos, no una predicción del modelo.
       </p>
     </div>
   );
@@ -2091,7 +2270,7 @@ function MetricInline({ label, value }: { label: ReactNode; value: ReactNode }) 
   );
 }
 
-function MetricBox({ icon, label, value }: { icon?: ReactNode; label: ReactNode; value: string }) {
+function MetricBox({ icon, label, value }: { icon?: ReactNode; label: ReactNode; value: ReactNode }) {
   return (
     <div className="rounded-lg border border-hairline/70 bg-inset p-3">
       {icon ? <div className="mb-2 text-ink-secondary">{icon}</div> : null}
@@ -2115,7 +2294,7 @@ function MetricLabel({ term }: { term: keyof typeof METRIC_COPY }) {
   return <InfoLabel label={METRIC_COPY[term].label} hint={METRIC_COPY[term].hint} />;
 }
 
-function InfoRow({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: { label: string; value: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 border-b border-hairline/45 pb-2 last:border-b-0 last:pb-0">
       <span className="text-ink-muted">{label}</span>
@@ -2172,17 +2351,17 @@ function percentInputValue(value: number) {
 }
 
 function formatNumber(value?: number | null) {
-  if (value === null || value === undefined || Number.isNaN(value)) return 'N/D';
+  if (value === null || value === undefined || Number.isNaN(value)) return 'Falta información';
   return value.toFixed(2);
 }
 
 function formatBasisPoints(value?: number | null) {
-  if (value === null || value === undefined || Number.isNaN(value)) return 'N/D';
+  if (value === null || value === undefined || Number.isNaN(value)) return 'Falta información';
   return `${(value * 10_000).toFixed(1)} bps`;
 }
 
 function formatCount(value?: number | null) {
-  if (value === null || value === undefined || Number.isNaN(value)) return 'N/D';
+  if (value === null || value === undefined || Number.isNaN(value)) return 'Falta información';
   return String(Math.round(value));
 }
 
@@ -2208,7 +2387,7 @@ function formatCurrency(value: number) {
 }
 
 function formatCurrencyOrNA(value?: number | null) {
-  if (value === null || value === undefined || Number.isNaN(value)) return 'N/D';
+  if (value === null || value === undefined || Number.isNaN(value)) return 'Falta información';
   return formatCurrency(value);
 }
 

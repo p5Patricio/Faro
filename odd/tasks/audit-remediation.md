@@ -172,7 +172,7 @@ Outside the repository
 | B1.3 | S3 | delegated (Neon, bulk deletions/docs) | done | claude/remediation-b1-3 |
 | B1.4 | S2, S3 | inline | done (CI result on the PR) | ee8e866 |
 | B2.1 | S1 | delegated (Neon) | done | claude/remediation-b2-1 |
-| B2.2 | S1 | delegated (Neon) | pending | — |
+| B2.2 | S1 | delegated (Neon) | done | claude/remediation-b2-2 |
 | B3.1 | S4 | delegated (Neon) | pending | — |
 | B3.2 | S4 | delegated (Neon) | pending | — |
 | B3.3 | S4 | inline | pending | — |
@@ -234,4 +234,14 @@ Outside the repository
   `tests/test_no_synthetic_data.py` covers every former demo route. Claude fixed
   `tests/test_api_hardening.py` (it relied on demo data). Suite 1,066 passed + 1 skipped, ruff clean.
   Risk: item 3 (response contract the UI reads; requested change, UI follows in B2.2).
-- Next: B2.2 (UI "Falta información aquí"). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L10 (2026-12-18): B2.2 by Neon on `claude/remediation-b2-2`: `MissingData` ("Falta información aquí"
+  + reason + hint + retry) and `MissingValue`; `lib/apiError.ts`; demo banners/chips and `is_demo` gone;
+  `EmptyState` no longer shows shell commands; 'N/D' and missing-number "—" replaced in Mercados, Panorama,
+  Inicio and Mapa de calor (Claude finished Gauge and TransactionsPanel). Vitest 189 passed, lint clean,
+  build OK (main chunk still 979 kB, B4.2).
+- L11 (2026-12-18): independent Neon verifier on B2.1+B2.2 found 2 blockers (Mercados defaulted a failed
+  analysis to "Mantener"/0% and swallowed analysis/alerts/paper-run errors) and S1 gaps (hash-derived
+  heatmap market caps shown as "estimada", `change_pct = 0` with one close, risk profile defaults on DB
+  error, `?? 0` amounts, swallowed 503 details in macro/finance/home). One correction batch by Neon fixed
+  all; checked by Claude: ruff clean, pytest 1,070 passed, Vitest 193 passed, build OK.
+- Next: Phase 3 (B3.1 split `api/main.py`). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { API_BASE_URL } from '../../../lib/apiBase.ts';
+import { apiErrorDetail } from '../../../lib/apiError.ts';
 import type { HeatmapMarket, HeatmapTile } from '../types.ts';
 
 interface ResourceState<T> {
@@ -34,9 +35,9 @@ export function useHeatmap(market: HeatmapMarket = 'us'): ResourceState<HeatmapT
       if (requestId !== latestRequest.current) return;
       loadedMarket.current = market;
       setData(response.data);
-    } catch {
+    } catch (caught) {
       if (requestId !== latestRequest.current) return;
-      setError('No se pudo cargar el mapa de mercado.');
+      setError(apiErrorDetail(caught, 'No se pudo cargar el mapa de mercado.'));
     } finally {
       if (requestId === latestRequest.current) setLoading(false);
     }

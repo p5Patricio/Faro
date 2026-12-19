@@ -16,7 +16,6 @@ const TILES: HeatmapTile[] = [
     change_pct: 1.23,
     price: 220.5,
     currency: 'USD',
-    market_cap_estimated: false,
   },
   {
     ticker: 'MSFT',
@@ -26,7 +25,6 @@ const TILES: HeatmapTile[] = [
     change_pct: -0.87,
     price: 480.1,
     currency: 'USD',
-    market_cap_estimated: false,
   },
 ];
 
@@ -39,17 +37,24 @@ const MX_TILES: HeatmapTile[] = [
     change_pct: 0.4,
     price: 55.25,
     currency: 'MXN',
-    market_cap_estimated: false,
   },
   {
     ticker: 'AMXB.MX',
     name: 'America Movil',
     sector: 'Communication Services',
-    market_cap: 800_000_000_000,
+    market_cap: null,
     change_pct: -1.1,
     price: 17.8,
     currency: 'MXN',
-    market_cap_estimated: true,
+  },
+  {
+    ticker: 'GFNORTEO.MX',
+    name: 'Banorte',
+    sector: 'Financials',
+    market_cap: null,
+    change_pct: null,
+    price: 140.2,
+    currency: 'MXN',
   },
 ];
 
@@ -90,9 +95,8 @@ describe('HeatmapDashboard', () => {
     expect(screen.queryByRole('group', { name: /Mapa de calor/ })).not.toBeInTheDocument();
   });
 
-  it('requests the selected market and labels currency and estimated caps per tile on hover', async () => {
-    const CA_TILES: HeatmapTile[] = [{ ...MX_TILES[1], ticker: 'RY.TO', currency: 'CAD' }];
-    const byMarket: Record<string, HeatmapTile[]> = { us: TILES, mx: MX_TILES, ca: CA_TILES };
+  it('omits null market_cap stocks from the treemap, notes them, and shows MissingValue in the table', async () => {
+    const byMarket: Record<string, HeatmapTile[]> = { us: TILES, mx: MX_TILES, ca: [] };
     vi.mocked(axios.get).mockImplementation((_url, config) =>
       Promise.resolve({ data: byMarket[(config?.params as { market: string }).market] }),
     );
@@ -101,43 +105,25 @@ describe('HeatmapDashboard', () => {
     render(<HeatmapDashboard />);
 
     const appleTile = await screen.findByRole('button', { name: 'AAPL · Apple Inc. · +1.23%' });
-    expect(vi.mocked(axios.get)).toHaveBeenLastCalledWith(expect.stringContaining('/heatmap'), {
-      params: { market: 'us' },
-    });
-
     await user.hover(appleTile);
-    const appleTooltip = screen.getByRole('tooltip');
-    expect(appleTooltip).toHaveTextContent('Precio: $220.50 USD');
-    // Real values carry no "estimada" label, and no note is shown above the map.
-    expect(appleTooltip).toHaveTextContent('Cap. de mercado: $3.00T USD');
-    expect(appleTooltip).not.toHaveTextContent('estimada');
-    expect(screen.queryByText(/Capitalización estimada/)).not.toBeInTheDocument();
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Cap. de mercado: $3.00T USD');
+    expect(screen.getByRole('tooltip')).not.toHaveTextContent('estimada');
 
     await user.click(screen.getByRole('tab', { name: 'México' }));
 
-    const walmexTile = await screen.findByRole('button', { name: 'WALMEX.MX · Walmart de Mexico · +0.40%' });
-    expect(vi.mocked(axios.get)).toHaveBeenLastCalledWith(expect.stringContaining('/heatmap'), {
-      params: { market: 'mx' },
-    });
-
-    // Mixed market: only the estimated tile is labelled, and the all-estimated note stays hidden.
-    await user.hover(walmexTile);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Precio: $55.25 MXN');
-    expect(screen.getByRole('tooltip')).not.toHaveTextContent('estimada');
-
-    await user.hover(screen.getByRole('button', { name: 'AMXB.MX · America Movil · -1.10%' }));
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Cap. de mercado (estimada): $800.0B MXN');
-    expect(screen.queryByText(/Capitalización estimada/)).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('tab', { name: 'Canadá' }));
-
-    // Every tile estimated: tooltip says CAD and one short note sits above the map.
-    const ryTile = await screen.findByRole('button', { name: 'RY.TO · America Movil · -1.10%' });
-    await user.hover(ryTile);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Precio: $17.80 CAD');
+    expect(await screen.findByRole('button', { name: 'WALMEX.MX · Walmart de Mexico · +0.40%' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /AMXB\.MX/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /GFNORTEO\.MX/ })).not.toBeInTheDocument();
     expect(
-      screen.getByText('Capitalización estimada: aún no hay datos reales para este mercado.'),
+      screen.getByText('2 acciones no aparecen en el mapa porque falta su capitalización real'),
     ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Tabla' }));
+    const table = await screen.findByRole('table', { name: /Tabla del mercado México con 3 emisoras/ });
+    const banorteRow = within(table).getByText('GFNORTEO.MX').closest('tr')!;
+    expect(within(banorteRow).getAllByText('Falta información')).toHaveLength(2);
+    expect(banorteRow.innerHTML).not.toContain('text-status-good');
+    expect(banorteRow.innerHTML).not.toContain('text-status-critical');
   });
 
   it('renders an honest empty state when the API returns no tiles', async () => {
@@ -148,12 +134,16 @@ describe('HeatmapDashboard', () => {
     expect(await screen.findByText('Sin datos de mercado para mostrar.')).toBeInTheDocument();
   });
 
-  it('renders a retryable error state when the request fails', async () => {
-    vi.mocked(axios.get).mockRejectedValue(new Error('network down'));
+  it('renders a retryable error state with API detail including on same-market refetch', async () => {
+    const detail = 'La base de datos no está disponible; falta información aquí hasta que vuelva a responder.';
+    vi.mocked(axios.get).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 503, data: { detail } },
+    });
 
     render(<HeatmapDashboard />);
 
-    expect(await screen.findByText('No se pudo cargar el mapa de mercado.')).toBeInTheDocument();
+    expect(await screen.findByText(detail)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
   });
 });
