@@ -5,14 +5,19 @@ import { API_BASE_URL } from '../../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../../lib/apiError.ts';
 import { queryKeys } from '../../../lib/queryKeys.ts';
 import { DEFAULT_SPACE, useFinanceSpace } from '../space.ts';
+import { financeKeys } from '../queryKeys.ts';
 import type {
   BudgetPayload,
+  CategorizeResult,
+  CategoryRulePayload,
+  CategoryRuleResult,
   FinanceAccount,
   FinanceBudget,
   FinanceCategory,
   FinanceGoal,
   FinanceSummary,
   FinanceTransaction,
+  FinanceTrend,
   GoalPayload,
   NetWorthPayload,
   NetWorthSnapshot,
@@ -294,5 +299,55 @@ export function usePutGoalMutation() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.finance.goals(space) });
     },
+  });
+}
+
+// -- Trend and auto-categorization -------------------------------------------
+
+/** Last `months` months ending at `month`. Resolves with an error when the endpoint is unavailable. */
+export function useFinanceTrend(month: string, months = 6): ResourceState<FinanceTrend | null> {
+  const { space } = useFinanceSpace();
+  const query = useQuery<FinanceTrend>({
+    queryKey: financeKeys.trend(space, month, months),
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<FinanceTrend>(`${FINANCE_BASE_URL}/trend`, {
+        params: { space, months, end: month },
+        signal,
+      });
+      return response.data;
+    },
+  });
+
+  return useFinanceQueryState(query, null, 'No se pudo cargar la tendencia.');
+}
+
+/** Categorizes the month's uncategorized rows with the saved rules. */
+export function useCategorizeMutation(month: string) {
+  const queryClient = useQueryClient();
+  const { space } = useFinanceSpace();
+  return useMutation({
+    mutationFn: async () => {
+      const response = await axios.post<CategorizeResult>(`${FINANCE_BASE_URL}/categorize`, null, {
+        params: { space, month },
+      });
+      return response.data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.finance.all(space) }),
+  });
+}
+
+/** Teaches a merchant rule and categorizes the uncategorized rows that match it. */
+export function usePutCategoryRuleMutation() {
+  const queryClient = useQueryClient();
+  const { space } = useFinanceSpace();
+  return useMutation({
+    mutationFn: async (payload: CategoryRulePayload) => {
+      const response = await axios.put<CategoryRuleResult>(`${FINANCE_BASE_URL}/category-rules`, payload, {
+        params: { space },
+      });
+      return response.data;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.finance.all(space) }),
   });
 }

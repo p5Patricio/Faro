@@ -239,6 +239,8 @@ export interface MonthlySummary {
   // Income/expense rows left out of every figure above because they are in a
   // foreign currency with no FX rate. Optional: absent means none.
   unconverted_transactions?: number;
+  // Income/expense rows with no category; absent (older API) means none.
+  uncategorized_count?: number;
 }
 
 export type BreakdownBucket = 'necesidad' | 'deseo' | 'ahorro_inversion' | 'sin_categoria';
@@ -359,4 +361,31 @@ export interface FinanceSummary {
   investable_surplus: InvestableSurplusSummary;
   subscriptions: SubscriptionsSummary;
   cash_flow_forecast: CashFlowForecastSummary;
+}
+
+// -- Trend and auto-categorization -------------------------------------------
+
+export interface TrendMonth {
+  month: string;
+  income_cents: number;
+  expense_cents: number;
+}
+
+export interface FinanceTrend {
+  months: TrendMonth[];
+}
+
+export interface CategorizeResult {
+  categorized: number;
+}
+
+export interface CategoryRulePayload {
+  pattern: string;
+  category_id: string;
+  kind: FinanceCategoryKind;
+}
+
+export interface CategoryRuleResult {
+  rule: { id?: string; pattern: string; category_id: string; kind: FinanceCategoryKind };
+  categorized: number;
 }

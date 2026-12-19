@@ -1,5 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react';
-import { IconAlertTriangle, IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { IconAlertTriangle, IconChevronDown, IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react';
 import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
@@ -19,7 +19,7 @@ import {
 } from './hooks/useFinanceApi.ts';
 import { DEFAULT_SPACE, useFinanceSpace } from './space.ts';
 import { formatMonth, formatMonthLabel, shiftMonth } from './lib/format.ts';
-import { MonthSummaryPanel } from './components/MonthSummaryPanel.tsx';
+import { ResumenTab } from './components/ResumenTab.tsx';
 import { CategoryBreakdownPanel } from './components/CategoryBreakdownPanel.tsx';
 import { NetWorthPanel } from './components/NetWorthPanel.tsx';
 import { RecurringBillsPanel } from './components/RecurringBillsPanel.tsx';
@@ -36,16 +36,24 @@ interface SectionOption {
   label: string;
 }
 
-const SECTION_OPTIONS: SectionOption[] = [
+const MAIN_TABS: SectionOption[] = [
   { value: 'resumen', label: 'Resumen' },
+  { value: 'movimientos', label: 'Movimientos' },
+  { value: 'recurrentes', label: 'Pagos fijos' },
+  { value: 'metas', label: 'Metas' },
+];
+
+const MORE_OPTIONS: SectionOption[] = [
   { value: 'categorias', label: 'Categorías' },
   { value: 'patrimonio', label: 'Patrimonio' },
-  { value: 'recurrentes', label: 'Recurrentes' },
-  { value: 'metas', label: 'Metas' },
   { value: 'excedente', label: 'Excedente' },
-  { value: 'movimientos', label: 'Movimientos' },
   { value: 'facturas', label: 'Facturas' },
 ];
+
+const TAB_CLASS = 'touch-target shrink-0 whitespace-nowrap rounded-t pb-3 pt-1 text-sm font-semibold transition-colors focus-ring';
+
+/** Movements filter set from the Resumen: `null` = only uncategorized, a string = one category. */
+type MovementsFilter = { categoryId: string | null } | null;
 
 /**
  * Anchor-positioned animated tab underline (per modern-web-guidance's
@@ -89,6 +97,9 @@ export function FinanceDashboard() {
   const [month, setMonth] = useState(() => formatMonth());
   const [section, setSection] = useState<FinanceSection>('resumen');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [filter, setFilter] = useState<MovementsFilter>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   const { space, name: spaceName, spaces, selectable, setSpace } = useFinanceSpace();
   const summary = useFinanceSummary(month);
@@ -97,10 +108,39 @@ export function FinanceDashboard() {
   const netWorth = useFinanceNetWorth();
   const recurringBills = useFinanceRecurringBills();
   const goals = useFinanceGoals();
-  const transactions = useFinanceTransactions({ month, limit: 100 });
+  const transactions = useFinanceTransactions({ month, limit: 500 });
 
   const noopRefresh = useCallback(() => undefined, []);
   const openNewTransaction = useCallback(() => setDrawerOpen(true), []);
+
+  const filteredTransactions = useMemo(
+    () =>
+      filter === null
+        ? transactions.data
+        : transactions.data.filter((row) => (filter.categoryId === null ? row.category_id === null : row.category_id === filter.categoryId)),
+    [transactions.data, filter],
+  );
+  const filterLabel =
+    filter === null ? null : filter.categoryId === null ? 'Sin revisar' : (categories.data.find((c) => c.id === filter.categoryId)?.name ?? 'Categoría');
+
+  const goTo = useCallback((next: FinanceSection) => {
+    setSection(next);
+    setMoreOpen(false);
+    if (next !== 'movimientos') setFilter(null);
+  }, []);
+  const reviewMovements = useCallback((categoryId?: string | null) => {
+    setFilter(categoryId === undefined ? null : { categoryId });
+    setSection('movimientos');
+  }, []);
+
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const close = (event: MouseEvent) => {
+      if (!moreRef.current?.contains(event.target as Node)) setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    return () => document.removeEventListener('mousedown', close);
+  }, [moreOpen]);
 
   const firstLoad = summary.loading && !summary.data && categories.loading;
   const referenceDataFailed = Boolean(categories.error || accounts.error);
@@ -108,12 +148,14 @@ export function FinanceDashboard() {
   let sectionContent: ReactNode;
   if (section === 'resumen') {
     sectionContent = (
-      <MonthSummaryPanel
-        summary={summary.data?.monthly_summary ?? null}
+      <ResumenTab
+        summary={summary.data}
+        month={month}
         loading={summary.loading}
         error={summary.error}
         onAddTransaction={openNewTransaction}
-        onGoToTransactions={() => setSection('movimientos')}
+        onGoToBills={() => goTo('recurrentes')}
+        onReviewMovements={reviewMovements}
       />
     );
   } else if (section === 'categorias') {
@@ -168,7 +210,7 @@ export function FinanceDashboard() {
         history={summary.data.history}
         netWorth={summary.data.net_worth}
         onAddTransaction={openNewTransaction}
-        onNavigateSection={setSection}
+        onNavigateSection={goTo}
       />
     ) : (
       <Panel
@@ -197,7 +239,7 @@ export function FinanceDashboard() {
   } else {
     sectionContent = (
       <TransactionsPanel
-        transactions={transactions.data}
+        transactions={filteredTransactions}
         categories={categories.data}
         accounts={accounts.data}
         loading={transactions.loading}
@@ -212,41 +254,12 @@ export function FinanceDashboard() {
     <div className="space-y-5">
       <style>{FINANCE_TABS_STYLE}</style>
 
-      {selectable ? (
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor="finance-space" className="text-sm font-medium text-ink-secondary">
-            Espacio
-          </label>
-          <select
-            id="finance-space"
-            value={space}
-            onChange={(event) => setSpace(event.target.value)}
-            className="focus-ring touch-target rounded-lg border border-hairline bg-surface px-3 py-2 text-sm text-ink"
-          >
-            {spaces.map((item) => (
-              <option key={item.slug} value={item.slug}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          {space !== DEFAULT_SPACE && spaceName ? (
-            <p className="rounded-lg border border-beam/40 bg-beam/10 px-3 py-1.5 text-sm font-semibold text-ink">
-              Estás viendo: {spaceName}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">Finanzas personales</p>
-          <h1 className="font-display mt-1 text-[28px] font-medium leading-none text-ink first-letter:uppercase">
+          <h1 className="font-display text-[28px] font-medium leading-none text-ink first-letter:uppercase">
             {formatMonthLabel(month)}
           </h1>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5">
             <IconButton
               onClick={() => setMonth((current) => shiftMonth(current, -1))}
               className="touch-target h-8 w-8 rounded-lg border border-hairline bg-surface text-ink-secondary hover:border-hairline hover:bg-surface-2 hover:text-ink-secondary"
@@ -264,7 +277,33 @@ export function FinanceDashboard() {
               icon={<IconChevronRight aria-hidden="true" size={16} stroke={1.75} />}
             />
           </div>
+        </div>
 
+        <div className="flex flex-wrap items-center gap-3">
+          {selectable ? (
+            <div className="flex items-center gap-2">
+              <label htmlFor="finance-space" className="text-sm font-medium text-ink-secondary">
+                Espacio
+              </label>
+              <select
+                id="finance-space"
+                value={space}
+                onChange={(event) => setSpace(event.target.value)}
+                className="focus-ring touch-target rounded-lg border border-hairline bg-surface px-3 py-2 text-sm text-ink"
+              >
+                {spaces.map((item) => (
+                  <option key={item.slug} value={item.slug}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+              {space !== DEFAULT_SPACE && spaceName ? (
+                <p className="rounded-md border border-beam/40 bg-beam/10 px-2 py-1 text-xs font-semibold text-ink">
+                  Estás viendo: {spaceName}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           <WarmTooltip
             content="Registrar un ingreso, gasto o transferencia"
             side="bottom"
@@ -273,11 +312,11 @@ export function FinanceDashboard() {
           >
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
+              onClick={openNewTransaction}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-beam px-4 text-sm font-semibold text-canvas transition hover:brightness-105"
             >
               <IconPlus aria-hidden="true" size={16} stroke={1.75} />
-              Nueva transacción
+              Registrar gasto
             </button>
           </WarmTooltip>
         </div>
@@ -291,20 +330,21 @@ export function FinanceDashboard() {
       ) : null}
 
       <div className="finance-tabs border-b border-hairline">
+        <div className="flex items-end gap-6">
         <div
           role="tablist"
           aria-label="Secciones de finanzas"
           className="flex gap-6 overflow-x-auto"
           onKeyDown={(event) => {
             if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+            const index = MAIN_TABS.findIndex((option) => option.value === section);
+            if (index < 0) return;
             event.preventDefault();
-            const index = SECTION_OPTIONS.findIndex((option) => option.value === section);
             const delta = event.key === 'ArrowRight' ? 1 : -1;
-            const next = (index + delta + SECTION_OPTIONS.length) % SECTION_OPTIONS.length;
-            setSection(SECTION_OPTIONS[next].value);
+            goTo(MAIN_TABS[(index + delta + MAIN_TABS.length) % MAIN_TABS.length].value);
           }}
         >
-          {SECTION_OPTIONS.map((option) => {
+          {MAIN_TABS.map((option) => {
             const active = option.value === section;
             return (
               <button
@@ -315,19 +355,74 @@ export function FinanceDashboard() {
                 aria-controls={`finanzas-panel-${option.value}`}
                 aria-selected={active}
                 tabIndex={active ? 0 : -1}
-                onClick={() => setSection(option.value)}
-                className={cn(
-                  'touch-target shrink-0 whitespace-nowrap rounded-t pb-3 pt-1 text-sm font-semibold transition-colors focus-ring',
-                  active ? 'finance-tab-active text-ink' : 'text-ink-muted hover:text-ink-secondary',
-                )}
+                onClick={() => goTo(option.value)}
+                className={cn(TAB_CLASS, active ? 'finance-tab-active text-ink' : 'text-ink-muted hover:text-ink-secondary')}
               >
                 {option.label}
               </button>
             );
           })}
         </div>
+          <div ref={moreRef} className="relative">
+            <button
+              type="button"
+              id={MORE_OPTIONS.some((o) => o.value === section) ? `finanzas-tab-${section}` : undefined}
+              aria-haspopup="menu"
+              aria-expanded={moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setMoreOpen(false);
+              }}
+              className={cn(
+                TAB_CLASS,
+                'inline-flex items-center gap-1',
+                MORE_OPTIONS.some((o) => o.value === section) ? 'finance-tab-active text-ink' : 'text-ink-muted hover:text-ink-secondary',
+              )}
+            >
+              {MORE_OPTIONS.find((o) => o.value === section)?.label ?? 'Más'}
+              <IconChevronDown aria-hidden="true" size={14} stroke={1.75} />
+            </button>
+            {moreOpen ? (
+              <div
+                role="menu"
+                aria-label="Más secciones"
+                className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-lg border border-hairline bg-surface py-1 shadow-lg"
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setMoreOpen(false);
+                  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+                  event.preventDefault();
+                  const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+                  const at = items.indexOf(document.activeElement as HTMLElement);
+                  items[(at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+                }}
+              >
+                {MORE_OPTIONS.map((option, index) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="menuitem"
+                    autoFocus={index === 0}
+                    onClick={() => goTo(option.value)}
+                    className="focus-ring block w-full px-3 py-2 text-left text-sm text-ink hover:bg-surface-2"
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        </div>
         <span aria-hidden="true" className="finance-tab-underline" />
       </div>
+
+      {section === 'movimientos' && filterLabel ? (
+        <p className="flex items-center gap-3 text-sm text-ink-secondary">
+          Mostrando: <strong className="text-ink">{filterLabel}</strong>
+          <button type="button" onClick={() => setFilter(null)} className="focus-ring rounded text-cobalt underline">
+            Quitar filtro
+          </button>
+        </p>
+      ) : null}
 
       <div
         role="tabpanel"

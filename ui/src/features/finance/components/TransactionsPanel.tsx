@@ -9,7 +9,7 @@ import { useToast } from '../../../components/ui/Toast.tsx';
 import { apiErrorDetail } from '../../../lib/apiError.ts';
 import { cn } from '../../../lib/cn.ts';
 import { formatCents, formatShortDate } from '../lib/format.ts';
-import { usePutTransactionMutation } from '../hooks/useFinanceApi.ts';
+import { usePutCategoryRuleMutation, usePutTransactionMutation } from '../hooks/useFinanceApi.ts';
 import { TransactionForm } from './TransactionForm.tsx';
 import type { FinanceAccount, FinanceCategory, FinanceTransaction } from '../types.ts';
 
@@ -68,6 +68,9 @@ export function TransactionsPanel({
   // Rows removed from the list right away; the real soft-delete is sent when the undo toast expires.
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(new Set());
   const [actionError, setActionError] = useState<string | null>(null);
+  const ruleMutation = usePutCategoryRuleMutation();
+  const [learned, setLearned] = useState<{ merchant: string; categoryId: string; kind: FinanceTransaction['kind'] } | null>(null);
+  const [ruleResult, setRuleResult] = useState<string | null>(null);
 
   const categoryById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
   const accountById = useMemo(() => new Map(accounts.map((a) => [a.id, a])), [accounts]);
@@ -106,6 +109,40 @@ export function TransactionsPanel({
     }
   };
 
+  const assignCategory = async (transaction: FinanceTransaction, categoryId: string) => {
+    setActionError(null);
+    setRuleResult(null);
+    try {
+      await putTransactionMutation.mutateAsync({
+        client_id: transaction.client_id,
+        account_id: transaction.account_id,
+        category_id: categoryId,
+        kind: transaction.kind,
+        amount_cents: transaction.amount_cents,
+        currency: transaction.currency,
+        occurred_at: transaction.occurred_at,
+        merchant: transaction.merchant ?? undefined,
+        notes: transaction.notes ?? undefined,
+        source: 'ui',
+      });
+      setLearned(transaction.merchant ? { merchant: transaction.merchant, categoryId, kind: transaction.kind } : null);
+      onChanged();
+    } catch (caught) {
+      setActionError(apiErrorDetail(caught, 'No se pudo guardar la categoría. Inténtalo de nuevo.'));
+    }
+  };
+
+  const applyToSimilar = async () => {
+    if (!learned) return;
+    try {
+      const result = await ruleMutation.mutateAsync({ pattern: learned.merchant, category_id: learned.categoryId, kind: learned.kind });
+      setRuleResult(`Se ordenaron ${result.categorized} movimientos parecidos.`);
+      setLearned(null);
+    } catch (caught) {
+      setActionError(apiErrorDetail(caught, 'No se pudo aplicar a movimientos parecidos.'));
+    }
+  };
+
   const softDelete = (transaction: FinanceTransaction) => {
     setActionError(null);
     setHidden(transaction.id, true);
@@ -132,11 +169,11 @@ export function TransactionsPanel({
         <EmptyState
           icon={<IconReceipt aria-hidden="true" size={24} stroke={1.75} />}
           title="Sin movimientos este mes"
-          hint="Usa “+ Nueva transacción” para empezar a registrar tus finanzas."
+          hint="Usa “Registrar gasto” para empezar a registrar tus finanzas."
           action={
             onAddTransaction ? (
               <button type="button" onClick={onAddTransaction} className={ACTION_BUTTON_CLASS}>
-                + Nueva transacción
+                Registrar gasto
               </button>
             ) : undefined
           }
@@ -174,10 +211,28 @@ export function TransactionsPanel({
                   <tr key={row.id} className="transition-colors hover:bg-surface-2/60">
                     <td className="whitespace-nowrap px-3.5 py-3 text-ink-secondary">{formatShortDate(row.occurred_at)}</td>
                     <td className="px-3.5 py-3">
-                      <span className="flex items-center gap-1.5 text-ink">
-                        {category?.emoji ? <span aria-hidden="true">{category.emoji}</span> : null}
-                        {category?.name ?? 'Sin categoría'}
-                      </span>
+                      {category || row.kind === 'transfer' ? (
+                        <span className="flex items-center gap-1.5 text-ink">
+                          {category?.emoji ? <span aria-hidden="true">{category.emoji}</span> : null}
+                          {category?.name ?? 'Sin categoría'}
+                        </span>
+                      ) : (
+                        <select
+                          aria-label={`Categoría de ${row.merchant ?? 'movimiento'}`}
+                          value=""
+                          onChange={(event) => event.target.value && void assignCategory(row, event.target.value)}
+                          className="focus-ring max-w-40 rounded-md border border-hairline bg-surface px-2 py-1 text-sm text-ink-secondary"
+                        >
+                          <option value="">Elegir categoría</option>
+                          {categories
+                            .filter((item) => item.kind === row.kind)
+                            .map((item) => (
+                              <option key={item.id} value={item.id}>
+                                {item.name}
+                              </option>
+                            ))}
+                        </select>
+                      )}
                     </td>
                     <td className="hidden px-3.5 py-3 text-ink-secondary md:table-cell">
                       {accountById.get(row.account_id)?.name ?? 'Cuenta sin nombre'}
@@ -222,6 +277,20 @@ export function TransactionsPanel({
           </table>
         </div>
       )}
+
+      {learned ? (
+        <p className="mt-3 flex flex-wrap items-center gap-3 text-sm text-ink-secondary">
+          Guardado. ¿Hay más de «{learned.merchant}»?
+          <button type="button" onClick={() => void applyToSimilar()} disabled={ruleMutation.isPending} className={ACTION_BUTTON_CLASS}>
+            Aplicar a movimientos parecidos
+          </button>
+        </p>
+      ) : null}
+      {ruleResult ? (
+        <p role="status" className="mt-3 text-sm text-status-good">
+          {ruleResult}
+        </p>
+      ) : null}
 
       {actionError ? (
         <p role="alert" className="mt-3 text-xs text-status-critical">
