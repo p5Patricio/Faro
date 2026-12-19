@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { DataTable, type Column } from '../../components/ui/DataTable.tsx';
+import { MissingValue } from '../../components/ui/MissingData.tsx';
 import { formatChangeWithMark, formatMarketCap, sectorName } from './heatmapFormat.ts';
 import type { HeatmapTile } from './types.ts';
 
@@ -26,20 +27,35 @@ const COLUMNS: Column<HeatmapTile>[] = [
     key: 'change',
     header: 'Cambio',
     numeric: true,
-    render: (tile) => <span className={changeClass(tile.change_pct)}>{formatChangeWithMark(tile.change_pct)}</span>,
+    render: (tile) =>
+      Number.isFinite(tile.change_pct) ? (
+        <span className={changeClass(tile.change_pct)}>{formatChangeWithMark(tile.change_pct)}</span>
+      ) : (
+        <MissingValue reason="Sin variación diaria" />
+      ),
   },
   {
     key: 'cap',
     header: 'Cap. de mercado',
     numeric: true,
-    render: (tile) => `${formatMarketCap(tile.market_cap)}${tile.market_cap_estimated ? ' (estimada)' : ''}`,
+    render: (tile) =>
+      Number.isFinite(tile.market_cap) ? (
+        `${formatMarketCap(tile.market_cap)}${tile.market_cap_estimated ? ' (estimada)' : ''}`
+      ) : (
+        <MissingValue reason="Sin capitalización de mercado" />
+      ),
   },
   {
     key: 'price',
     header: 'Precio',
     numeric: true,
     priority: 'secondary',
-    render: (tile) => `$${tile.price.toFixed(2)} ${tile.currency}`,
+    render: (tile) =>
+      Number.isFinite(tile.price) ? (
+        `$${tile.price.toFixed(2)} ${tile.currency}`
+      ) : (
+        <MissingValue reason="Sin precio reciente" />
+      ),
   },
 ];
 

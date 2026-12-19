@@ -1,12 +1,11 @@
 import {
-  IconAlertTriangle,
   IconArrowDown,
   IconArrowUp,
   IconClock,
   IconMinus,
   IconWorld,
 } from '@tabler/icons-react';
-import { EmptyState } from '../../components/ui/EmptyState.tsx';
+import { MissingData, MissingValue } from '../../components/ui/MissingData.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { cn } from '../../lib/cn.ts';
@@ -18,10 +17,9 @@ import { useMarketsOverview } from './useMarketsOverview.ts';
 const NUMBER_FORMAT = new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const DAY_FORMAT = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
 const TIMESTAMP_FORMAT = new Intl.DateTimeFormat('es-MX', { dateStyle: 'medium', timeStyle: 'short' });
-const MISSING = '—';
 
 function formatLast(item: MarketItem): string {
-  if (!Number.isFinite(item.last)) return MISSING;
+  if (!Number.isFinite(item.last)) return 'Falta información';
   if (item.unit === 'percent') return `${NUMBER_FORMAT.format(item.last)}%`;
   if (item.unit === 'price' && item.currency) {
     try {
@@ -46,7 +44,7 @@ function formatTimestamp(value: string): string | null {
 
 /** Direction comes from the sign, an arrow and the colour -- never the colour alone. */
 function ChangeIndicator({ value }: { value: number }) {
-  if (!Number.isFinite(value)) return <span className="text-sm text-ink-muted">{MISSING}</span>;
+  if (!Number.isFinite(value)) return <MissingValue reason="Sin variación diaria" className="text-sm" />;
   const rounded = Math.round(value * 100) / 100;
   const sign = rounded > 0 ? '+' : rounded < 0 ? '-' : '';
   const Icon = rounded > 0 ? IconArrowUp : rounded < 0 ? IconArrowDown : IconMinus;
@@ -72,7 +70,9 @@ function MarketCard({ item }: { item: MarketItem }) {
         <p className="font-mono text-xs text-ink-muted">{item.ticker}</p>
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <span className="text-lg font-semibold tabular-nums text-ink">{formatLast(item)}</span>
+        <span className="text-lg font-semibold tabular-nums text-ink">
+          {Number.isFinite(item.last) ? formatLast(item) : <MissingValue reason="Sin último precio" className="text-sm" />}
+        </span>
         <ChangeIndicator value={item.change_pct} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
@@ -121,29 +121,11 @@ export function MarketsOverview() {
       {loading && !data ? (
         <LoadingState />
       ) : error ? (
-        <EmptyState
-          variant="error"
-          icon={<IconWorld aria-hidden="true" size={24} stroke={1.75} />}
-          title={error}
-          onRetry={() => void refetch()}
-        />
+        <MissingData reason={error} onRetry={() => void refetch()} />
       ) : groups.length === 0 ? (
-        <EmptyState
-          icon={<IconWorld aria-hidden="true" size={24} stroke={1.75} />}
-          title="Sin datos de mercado para mostrar."
-        />
+        <MissingData reason="Sin datos de mercado para mostrar." />
       ) : (
         <div className="space-y-5">
-          {data?.is_demo ? (
-            <div
-              role="status"
-              className="flex items-center gap-2 rounded-lg border border-status-warning/50 bg-status-warning/10 px-3 py-2.5 text-sm font-semibold text-ink"
-            >
-              <IconAlertTriangle aria-hidden="true" size={16} stroke={1.75} className="shrink-0 text-status-warning" />
-              Datos de demostración, no son reales
-            </div>
-          ) : null}
-
           <div className="columns-1 gap-5 md:columns-2 xl:columns-3 2xl:columns-4">
             {groups.map((group) => (
               <div key={group.key} className="mb-5 break-inside-avoid">
