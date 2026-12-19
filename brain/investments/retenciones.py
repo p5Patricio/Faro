@@ -1,7 +1,7 @@
 """Parse a CFDI de Retenciones e información de pagos 2.0 (a broker's annual
-constancia) and reconcile it against the investment ledger, using only the
-standard library. Pure: no I/O. Informational: a difference is a hint to ask
-the broker or the accountant, never a tax figure or a verdict.
+constancia) and reconcile it against the investment ledger, using ``defusedxml``
+for safe XML parsing. Pure: no I/O. Informational: a difference is a hint to
+ask the broker or the accountant, never a tax figure or a verdict.
 
 Three complements are understood: ``intereses`` (CveRetenc 16),
 ``dividendos`` (14) and ``enajenaciondeacciones`` (19). Any complement amount
@@ -14,7 +14,10 @@ from __future__ import annotations
 from collections.abc import Mapping
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Any
-from xml.etree import ElementTree
+from xml.etree.ElementTree import Element
+
+from defusedxml import ElementTree as DefusedET
+from defusedxml.common import DefusedXmlException
 
 RET_NS = "http://www.sat.gob.mx/esquemas/retencionpago/2"
 INTEREST_NS = "http://www.sat.gob.mx/esquemas/retencionpago/1/intereses"
@@ -54,13 +57,13 @@ def _int(attributes: Mapping[str, str], field: str) -> int:
         raise RetencionesError(f"El atributo {field} no es válido.") from None
 
 
-def _attributes(parent: ElementTree.Element, *path: tuple[str, str]) -> Mapping[str, str]:
+def _attributes(parent: Element, *path: tuple[str, str]) -> Mapping[str, str]:
     """Attributes of the element at ``path`` (namespace, name pairs), or ``{}`` when it is absent."""
     found = parent.find("/".join(_tag(namespace, name) for namespace, name in path))
     return found.attrib if found is not None else {}
 
 
-def _complement(concept: str, complemento: ElementTree.Element) -> dict[str, Any]:
+def _complement(concept: str, complemento: Element) -> dict[str, Any]:
     if concept == "intereses":
         a = _attributes(complemento, (INTEREST_NS, "Intereses"))
         return {
@@ -92,12 +95,11 @@ def _complement(concept: str, complemento: ElementTree.Element) -> dict[str, Any
 def parse_retenciones(xml: bytes) -> dict[str, Any]:
     if len(xml) > MAX_XML_BYTES:
         raise RetencionesError("El archivo es demasiado grande para ser una constancia de retenciones.")
-    # A constancia never declares a DTD; refusing one rules out entity-expansion tricks.
-    if b"<!DOCTYPE" in xml.upper():
-        raise RetencionesError("El XML declara un DOCTYPE; una constancia de retenciones no lo usa.")
     try:
-        root = ElementTree.fromstring(xml)
-    except ElementTree.ParseError:
+        root = DefusedET.fromstring(xml, forbid_dtd=True, forbid_entities=True, forbid_external=True)
+    except DefusedXmlException:
+        raise RetencionesError("El XML declara un DOCTYPE; una constancia de retenciones no lo usa.") from None
+    except DefusedET.ParseError:
         raise RetencionesError("El archivo no es XML válido.") from None
     if root.tag != _tag(RET_NS, "Retenciones") or root.get("Version") != "2.0":
         raise RetencionesError("Solo se admiten constancias de retenciones versión 2.0 (retenciones:Retenciones).")
@@ -110,14 +112,15 @@ def parse_retenciones(xml: bytes) -> dict[str, Any]:
     if issuer is None or receiver is None or period is None or totals is None:
         raise RetencionesError("Faltan los nodos Emisor, Receptor, Periodo o Totales.")
     stamp = complemento.find(_tag(TFD_NS, "TimbreFiscalDigital")) if complemento is not None else None
-    if stamp is None or not stamp.get("UUID"):
+    stamp_uuid = stamp.get("UUID") if stamp is not None else None
+    if complemento is None or not stamp_uuid:
         raise RetencionesError("La constancia no está timbrada (falta el TimbreFiscalDigital con su UUID).")
 
     cve_retenc = root.get("CveRetenc") or ""
     concept = CONCEPT_BY_CVE.get(cve_retenc, "otro")
     receiver_rfc = _attributes(receiver, (RET_NS, "Nacional")).get("RfcR")
     return {
-        "uuid": stamp.get("UUID").lower(),
+        "uuid": stamp_uuid.lower(),
         "folio": root.get("FolioInt"),
         "issued_at": root.get("FechaExp"),
         "year": _int(period.attrib, "Ejercicio"),

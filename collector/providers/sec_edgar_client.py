@@ -107,7 +107,7 @@ def _redact(text: str, user_agent: str | None) -> str:
 def _response_detail(response: Any, user_agent: str | None) -> str:
     try:
         detail = str(response.json())
-    except Exception:
+    except (ValueError, TypeError, AttributeError):
         detail = str(getattr(response, "text", "") or getattr(response, "url", ""))
     return _redact(detail, user_agent)
 

@@ -6,24 +6,20 @@ mode", so every route requires a live repository and returns 503 (Spanish
 ``PUT /api/risk-profile`` pattern exactly.
 
 Import-order note: this module imports ``get_repository`` from
-``api.main`` to avoid redefining the same dependency twice. ``api/main.py``
-imports THIS module only after ``get_repository`` is already defined in its
-own body (see the comment there), which is what keeps this a one-directional
-import instead of a circular one. Always enter through ``api.main`` (as
-every existing test in this repo already does) rather than importing this
-module directly first.
+``api.dependencies`` so routers can be registered without circular imports.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from api.main import get_repository
+from api.dependencies import get_repository
 from brain.finance.analytics import (
     MIN_TRANSACTIONS_PER_TRAILING_MONTH,
     TRAILING_MONTHS_CONSIDERED,
@@ -102,7 +98,7 @@ class FinanceTransactionPayload(BaseModel):
     merchant: str | None = None
     notes: str | None = None
     source: str = "ui"
-    fx_rate_to_base: float | None = None
+    fx_rate_to_base: Decimal | None = None
     # No `amount_base_cents`: the base amount is always computed server-side
     # (see `_apply_transaction_base_amounts`). Pydantic drops unknown keys, so
     # a client that still sends one is silently ignored, never trusted.
@@ -113,7 +109,7 @@ class FinanceBudgetPayload(BaseModel):
     category_id: uuid.UUID
     period_month: date | None = None
     limit_cents: int = Field(ge=0, le=_MAX_CENTS)
-    percent_of_income: float | None = Field(default=None, ge=0, le=100)
+    percent_of_income: Decimal | None = Field(default=None, ge=0, le=100)
     currency: str = Field(min_length=3, max_length=3)
 
 
@@ -123,7 +119,7 @@ class FinanceNetWorthItemPayload(BaseModel):
     item_type: str = "other"
     amount_cents: int = Field(ge=0, le=_MAX_CENTS)
     currency: str = Field(min_length=3, max_length=3)
-    fx_rate_to_base: float | None = None
+    fx_rate_to_base: Decimal | None = None
     # Three states, told apart by whether the client sent the field at all
     # (`model_fields_set`): true / false classify the asset, an explicit null
     # means "not classified", and an absent field lets the repository keep the

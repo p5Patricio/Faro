@@ -47,7 +47,7 @@ class _UUIDStrLoader(Loader):
     this module's own public contract regardless of caller.
     """
 
-    def load(self, data: bytes | memoryview) -> str:
+    def load(self, data: bytes | bytearray | memoryview[int]) -> str:
         return bytes(data).decode()
 
 
@@ -308,6 +308,14 @@ class _RepositoryBase:
             return self._upsert_by_id_on(cur, table, row)
 
     @staticmethod
+    def _require_row(cur: psycopg.Cursor[dict[str, Any]], context: str) -> dict[str, Any]:
+        """Fetch one row from ``cur`` or raise ``LocalPostgresError`` when absent."""
+        row = cur.fetchone()
+        if row is None:
+            raise LocalPostgresError(f"{context} returned no row")
+        return row
+
+    @staticmethod
     def _upsert_by_id_on(
         cur: psycopg.Cursor[dict[str, Any]], table: str, row: dict[str, Any]
     ) -> dict[str, Any]:
@@ -339,10 +347,10 @@ class _RepositoryBase:
             "INSERT INTO {table} ({cols}) VALUES ({placeholders}) RETURNING *"
         ).format(table=sql.Identifier(table), cols=insert_cols_sql, placeholders=placeholders_sql)
         cur.execute(query, tuple(payload.values()))
-        return cur.fetchone()
+        return _RepositoryBase._require_row(cur, f"INSERT INTO {table}")
 
     def relation_exists(self, name: str) -> bool:
         with self._cursor() as cur:
             cur.execute("SELECT to_regclass(%s) IS NOT NULL AS relation_exists", (name,))
             row = cur.fetchone()
-        return bool(row["relation_exists"])
+        return bool(row["relation_exists"]) if row is not None else False

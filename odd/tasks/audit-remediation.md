@@ -255,4 +255,12 @@ Outside the repository
   by `tests/test_repository_structure.py`. Differential by Claude on the live DB: 29 GET routes (market,
   finance, investments, CFDI, retentions, dashboard, macro) identical except `configured` on news/Telegram,
   explained by the base worktree having no `.env` (environment, not code). Pytest 1,080 passed. Risk: none.
-- Next: B3.3 (Decimal, defusedxml, CORS, ruff/mypy). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L14 (2026-12-18): B3.3 by Neon: finance request rates as `Decimal` (F8), SAT XML parsed with defusedxml
+  (F9; billion-laughs, XXE and UTF-16 DOCTYPE rejected), `*` CORS refused outside tests (F11), 7 silent
+  `except Exception` narrowed or logged, `mypy api` clean and in CI. Claude: ruff, mypy, pytest 1,093
+  passed. Not checked: whether the live `.env` CORS list holds `*` (reading `.env` was not allowed); if it
+  does, the API refuses to start after merge. Risk: item 2 (XML parser and CORS guard).
+- L15 (2026-12-18): independent Neon verifier on B3.3 (item 2): no blockers; defusedxml parsing identical on
+  all fixtures, attacks rejected with the same 422; CORS guard and Decimal shapes as specified. Advisory fixed:
+  Telegram `retry_after` now also catches `OverflowError`. CI green on #53-#60.
+- Next: B3.4 (split `finance_bot` and the finance router). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

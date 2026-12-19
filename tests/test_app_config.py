@@ -20,12 +20,25 @@ def test_development_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_wildcard_cors_disables_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_ENV", "test")
     monkeypatch.setenv("API_CORS_ORIGINS", "*")
 
     config = AppConfig.from_env()
 
     assert config.cors_origins == ("*",)
     assert config.cors_allow_credentials is False
+
+
+@pytest.mark.parametrize("environment", ["development", "staging", "production"])
+@pytest.mark.parametrize("origins", ["*", "http://localhost:5173, *"])
+def test_wildcard_cors_rejected_outside_test(
+    monkeypatch: pytest.MonkeyPatch, environment: str, origins: str
+) -> None:
+    monkeypatch.setenv("APP_ENV", environment)
+    monkeypatch.setenv("API_CORS_ORIGINS", origins)
+
+    with pytest.raises(ValueError, match="API_CORS_ORIGINS.*'\\*'.*test"):
+        AppConfig.from_env()
 
 
 def test_rate_limit_per_minute_parsed_from_env(monkeypatch: pytest.MonkeyPatch) -> None:

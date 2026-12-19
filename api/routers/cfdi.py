@@ -15,7 +15,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
-from api.main import get_repository
+from api.dependencies import get_repository
 from brain.finance.cfdi import MAX_XML_BYTES, CfdiError, deduction_hints, parse_cfdi
 from collector.cfdi_repository import CfdiRepository
 from collector.local_repository import LocalPostgresRepository

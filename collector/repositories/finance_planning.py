@@ -12,10 +12,10 @@ from psycopg import sql
 
 from brain.finance.currency import BASE_CURRENCY, base_amount_cents
 from brain.finance.liquidity import default_is_liquid
-from collector.repositories.base import _LIQUIDITY_PROBE_ATTR, logger
+from collector.repositories.base import _LIQUIDITY_PROBE_ATTR, _RepositoryBase, logger
 
 
-class FinancePlanningMixin:
+class FinancePlanningMixin(_RepositoryBase):
     @staticmethod
     def _base_amount_sql(alias: str = "") -> sql.Composed:
         """SQL twin of ``brain.finance.currency.base_amount_cents``: the
@@ -130,7 +130,7 @@ class FinancePlanningMixin:
         params = tuple(payload[column] for column in columns)
         with self._cursor() as cur:
             cur.execute(query, params)
-            return cur.fetchone()
+            return self._require_row(cur, "UPSERT finance_budgets")
 
     def get_finance_net_worth_snapshots(self, *, limit: int = 24) -> list[dict[str, Any]]:
         """Snapshots with totals computed at read time via a filtered
@@ -210,7 +210,8 @@ class FinancePlanningMixin:
                 ) AS present
                 """
             )
-            present = bool(cur.fetchone()["present"])
+            present_row = cur.fetchone()
+            present = bool(present_row["present"]) if present_row is not None else False
 
         if present:
             try:
@@ -246,7 +247,7 @@ class FinancePlanningMixin:
     def upsert_finance_net_worth_snapshot(
         self,
         *,
-        snapshot_date: str,
+        snapshot_date: str | date,
         notes: str | None,
         items: list[dict[str, Any]],
     ) -> dict[str, Any]:
@@ -278,7 +279,7 @@ class FinancePlanningMixin:
                 """,
                 (snapshot_date, notes),
             )
-            snapshot = cur.fetchone()
+            snapshot = self._require_row(cur, "UPSERT finance_net_worth_snapshots")
             snapshot_id = snapshot["id"]
 
             # The classifications this snapshot already holds, read before the
@@ -336,7 +337,7 @@ class FinancePlanningMixin:
                         """,
                         values,
                     )
-                prepared_item = cur.fetchone()
+                prepared_item = self._require_row(cur, "INSERT INTO finance_net_worth_items")
                 prepared_item.setdefault("is_liquid", None)
                 prepared_items.append(prepared_item)
 

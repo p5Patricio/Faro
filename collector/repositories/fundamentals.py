@@ -13,7 +13,7 @@ import pandas as pd
 from psycopg import sql
 
 from collector.providers.base import AnalystConsensus
-from collector.repositories.base import _where_clause
+from collector.repositories.base import _RepositoryBase, _where_clause
 
 # SEC XBRL fact store (db/migrations/0006_fundamental_facts.sql). The natural key
 # includes filed_date, so a restatement of an earlier period is a new row (INSERT
@@ -67,7 +67,7 @@ ANALYST_CONSENSUS_COLUMNS: tuple[str, ...] = (
 ANALYST_CONSENSUS_KEY: tuple[str, ...] = ("asset_id", "fetched_at")
 
 
-class FundamentalsMixin:
+class FundamentalsMixin(_RepositoryBase):
     # -- Fundamental facts -------------------------------------------------
 
     def upsert_fundamental_facts(
