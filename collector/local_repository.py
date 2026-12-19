@@ -34,6 +34,7 @@ from collector.repositories.base import (
 from collector.repositories.base import (
     logger as logger,
 )
+from collector.repositories.finance_categorization import FinanceCategorizationMixin
 from collector.repositories.finance_ledger import FinanceLedgerMixin
 from collector.repositories.finance_planning import FinancePlanningMixin
 from collector.repositories.finance_recurring_bills import FinanceRecurringBillsMixin
@@ -61,6 +62,7 @@ class LocalPostgresRepository(
     NotificationsMixin,
     IngestionMixin,
     FinanceLedgerMixin,
+    FinanceCategorizationMixin,
     FinancePlanningMixin,
     FinanceRecurringBillsMixin,
     _RepositoryBase,

@@ -333,6 +333,7 @@ def test_get_summary_degrades_gracefully_with_no_data(
             },
             "converted_transactions": 0,
             "unconverted_transactions": 0,
+            "uncategorized_count": 0,
         },
         "category_breakdown": [],
         "history": {
