@@ -260,4 +260,7 @@ Outside the repository
   `except Exception` narrowed or logged, `mypy api` clean and in CI. Claude: ruff, mypy, pytest 1,093
   passed. Not checked: whether the live `.env` CORS list holds `*` (reading `.env` was not allowed); if it
   does, the API refuses to start after merge. Risk: item 2 (XML parser and CORS guard).
+- L15 (2026-12-18): independent Neon verifier on B3.3 (item 2): no blockers; defusedxml parsing identical on
+  all fixtures, attacks rejected with the same 422; CORS guard and Decimal shapes as specified. Advisory fixed:
+  Telegram `retry_after` now also catches `OverflowError`. CI green on #53-#60.
 - Next: B3.4 (split `finance_bot` and the finance router). B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
