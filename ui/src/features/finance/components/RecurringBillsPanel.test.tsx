@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
 import { RecurringBillsPanel } from './RecurringBillsPanel.tsx';
 import type { RecurringBill } from '../types.ts';
 
@@ -43,7 +44,7 @@ function makeBill(overrides: Partial<RecurringBill> = {}): RecurringBill {
 }
 
 function renderPanel(bills: RecurringBill[], onChanged: () => void | Promise<unknown> = () => {}) {
-  return render(<RecurringBillsPanel bills={bills} categories={[]} accounts={[]} onChanged={onChanged} />);
+  return renderWithQuery(<RecurringBillsPanel bills={bills} categories={[]} accounts={[]} onChanged={onChanged} />);
 }
 
 describe('RecurringBillsPanel next due date', () => {

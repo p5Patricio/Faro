@@ -1,10 +1,11 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import App from '../App.tsx';
 import { STAGGERED_MENU_PANEL_WIDTH } from '../components/reactbits/StaggeredMenu.tsx';
 import { THEME_STORAGE_KEY } from '../lib/theme.ts';
+import { renderWithQuery } from '../test/renderWithQuery.tsx';
 
 vi.mock('axios');
 
@@ -81,7 +82,7 @@ describe('AppShell, routing, and theme', () => {
   });
 
   it('renders the home dashboard greeting, fluid shell, and SlicedWaves background on "/"', () => {
-    render(<App />);
+    renderWithQuery(<App />);
 
     expect(screen.getByRole('heading', { name: '¡Hola!', level: 1 })).toBeInTheDocument();
 
@@ -96,7 +97,7 @@ describe('AppShell, routing, and theme', () => {
 
   it('navigates via StaggeredMenu to "Finanzas", renders the finance view, and updates the URL', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderWithQuery(<App />);
 
     const menuButton = screen.getByRole('button', { name: 'Abrir menú de navegación' });
     await user.click(menuButton);
@@ -113,7 +114,7 @@ describe('AppShell, routing, and theme', () => {
 
   it('toggles data-theme and persists faro:theme when startViewTransition is absent', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderWithQuery(<App />);
 
     expect(document.documentElement.dataset.theme).toBe('dark');
 
@@ -140,7 +141,7 @@ describe('AppShell, routing, and theme', () => {
     setStartViewTransition(startViewTransitionMock);
 
     const user = userEvent.setup();
-    render(<App />);
+    renderWithQuery(<App />);
 
     const themeSwitch = screen.getByRole('switch', { name: 'Cambiar a tema claro' });
     await user.click(themeSwitch);
@@ -152,7 +153,7 @@ describe('AppShell, routing, and theme', () => {
 
   it('shows WarmTooltip "Abrir menú" when closed and "Cerrar menú" when open on hover', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    renderWithQuery(<App />);
 
     const openButton = screen.getByRole('button', { name: 'Abrir menú de navegación' });
     await user.hover(openButton);
@@ -168,7 +169,7 @@ describe('AppShell, routing, and theme', () => {
   it('pushes the page aside while the menu is open on a wide screen, with no dimming backdrop', async () => {
     setWideViewport(true);
     const user = userEvent.setup();
-    render(<App />);
+    renderWithQuery(<App />);
     const offset = screen.getByTestId('content-offset');
     expect(offset.style.getPropertyValue('--content-offset')).toBe('0px');
 
@@ -183,7 +184,7 @@ describe('AppShell, routing, and theme', () => {
   it('keeps covering the page, with a backdrop, on a narrow screen', async () => {
     setWideViewport(false);
     const user = userEvent.setup();
-    render(<App />);
+    renderWithQuery(<App />);
 
     await user.click(screen.getByRole('button', { name: 'Abrir menú de navegación' }));
     expect(screen.getByTestId('content-offset').style.getPropertyValue('--content-offset')).toBe('0px');
@@ -192,7 +193,7 @@ describe('AppShell, routing, and theme', () => {
 
   it('redirects unknown routes to "/"', async () => {
     window.history.pushState({}, '', '/ruta-desconocida');
-    render(<App />);
+    renderWithQuery(<App />);
 
     await waitFor(() => {
       expect(window.location.pathname).toBe('/');

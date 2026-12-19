@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconBriefcase, IconDownload, IconInfoCircle } from '@tabler/icons-react';
 import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
 import { EmptyState } from '../../components/ui/EmptyState.tsx';
 import { MissingValue } from '../../components/ui/MissingData.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
+import { apiErrorDetail } from '../../lib/apiError.ts';
+import { queryKeys } from '../../lib/queryKeys.ts';
 import { formatCents, formatDateOnly, formatShortDate, BASE_CURRENCY } from '../finance/lib/format.ts';
 import { ConstanciasPanel } from './ConstanciasPanel.tsx';
 import {
@@ -43,33 +46,25 @@ interface LedgerData {
 
 export function InvestmentsDashboard() {
   const [year, setYear] = useState(() => new Date().getFullYear());
-  const [data, setData] = useState<LedgerData | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const latestRequest = useRef(0);
+  const ledgerQuery = useQuery<LedgerData>({
+    queryKey: queryKeys.investments.ledger(year),
+    queryFn: ({ signal }) => fetchInvestments(year, signal),
+  });
 
-  const load = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    setError(null);
-    try {
-      const loaded = await fetchInvestments(year);
-      if (requestId === latestRequest.current) setData(loaded);
-    } catch (caught) {
-      if (requestId === latestRequest.current) {
-        setError(errorDetail(caught, 'No se pudo cargar el libro de inversiones.'));
-      }
-    }
-  }, [year]);
-
-  useEffect(() => {
-    const requests = latestRequest;
-    queueMicrotask(() => void load());
-    return () => {
-      requests.current += 1;
-    };
-  }, [load]);
+  const data = ledgerQuery.data ?? null;
+  const error = ledgerQuery.error
+    ? apiErrorDetail(ledgerQuery.error, 'No se pudo cargar el libro de inversiones.')
+    : null;
 
   if (error) {
-    return <EmptyState variant="error" title="Inversiones no disponibles" hint={error} onRetry={() => void load()} />;
+    return (
+      <EmptyState
+        variant="error"
+        title="Inversiones no disponibles"
+        hint={error}
+        onRetry={() => void ledgerQuery.refetch()}
+      />
+    );
   }
   if (!data) return <SkeletonLines rows={6} />;
 
@@ -88,11 +83,11 @@ export function InvestmentsDashboard() {
         <div className="space-y-4">
           <Panel title="Registrar operación" icon={<IconBriefcase aria-hidden="true" size={16} stroke={1.75} />}>
             {data.accounts.length ? (
-              <OperationForm accounts={data.accounts} onSaved={() => void load()} />
+              <OperationForm accounts={data.accounts} />
             ) : (
               <p className="text-sm text-ink-muted">Primero crea una cuenta (casa de bolsa, exchange o banco).</p>
             )}
-            <AccountForm onSaved={() => void load()} />
+            <AccountForm />
           </Panel>
           <WorksheetPanel worksheet={data.worksheet} accounts={data.accounts} year={year} onYearChange={setYear} />
         </div>
@@ -144,8 +139,15 @@ function PositionsPanel({ positions }: { positions: Position[] }) {
   );
 }
 
-function AccountForm({ onSaved }: { onSaved: () => void }) {
+function AccountForm() {
   const idPrefix = useId();
+  const queryClient = useQueryClient();
+  const accountMutation = useMutation({
+    mutationFn: putAccount,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.investments.all });
+    },
+  });
   const [name, setName] = useState('');
   const [broker, setBroker] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -154,10 +156,9 @@ function AccountForm({ onSaved }: { onSaved: () => void }) {
     event.preventDefault();
     if (!name.trim()) return;
     try {
-      await putAccount({ name: name.trim(), broker: broker.trim() || undefined });
+      await accountMutation.mutateAsync({ name: name.trim(), broker: broker.trim() || undefined });
       setName('');
       setBroker('');
-      onSaved();
     } catch (caught) {
       setError(errorDetail(caught, 'No se pudo guardar la cuenta.'));
     }
@@ -179,8 +180,15 @@ function AccountForm({ onSaved }: { onSaved: () => void }) {
   );
 }
 
-function OperationForm({ accounts, onSaved }: { accounts: InvestmentAccount[]; onSaved: () => void }) {
+function OperationForm({ accounts }: { accounts: InvestmentAccount[] }) {
   const idPrefix = useId();
+  const queryClient = useQueryClient();
+  const operationMutation = useMutation({
+    mutationFn: putOperation,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.investments.all });
+    },
+  });
   const [accountId, setAccountId] = useState(accounts[0].id);
   const [kind, setKind] = useState<OperationKind>('buy');
   const [instrumentType, setInstrumentType] = useState<InstrumentType>('accion_sic');
@@ -218,7 +226,7 @@ function OperationForm({ accounts, onSaved }: { accounts: InvestmentAccount[]; o
     setSaving(true);
     setError(null);
     try {
-      await putOperation({
+      await operationMutation.mutateAsync({
         client_id: crypto.randomUUID(),
         account_id: accountId,
         trade_date: tradeDate,
@@ -239,7 +247,6 @@ function OperationForm({ accounts, onSaved }: { accounts: InvestmentAccount[]; o
       setAmount('');
       setFee('');
       setWithheld('');
-      onSaved();
     } catch (caught) {
       setError(errorDetail(caught, 'No se pudo guardar la operación.'));
     } finally {

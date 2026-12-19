@@ -96,12 +96,7 @@ export function FinanceDashboard() {
   const goals = useFinanceGoals();
   const transactions = useFinanceTransactions({ month, limit: 100 });
 
-  // The category breakdown (budgets included) comes with the summary, so one
-  // refetch keeps every panel that depends on the month's numbers in step.
-  const refetchAfterTransaction = useCallback(() => {
-    void transactions.refetch();
-    void summary.refetch();
-  }, [transactions, summary]);
+  const noopRefresh = useCallback(() => undefined, []);
 
   const firstLoad = summary.loading && !summary.data && categories.loading;
   const referenceDataFailed = Boolean(categories.error || accounts.error);
@@ -123,7 +118,7 @@ export function FinanceDashboard() {
         month={month}
         loading={summary.loading}
         error={summary.error}
-        onSaved={() => void summary.refetch()}
+        onSaved={noopRefresh}
       />
     );
   } else if (section === 'patrimonio') {
@@ -132,10 +127,7 @@ export function FinanceDashboard() {
         snapshots={netWorth.data}
         loading={netWorth.loading}
         error={netWorth.error}
-        onSaved={() => {
-          void netWorth.refetch();
-          void summary.refetch();
-        }}
+        onSaved={noopRefresh}
       />
     );
   } else if (section === 'recurrentes') {
@@ -146,9 +138,7 @@ export function FinanceDashboard() {
         accounts={accounts.data}
         loading={recurringBills.loading}
         error={recurringBills.error}
-        // Returned so the panel keeps a row's actions disabled until the list
-        // and the forecast are refreshed.
-        onChanged={() => Promise.all([recurringBills.refetch(), summary.refetch()])}
+        onChanged={noopRefresh}
       />
     );
   } else if (section === 'metas') {
@@ -158,7 +148,7 @@ export function FinanceDashboard() {
         emergencyFund={summary.data?.emergency_fund ?? null}
         loading={goals.loading}
         error={goals.error}
-        onChanged={() => void goals.refetch()}
+        onChanged={noopRefresh}
       />
     );
   } else if (section === 'excedente') {
@@ -195,7 +185,7 @@ export function FinanceDashboard() {
         accounts={accounts.data}
         loading={transactions.loading}
         error={transactions.error}
-        onChanged={refetchAfterTransaction}
+        onChanged={noopRefresh}
       />
     );
   }
@@ -321,7 +311,6 @@ export function FinanceDashboard() {
           accounts={accounts.data}
           onSaved={() => {
             setDrawerOpen(false);
-            refetchAfterTransaction();
           }}
           onCancel={() => setDrawerOpen(false)}
         />

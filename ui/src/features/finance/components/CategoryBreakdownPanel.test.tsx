@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
 import { formatCents } from '../lib/format.ts';
 import { CategoryBreakdownPanel } from './CategoryBreakdownPanel.tsx';
 import type { CategoryBreakdownRow, FinanceCategory } from '../types.ts';
@@ -51,7 +52,7 @@ function renderPanel(
   breakdown: CategoryBreakdownRow[],
   props: { loading?: boolean; error?: string | null; categories?: FinanceCategory[]; onSaved?: () => void } = {},
 ) {
-  return render(
+  return renderWithQuery(
     <CategoryBreakdownPanel
       breakdown={breakdown}
       categories={props.categories ?? []}

@@ -1,5 +1,4 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import axios from 'axios';
 import {
   IconActivity,
   IconAdjustmentsHorizontal,
@@ -47,8 +46,30 @@ import {
   paperTradingNote,
   positionLabel,
 } from './marketsCopy.ts';
-import { API_BASE_URL } from '../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../lib/apiError.ts';
+import {
+  useAssetsQuery,
+  usePersistPaperTradingMutation,
+  useRiskProfileQuery,
+  useSaveRiskProfileMutation,
+  useSystemHealthQuery,
+  useTickerQueries,
+  type Analysis,
+  type AnalystConsensusResponse,
+  type Asset,
+  type BacktestSummaryRow,
+  type FeedbackMetadata,
+  type FeedbackSummaryResponse,
+  type OperationalAlertsResponse,
+  type PaperTradingResponse,
+  type PaperTradingRunRow,
+  type PredictionAuditRow,
+  type RiskProfile,
+  type RiskProfileResponse,
+  type RiskProfileScopeType,
+  type Signal,
+  type SystemHealthResponse,
+} from './hooks/useMarketsApi.ts';
 
 const FinancialChart = lazy(() =>
   import('../../components/FinancialChart').then((module) => ({ default: module.FinancialChart })),
@@ -57,240 +78,10 @@ const EquityCurveChart = lazy(() =>
   import('../../components/EquityCurveChart').then((module) => ({ default: module.EquityCurveChart })),
 );
 
-type Signal = 'BUY' | 'SELL' | 'HOLD' | string;
-type RiskProfileScopeType = 'default' | 'asset_class' | 'ticker';
-
-interface Asset {
-  id: string;
-  ticker: string;
-  name?: string;
-  asset_class?: string;
-}
-
-interface RiskMetadata {
-  position_size?: number;
-  stop_loss?: number | null;
-  take_profit?: number | null;
-  blocked_reasons?: string[];
-  pre_risk_action?: Signal | null;
-  profile_source?: string | null;
-  profile_name?: string | null;
-}
-
-interface ModelMetadata {
-  name?: string;
-  version?: string;
-  run_id?: string;
-  feature_set?: string;
-  label_method?: string;
-  horizon?: number;
-}
-
-interface FeedbackMetadata {
-  actual_label?: string | null;
-  is_correct?: boolean | null;
-  outcome_return?: number | null;
-}
-
-interface Analysis {
-  signal: Signal;
-  confidence: number;
-  reason?: string;
-  reasons?: string[];
-  probabilities?: Record<string, number>;
-  model?: ModelMetadata;
-  risk?: RiskMetadata;
-  feedback?: FeedbackMetadata;
-  indicators?: {
-    rsi?: number | null;
-    close?: number | null;
-    sma_20?: number | null;
-  };
-  prediction_timestamp?: string;
-  expected_return?: number | null;
-  expected_risk?: number | null;
-}
-
-interface AnalysisResponse {
-  ticker: string;
-  timestamp: string;
-  source?: 'prediction' | 'fallback_indicators' | string;
-  analysis: Analysis;
-}
-
-interface AnalystConsensusResponse {
-  ticker: string;
-  source: string;
-  recommendation_key: string;
-  recommendation_mean: number;
-  analyst_count: number;
-  strong_buy: number;
-  buy: number;
-  hold: number;
-  sell: number;
-  strong_sell: number;
-  target_mean: number;
-  target_median: number;
-  target_high: number;
-  target_low: number;
-  fetched_at?: string | null;
-}
-
-interface PredictionAuditRow {
-  prediction_id?: number;
-  timestamp?: string;
-  created_at?: string;
-  action: Signal;
-  confidence?: number | null;
-  probabilities?: Record<string, number>;
-  expected_return?: number | null;
-  expected_risk?: number | null;
-  model?: ModelMetadata;
-  risk?: RiskMetadata;
-  feedback?: FeedbackMetadata;
-}
-
-interface FeedbackSummaryResponse {
-  summary: {
-    evaluated_predictions?: number;
-    accuracy?: number | null;
-    mean_confidence?: number | null;
-    mean_outcome_return?: number | null;
-    total_outcome_return?: number | null;
-  };
-  by_action: FeedbackGroupRow[];
-  by_confidence_bucket: FeedbackGroupRow[];
-}
-
-interface FeedbackGroupRow {
-  action?: Signal | null;
-  bucket?: string | null;
-  count?: number;
-  accuracy?: number | null;
-  mean_confidence?: number | null;
-  mean_outcome_return?: number | null;
-  total_outcome_return?: number | null;
-}
-
-interface SystemHealthResponse {
-  status: 'ok' | 'degraded' | string;
-  environment: string;
-  timestamp: string;
-  checks: Record<string, { status?: string; reason?: string; missing?: string[] }>;
-}
-
-interface OperationalAlertsResponse {
-  ticker: string;
-  status: 'ok' | 'info' | 'warning' | 'critical' | string;
-  timestamp: string;
-  alerts: OperationalAlert[];
-}
-
-interface OperationalAlert {
-  severity: 'info' | 'warning' | 'critical' | string;
-  code: string;
-  message: string;
-  details?: Record<string, string | number | boolean | null>;
-}
-
-interface BacktestSummaryRow {
-  id?: string;
-  name?: string;
-  started_at?: string | null;
-  ended_at?: string | null;
-  created_at?: string | null;
-  metrics?: {
-    total_return?: number | null;
-    max_drawdown?: number | null;
-    profit_factor?: number | null;
-    active_trade_count?: number | null;
-    trade_count?: number | null;
-    win_rate?: number | null;
-    exposure?: number | null;
-    final_equity?: number | null;
-  };
-  model?: ModelMetadata;
-}
-
-interface PaperTradingTimelineRow {
-  timestamp?: string;
-  action?: Signal;
-  confidence?: number | null;
-  price?: number | null;
-  mark_return?: number | null;
-  exposure?: number | null;
-  exposure_delta?: number | null;
-  cost?: number | null;
-  equity?: number | null;
-  position_state?: 'LONG' | 'SHORT' | 'FLAT' | string;
-}
-
-interface PaperTradingResponse {
-  ticker: string;
-  timestamp: string;
-  persisted_run_id?: string | null;
-  metrics: {
-    initial_capital?: number;
-    final_equity?: number;
-    total_return?: number;
-    max_drawdown?: number;
-    signal_count?: number;
-    trade_count?: number;
-    active_signal_count?: number;
-    average_abs_exposure?: number;
-    open_exposure?: number;
-    open_position?: 'LONG' | 'SHORT' | 'FLAT' | string;
-    last_price?: number | null;
-    profit_factor?: number | null;
-    fee_bps?: number;
-    slippage_bps?: number;
-    allow_short?: boolean;
-  };
-  timeline: PaperTradingTimelineRow[];
-}
-
-interface PaperTradingRunRow {
-  id?: string;
-  name?: string;
-  started_at?: string | null;
-  ended_at?: string | null;
-  created_at?: string | null;
-  metrics?: PaperTradingResponse['metrics'];
-  params?: {
-    initial_capital?: number;
-    default_position_size?: number;
-    fee_bps?: number;
-    slippage_bps?: number;
-    allow_short?: boolean;
-    model_name?: string | null;
-    model_version?: string | null;
-  };
-  model?: ModelMetadata;
-}
-
-interface RiskProfile {
-  name: string;
-  scope_type?: RiskProfileScopeType | string;
-  scope_value?: string;
-  max_position_size: number;
-  min_confidence_to_trade: number;
-  max_expected_risk: number;
-  stop_loss: number;
-  take_profit: number;
-  allow_short: boolean;
-}
-
-interface RiskProfileResponse {
-  source: 'default' | 'user' | string;
-  is_default?: boolean;
-  profile: RiskProfile;
-}
-
 type TabKey = 'resumen' | 'precio' | 'riesgo' | 'backtests' | 'paper' | 'auditoria';
 
 const TAB_STORAGE_KEY = 'faro:active-tab';
 const AUTO_REFRESH_KEY = 'faro:auto-refresh';
-const AUTO_REFRESH_MS = 60_000;
 const TAB_KEYS: TabKey[] = ['resumen', 'precio', 'riesgo', 'backtests', 'paper', 'auditoria'];
 
 function readTab(): TabKey {
@@ -314,42 +105,68 @@ function readAutoRefresh(): boolean {
 const DEFAULT_RISK_PROFILE_LABEL = 'Perfil predeterminado (aún no guardas uno)';
 
 export function MarketsPage() {
-  const [assets, setAssets] = useState<Asset[]>([]);
-  const [assetsLoading, setAssetsLoading] = useState(true);
-  const [assetsError, setAssetsError] = useState<string | null>(null);
-  const [selectedTicker, setSelectedTicker] = useState('');
-  const [prices, setPrices] = useState<PricePoint[]>([]);
-  const [analysisResponse, setAnalysisResponse] = useState<AnalysisResponse | null>(null);
-  const [analystConsensus, setAnalystConsensus] = useState<AnalystConsensusResponse | null>(null);
-  const [predictionHistory, setPredictionHistory] = useState<PredictionAuditRow[]>([]);
-  const [feedbackSummary, setFeedbackSummary] = useState<FeedbackSummaryResponse | null>(null);
-  const [backtests, setBacktests] = useState<BacktestSummaryRow[]>([]);
-  const [paperTrading, setPaperTrading] = useState<PaperTradingResponse | null>(null);
-  const [paperTradingRuns, setPaperTradingRuns] = useState<PaperTradingRunRow[]>([]);
-  const [operationalAlerts, setOperationalAlerts] = useState<OperationalAlertsResponse | null>(null);
-  const [paperSaving, setPaperSaving] = useState(false);
-  const [paperStatus, setPaperStatus] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sectionErrors, setSectionErrors] = useState<Record<string, string>>({});
-  const [systemHealth, setSystemHealth] = useState<SystemHealthResponse | null>(null);
-  const [healthLoading, setHealthLoading] = useState(false);
-  const [riskProfile, setRiskProfile] = useState<RiskProfileResponse | null>(null);
-  const [riskDraft, setRiskDraft] = useState<RiskProfile | null>(null);
-  const [riskLoading, setRiskLoading] = useState(true);
-  const [riskError, setRiskError] = useState<string | null>(null);
+  const [userSelectedTicker, setUserSelectedTicker] = useState('');
+  const [debouncedTicker, setDebouncedTicker] = useState('');
   const [riskScopeType, setRiskScopeType] = useState<RiskProfileScopeType>('default');
-  const [riskStatus, setRiskStatus] = useState<string | null>(null);
-  const [riskSaving, setRiskSaving] = useState(false);
+  const [draftState, setDraftState] = useState<{ scopeKey: string; draft: RiskProfile } | null>(null);
+  const [riskStatusState, setRiskStatusState] = useState<{ scopeKey: string; message: string } | null>(null);
+  const [paperStatusState, setPaperStatusState] = useState<{ ticker: string; message: string } | null>(null);
 
   const assetMemory = useAssetMemory();
-  const firstLoad = loading && !analysisResponse;
 
   const [activeTab, setActiveTab] = useState<TabKey>(readTab);
   const [riskDrawerOpen, setRiskDrawerOpen] = useState(false);
   const editRiskButtonRef = useRef<HTMLButtonElement>(null);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(readAutoRefresh);
-  const [lastFetchAt, setLastFetchAt] = useState<number | null>(null);
+
+  const {
+    assets,
+    loading: assetsLoading,
+    error: assetsError,
+    refetch: fetchAssets,
+  } = useAssetsQuery();
+
+  const {
+    health: systemHealth,
+    loading: healthLoading,
+    refetch: fetchSystemHealth,
+  } = useSystemHealthQuery();
+
+  const selectedTicker = userSelectedTicker || assets[0]?.ticker || '';
+  const activeTicker = debouncedTicker || selectedTicker;
+
+  useEffect(() => {
+    if (!selectedTicker || selectedTicker === debouncedTicker) {
+      return;
+    }
+    // Debounce ticker switches so arrow-spamming doesn't fire a request per keystroke.
+    const timer = window.setTimeout(() => {
+      setDebouncedTicker(selectedTicker);
+    }, debouncedTicker ? 250 : 0);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [selectedTicker, debouncedTicker]);
+
+  const {
+    prices,
+    analysisResponse,
+    analystConsensus,
+    predictionHistory,
+    feedbackSummary,
+    operationalAlerts,
+    backtests,
+    paperTrading,
+    paperTradingRuns,
+    sectionErrors,
+    error,
+    loading,
+    lastFetchAt,
+    refetchAll,
+  } = useTickerQueries(activeTicker, autoRefresh);
+
+  const firstLoad = Boolean(activeTicker) && loading && !analysisResponse;
 
   const changeTab = useCallback((tab: TabKey) => {
     setActiveTab(tab);
@@ -387,214 +204,83 @@ export function MarketsPage() {
     return '';
   }, [riskScopeType, selectedAsset?.asset_class, selectedAsset?.ticker, selectedTicker]);
 
-  const fetchAssets = useCallback(async () => {
-    setAssetsLoading(true);
-    setAssetsError(null);
-    try {
-      const response = await axios.get<Asset[]>(`${API_BASE_URL}/assets`);
-      setAssets(response.data);
-      setSelectedTicker((currentTicker) => currentTicker || response.data[0]?.ticker || '');
-    } catch (caught) {
-      setAssetsError(apiErrorDetail(caught, 'No se pudieron cargar los activos.'));
-    } finally {
-      setAssetsLoading(false);
-    }
-  }, []);
+  const scopeKey = `${riskScopeType}:${riskScopeValue}`;
+  const {
+    riskProfile,
+    loading: riskLoading,
+    error: riskError,
+    refetch: retryRiskProfile,
+  } = useRiskProfileQuery(riskScopeType, riskScopeValue);
 
-  const fetchData = useCallback(async (ticker: string) => {
-    setLoading(true);
-    setError(null);
-    const errors: Record<string, string> = {};
-    const get = async <T,>(section: string, url: string, fallback: T, fallbackError: string): Promise<T> => {
-      try {
-        const response = await axios.get<T>(url);
-        return response.data;
-      } catch (caught) {
-        errors[section] = apiErrorDetail(caught, fallbackError);
-        return fallback;
-      }
-    };
-    try {
-      const [
-        pricesData,
-        analysisData,
-        analystConsensusData,
-        historyData,
-        feedbackData,
-        alertsData,
-        backtestsData,
-        paperData,
-        paperRunsData,
-      ] = await Promise.all([
-        get<PricePoint[]>('prices', `${API_BASE_URL}/prices/${ticker}?limit=240`, [], 'No se pudo cargar el histórico de precio.'),
-        get<AnalysisResponse | null>('analysis', `${API_BASE_URL}/analysis/${ticker}`, null, 'No se pudo cargar el análisis.'),
-        get<AnalystConsensusResponse | null>('analystConsensus', `${API_BASE_URL}/analyst-consensus/${ticker}`, null, 'No se pudo cargar el consenso de analistas.'),
-        get<PredictionAuditRow[]>('history', `${API_BASE_URL}/predictions/${ticker}?limit=8`, [], 'No se pudo cargar el historial.'),
-        get<FeedbackSummaryResponse | null>('feedback', `${API_BASE_URL}/feedback/${ticker}?limit=250`, null, 'No se pudo cargar el feedback.'),
-        get<OperationalAlertsResponse | null>('alerts', `${API_BASE_URL}/alerts/${ticker}`, null, 'No se pudieron cargar las alertas.'),
-        get<BacktestSummaryRow[]>('backtests', `${API_BASE_URL}/backtests/${ticker}?limit=5`, [], 'No se pudieron cargar los backtests.'),
-        get<PaperTradingResponse | null>('paper', `${API_BASE_URL}/paper-trading/${ticker}?limit=250`, null, 'No se pudo cargar la simulación.'),
-        get<PaperTradingRunRow[]>('paperRuns', `${API_BASE_URL}/paper-trading-runs/${ticker}?limit=8`, [], 'No se pudieron cargar las simulaciones guardadas.'),
-      ]);
-      setPrices(pricesData);
-      setAnalysisResponse(analysisData);
-      setAnalystConsensus(analystConsensusData);
-      setPredictionHistory(historyData);
-      setFeedbackSummary(feedbackData);
-      setOperationalAlerts(alertsData);
-      setBacktests(backtestsData);
-      setPaperTrading(paperData);
-      setPaperTradingRuns(paperRunsData);
-      setPaperStatus(null);
-      setSectionErrors(errors);
-      if (errors.analysis && errors.prices) {
-        setError(errors.prices);
-      }
-    } finally {
-      setLoading(false);
-      setLastFetchAt(Date.now());
-    }
-  }, []);
+  const baseRiskDraft = useMemo(() => {
+    if (!riskProfile) return null;
+    return riskProfile.is_default && riskScopeType !== 'default'
+      ? { ...riskProfile.profile, name: riskScopeValue || riskScopeType, scope_type: riskScopeType, scope_value: riskScopeValue }
+      : riskProfile.profile;
+  }, [riskProfile, riskScopeType, riskScopeValue]);
 
-  const fetchSystemHealth = useCallback(async () => {
-    setHealthLoading(true);
-    try {
-      const response = await axios.get<SystemHealthResponse>(`${API_BASE_URL}/health`);
-      setSystemHealth(response.data);
-    } catch {
-      setSystemHealth(null);
-    } finally {
-      setHealthLoading(false);
-    }
-  }, []);
+  const riskDraft = draftState?.scopeKey === scopeKey ? draftState.draft : baseRiskDraft;
+  const riskStatus =
+    riskStatusState?.scopeKey === scopeKey
+      ? riskStatusState.message
+      : riskProfile?.is_default && riskScopeType !== 'default'
+        ? 'Sin perfil específico; guarda para crearlo.'
+        : null;
+
+  const saveRiskProfileMutation = useSaveRiskProfileMutation();
+  const persistPaperMutation = usePersistPaperTradingMutation();
+  const paperSaving = persistPaperMutation.isPending;
+  const riskSaving = saveRiskProfileMutation.isPending;
+  const paperStatus = paperStatusState?.ticker === activeTicker ? paperStatusState.message : null;
 
   const persistPaperTrading = useCallback(async () => {
-    if (!selectedTicker || paperSaving) {
+    if (!activeTicker || paperSaving) {
       return;
     }
-    setPaperSaving(true);
-    setPaperStatus(null);
+    setPaperStatusState(null);
     try {
-      const response = await axios.get<PaperTradingResponse>(
-        `${API_BASE_URL}/paper-trading/${selectedTicker}?limit=250&persist=true`,
-      );
-      setPaperTrading(response.data);
-      const runsResponse = await axios.get<PaperTradingRunRow[]>(
-        `${API_BASE_URL}/paper-trading-runs/${selectedTicker}?limit=8`,
-      );
-      setPaperTradingRuns(runsResponse.data);
-      setPaperStatus(response.data.persisted_run_id ? 'Simulación guardada.' : 'Simulación recalculada.');
+      const saved = await persistPaperMutation.mutateAsync(activeTicker);
+      setPaperStatusState({
+        ticker: activeTicker,
+        message: saved.persisted_run_id ? 'Simulación guardada.' : 'Simulación recalculada.',
+      });
     } catch (caught) {
-      setPaperStatus(apiErrorDetail(caught, 'No se pudo guardar la simulación. Inténtalo de nuevo.'));
-    } finally {
-      setPaperSaving(false);
+      setPaperStatusState({
+        ticker: activeTicker,
+        message: apiErrorDetail(caught, 'No se pudo guardar la simulación. Inténtalo de nuevo.'),
+      });
     }
-  }, [paperSaving, selectedTicker]);
+  }, [activeTicker, paperSaving, persistPaperMutation]);
 
-  const fetchRiskProfile = useCallback(async (scopeType: RiskProfileScopeType, scopeValue: string) => {
-    setRiskLoading(true);
-    setRiskError(null);
-    const params = new URLSearchParams({ scope_type: scopeType });
-    if (scopeValue) {
-      params.set('scope_value', scopeValue);
-    }
-    try {
-      const response = await axios.get<RiskProfileResponse>(`${API_BASE_URL}/risk-profile?${params}`);
-      const isDefault = response.data.is_default ?? response.data.source === 'default';
-      const normalized: RiskProfileResponse = { ...response.data, is_default: isDefault };
-      const profile =
-        isDefault && scopeType !== 'default'
-          ? { ...response.data.profile, name: scopeValue || scopeType, scope_type: scopeType, scope_value: scopeValue }
-          : response.data.profile;
-      setRiskProfile(normalized);
-      setRiskDraft(profile);
-      setRiskStatus(
-        isDefault && scopeType !== 'default'
-          ? 'Sin perfil específico; guarda para crearlo.'
-          : null,
-      );
-    } catch (caught) {
-      setRiskProfile(null);
-      setRiskDraft(null);
-      setRiskError(apiErrorDetail(caught, 'No se pudo cargar el perfil de riesgo.'));
-      setRiskStatus(null);
-    } finally {
-      setRiskLoading(false);
-    }
-  }, []);
-
-  const updateRiskDraft = useCallback((field: keyof RiskProfile, value: number | string | boolean) => {
-    setRiskDraft((current) => (current ? { ...current, [field]: value } : current));
-  }, []);
+  const updateRiskDraft = useCallback(
+    (field: keyof RiskProfile, value: number | string | boolean) => {
+      setDraftState((current) => {
+        const source = current?.scopeKey === scopeKey ? current.draft : baseRiskDraft;
+        if (!source) return current;
+        return { scopeKey, draft: { ...source, [field]: value } };
+      });
+    },
+    [baseRiskDraft, scopeKey],
+  );
 
   const saveRiskProfile = useCallback(async () => {
     if (!riskDraft) return;
-    setRiskSaving(true);
-    setRiskStatus(null);
+    setRiskStatusState(null);
     try {
-      const payload = { ...riskDraft, scope_type: riskScopeType, scope_value: riskScopeValue };
-      const response = await axios.put<RiskProfileResponse>(`${API_BASE_URL}/risk-profile`, payload);
-      const isDefault = response.data.is_default ?? response.data.source === 'default';
-      setRiskProfile({ ...response.data, is_default: isDefault });
-      setRiskDraft(response.data.profile);
-      setRiskError(null);
-      setRiskStatus('Perfil guardado.');
+      await saveRiskProfileMutation.mutateAsync({
+        ...riskDraft,
+        scope_type: riskScopeType,
+        scope_value: riskScopeValue,
+      });
+      setDraftState(null);
+      setRiskStatusState({ scopeKey, message: 'Perfil guardado.' });
     } catch (caught) {
-      setRiskStatus(apiErrorDetail(caught, 'No se pudo guardar.'));
-    } finally {
-      setRiskSaving(false);
+      setRiskStatusState({
+        scopeKey,
+        message: apiErrorDetail(caught, 'No se pudo guardar.'),
+      });
     }
-  }, [riskDraft, riskScopeType, riskScopeValue]);
-
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) {
-        void fetchAssets();
-        void fetchSystemHealth();
-      }
-    });
-
-    return () => {
-      disposed = true;
-    };
-  }, [fetchAssets, fetchSystemHealth]);
-
-  useEffect(() => {
-    if (!selectedTicker) {
-      return;
-    }
-
-    // Debounce so arrow-spamming the switcher doesn't fire a request per keystroke.
-    const timer = window.setTimeout(() => {
-      void fetchData(selectedTicker);
-    }, 250);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [fetchData, selectedTicker]);
-
-  useEffect(() => {
-    if (!autoRefresh || !selectedTicker) return;
-    const id = window.setInterval(() => {
-      void fetchData(selectedTicker);
-    }, AUTO_REFRESH_MS);
-    return () => window.clearInterval(id);
-  }, [autoRefresh, selectedTicker, fetchData]);
-
-  useEffect(() => {
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) {
-        void fetchRiskProfile(riskScopeType, riskScopeValue);
-      }
-    });
-
-    return () => {
-      disposed = true;
-    };
-  }, [fetchRiskProfile, riskScopeType, riskScopeValue]);
+  }, [riskDraft, riskScopeType, riskScopeValue, saveRiskProfileMutation, scopeKey]);
 
   const analysis = analysisResponse?.analysis ?? null;
   const activeMinConfidence = riskProfile?.profile.min_confidence_to_trade ?? null;
@@ -608,12 +294,8 @@ export function MarketsPage() {
   );
 
   const retryFetch = useCallback(() => {
-    if (selectedTicker) void fetchData(selectedTicker);
-  }, [fetchData, selectedTicker]);
-
-  const retryRiskProfile = useCallback(() => {
-    void fetchRiskProfile(riskScopeType, riskScopeValue);
-  }, [fetchRiskProfile, riskScopeType, riskScopeValue]);
+    if (activeTicker) void refetchAll();
+  }, [activeTicker, refetchAll]);
 
   const priceChart = (
     <PricePanel
@@ -744,7 +426,7 @@ export function MarketsPage() {
             }
           />
           <IconButton
-            onClick={() => selectedTicker && fetchData(selectedTicker)}
+            onClick={() => activeTicker && void refetchAll()}
             className="border-hairline/70 bg-surface-2 text-ink hover:border-cobalt/50 hover:bg-inset hover:text-cobalt"
             aria-label="Actualizar datos ahora"
             tooltip="Actualizar datos del activo"
@@ -775,7 +457,7 @@ export function MarketsPage() {
               <AssetSwitcher
                 assets={assets}
                 selectedTicker={selectedTicker}
-                onSelect={setSelectedTicker}
+                onSelect={setUserSelectedTicker}
                 memory={assetMemory}
               />
             </div>
@@ -786,7 +468,7 @@ export function MarketsPage() {
             <Watchlist
               assets={assets}
               selectedTicker={selectedTicker}
-              onSelect={setSelectedTicker}
+              onSelect={setUserSelectedTicker}
               memory={assetMemory}
             />
           </div>

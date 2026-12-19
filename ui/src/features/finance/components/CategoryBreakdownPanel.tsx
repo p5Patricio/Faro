@@ -6,7 +6,7 @@ import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { SkeletonTable } from '../../../components/ui/Skeleton.tsx';
 import { cn } from '../../../lib/cn.ts';
 import { BASE_CURRENCY, formatCents } from '../lib/format.ts';
-import { putBudget } from '../hooks/useFinanceApi.ts';
+import { usePutBudgetMutation } from '../hooks/useFinanceApi.ts';
 import type { BreakdownBucket, CategoryBreakdownRow, FinanceCategory } from '../types.ts';
 
 /**
@@ -164,6 +164,7 @@ function BudgetForm({
   month: string;
   onSaved: () => void;
 }) {
+  const putBudgetMutation = usePutBudgetMutation();
   const [categoryId, setCategoryId] = useState('');
   const [limit, setLimit] = useState('');
   const [percentOfIncome, setPercentOfIncome] = useState('');
@@ -176,7 +177,7 @@ function BudgetForm({
     setSaving(true);
     setStatus(null);
     try {
-      await putBudget({
+      await putBudgetMutation.mutateAsync({
         category_id: categoryId,
         period_month: `${month}-01`,
         limit_cents: Math.round(Number(limit) * 100),

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { formatMonth } from '../../finance/lib/format.ts';
 import type {
   DashboardCryptoResponse,
@@ -22,7 +22,6 @@ export interface HomeDashboardData {
   news: HomeResourceState<NewsResponse>;
   markets: HomeResourceState<HomeMarketsOverviewResponse>;
   telegram: HomeResourceState<TelegramStatusResponse>;
-  nowMs: number;
 }
 
 export function pickSoonestJob(jobs: ScheduledJob[]): { soonest: ScheduledJob | null; others: ScheduledJob[] } {
@@ -84,12 +83,5 @@ export function useHomeDashboardData(): HomeDashboardData {
     'No se pudo consultar el estado del bot de Telegram.',
   );
 
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    const id = window.setInterval(() => setNowMs(Date.now()), 1000);
-    return () => window.clearInterval(id);
-  }, []);
-
-  return { jobs, finance, positions, signals, crypto, news, markets, telegram, nowMs };
+  return { jobs, finance, positions, signals, crypto, news, markets, telegram };
 }

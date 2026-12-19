@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { TelegramPage } from './TelegramPage.tsx';
 import type { SystemJobsResponse, TelegramStatusResponse } from '../home/types.ts';
 
@@ -93,7 +94,7 @@ describe('TelegramPage', () => {
 
   it('renders status metrics, countdown, notification rules, recent notifications, and bot usage guide', async () => {
     mockGetEndpoints();
-    render(<TelegramPage />);
+    renderWithQuery(<TelegramPage />);
 
     expect(screen.getByRole('heading', { name: 'Bot de Telegram', level: 1 })).toBeInTheDocument();
 
@@ -130,7 +131,7 @@ describe('TelegramPage', () => {
 
   it('shows a clear TELEGRAM_BOT_TOKEN callout when the bot is not configured', async () => {
     mockGetEndpoints({ configured: false, last_sync_at: null, syncs_last_7d: 0, messages_imported_last_7d: 0 });
-    render(<TelegramPage />);
+    renderWithQuery(<TelegramPage />);
 
     const callout = await screen.findByRole('status', {
       name: 'Configuración requerida del bot de Telegram',
@@ -150,7 +151,7 @@ describe('TelegramPage', () => {
       },
     });
 
-    render(<TelegramPage />);
+    renderWithQuery(<TelegramPage />);
 
     const ruleSwitch = await screen.findByRole('switch', {
       name: 'Desactivar regla Cambio de señal',
@@ -183,7 +184,7 @@ describe('TelegramPage', () => {
         }),
     );
 
-    render(<TelegramPage />);
+    renderWithQuery(<TelegramPage />);
 
     const ruleSwitch = await screen.findByRole('switch', {
       name: 'Activar regla Fallo de tarea programada',

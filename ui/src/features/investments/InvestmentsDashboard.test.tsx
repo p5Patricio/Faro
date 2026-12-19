@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { InvestmentsDashboard } from './InvestmentsDashboard.tsx';
 import { decimalToCents, formatQuantity } from './api.ts';
 
@@ -46,7 +47,7 @@ describe('InvestmentsDashboard', () => {
       data: RESPONSES[url.split('/').pop() as string],
     }));
 
-    render(<InvestmentsDashboard />);
+    renderWithQuery(<InvestmentsDashboard />);
 
     expect(await screen.findByText('VOO')).toBeInTheDocument();
     expect(screen.getByText(/8,625\.00/)).toBeInTheDocument();
@@ -60,7 +61,7 @@ describe('InvestmentsDashboard', () => {
       response: { status: 503, data: { detail: 'falta aplicar la migración 0016.' } },
     });
 
-    render(<InvestmentsDashboard />);
+    renderWithQuery(<InvestmentsDashboard />);
 
     expect(await screen.findByText('falta aplicar la migración 0016.')).toBeInTheDocument();
   });

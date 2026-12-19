@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { API_BASE_URL } from '../../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../../lib/apiError.ts';
+import { queryKeys } from '../../../lib/queryKeys.ts';
 import type { HeatmapMarket, HeatmapTile } from '../types.ts';
+
+const EMPTY_TILES: HeatmapTile[] = [];
 
 interface ResourceState<T> {
   data: T;
@@ -12,48 +16,31 @@ interface ResourceState<T> {
 }
 
 /**
- * Mirrors `features/finance/hooks/useFinanceApi.ts`'s fetch pattern: one
- * useState+useEffect+axios wrapper, no react-query in this repo. A request
- * counter keeps a slow reply for one market from landing under another, and
- * the previous market's tiles are dropped as soon as the market changes.
+ * Fetches market heatmap tiles via TanStack Query. Each market has its own
+ * cache entry so switching markets never displays the previous market's tiles
+ * under the new heading while loading.
  */
 export function useHeatmap(market: HeatmapMarket = 'us'): ResourceState<HeatmapTile[]> {
-  const [data, setData] = useState<HeatmapTile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const latestRequest = useRef(0);
-  const loadedMarket = useRef<HeatmapMarket | null>(null);
+  const query = useQuery<HeatmapTile[]>({
+    queryKey: queryKeys.heatmap.market(market),
+    queryFn: async ({ signal }) => {
+      const response = await axios.get<HeatmapTile[]>(`${API_BASE_URL}/heatmap`, {
+        params: { market },
+        signal,
+      });
+      return response.data;
+    },
+  });
 
+  const queryRefetch = query.refetch;
   const refetch = useCallback(async () => {
-    const requestId = ++latestRequest.current;
-    // Another market's tiles must not sit under this market's selection while it loads.
-    if (loadedMarket.current !== market) setData([]);
-    setLoading(true);
-    setError(null);
-    try {
-      const response = await axios.get<HeatmapTile[]>(`${API_BASE_URL}/heatmap`, { params: { market } });
-      if (requestId !== latestRequest.current) return;
-      loadedMarket.current = market;
-      setData(response.data);
-    } catch (caught) {
-      if (requestId !== latestRequest.current) return;
-      setError(apiErrorDetail(caught, 'No se pudo cargar el mapa de mercado.'));
-    } finally {
-      if (requestId === latestRequest.current) setLoading(false);
-    }
-  }, [market]);
+    await queryRefetch();
+  }, [queryRefetch]);
 
-  useEffect(() => {
-    const requests = latestRequest;
-    let disposed = false;
-    queueMicrotask(() => {
-      if (!disposed) void refetch();
-    });
-    return () => {
-      disposed = true;
-      requests.current += 1; // invalidate any in-flight request
-    };
-  }, [refetch]);
-
-  return { data, loading, error, refetch };
+  return {
+    data: query.data ?? EMPTY_TILES,
+    loading: query.isLoading || (query.isFetching && query.data === undefined),
+    error: query.error ? apiErrorDetail(query.error, 'No se pudo cargar el mapa de mercado.') : null,
+    refetch,
+  };
 }
