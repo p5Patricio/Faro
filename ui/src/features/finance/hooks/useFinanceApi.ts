@@ -4,6 +4,7 @@ import axios from 'axios';
 import { API_BASE_URL } from '../../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../../lib/apiError.ts';
 import { queryKeys } from '../../../lib/queryKeys.ts';
+import { DEFAULT_SPACE, useFinanceSpace } from '../space.ts';
 import type {
   BudgetPayload,
   FinanceAccount,
@@ -58,11 +59,12 @@ function useFinanceQueryState<T>(
 }
 
 export function useFinanceSummary(month: string): ResourceState<FinanceSummary | null> {
+  const { space } = useFinanceSpace();
   const query = useQuery<FinanceSummary>({
-    queryKey: queryKeys.finance.summary(month),
+    queryKey: queryKeys.finance.summary(space, month),
     queryFn: async ({ signal }) => {
       const response = await axios.get<FinanceSummary>(`${FINANCE_BASE_URL}/summary`, {
-        params: { month },
+        params: { month, space },
         signal,
       });
       return response.data;
@@ -73,10 +75,11 @@ export function useFinanceSummary(month: string): ResourceState<FinanceSummary |
 }
 
 export function useFinanceCategories(): ResourceState<FinanceCategory[]> {
+  const { space } = useFinanceSpace();
   const query = useQuery<FinanceCategory[]>({
-    queryKey: queryKeys.finance.categories(),
+    queryKey: queryKeys.finance.categories(space),
     queryFn: async ({ signal }) => {
-      const response = await axios.get<FinanceCategory[]>(`${FINANCE_BASE_URL}/categories`, { signal });
+      const response = await axios.get<FinanceCategory[]>(`${FINANCE_BASE_URL}/categories`, { params: { space }, signal });
       return response.data;
     },
   });
@@ -85,10 +88,11 @@ export function useFinanceCategories(): ResourceState<FinanceCategory[]> {
 }
 
 export function useFinanceAccounts(): ResourceState<FinanceAccount[]> {
+  const { space } = useFinanceSpace();
   const query = useQuery<FinanceAccount[]>({
-    queryKey: queryKeys.finance.accounts(),
+    queryKey: queryKeys.finance.accounts(space),
     queryFn: async ({ signal }) => {
-      const response = await axios.get<FinanceAccount[]>(`${FINANCE_BASE_URL}/accounts`, { signal });
+      const response = await axios.get<FinanceAccount[]>(`${FINANCE_BASE_URL}/accounts`, { params: { space }, signal });
       return response.data;
     },
   });
@@ -97,6 +101,7 @@ export function useFinanceAccounts(): ResourceState<FinanceAccount[]> {
 }
 
 export function useFinanceTransactions(filters: TransactionFilters = {}): ResourceState<FinanceTransaction[]> {
+  const { space } = useFinanceSpace();
   const { month, category_id: categoryId, account_id: accountId, limit } = filters;
   const normalizedFilters = useMemo<TransactionFilters>(
     () => ({ month, category_id: categoryId, account_id: accountId, limit }),
@@ -104,10 +109,10 @@ export function useFinanceTransactions(filters: TransactionFilters = {}): Resour
   );
 
   const query = useQuery<FinanceTransaction[]>({
-    queryKey: queryKeys.finance.transactions(normalizedFilters),
+    queryKey: queryKeys.finance.transactions(space, normalizedFilters),
     queryFn: async ({ signal }) => {
       const response = await axios.get<FinanceTransaction[]>(`${FINANCE_BASE_URL}/transactions`, {
-        params: normalizedFilters,
+        params: { ...normalizedFilters, space },
         signal,
       });
       return response.data;
@@ -118,11 +123,12 @@ export function useFinanceTransactions(filters: TransactionFilters = {}): Resour
 }
 
 export function useFinanceNetWorth(limit = 24): ResourceState<NetWorthSnapshot[]> {
+  const { space } = useFinanceSpace();
   const query = useQuery<NetWorthSnapshot[]>({
-    queryKey: queryKeys.finance.netWorth(limit),
+    queryKey: queryKeys.finance.netWorth(space, limit),
     queryFn: async ({ signal }) => {
       const response = await axios.get<NetWorthSnapshot[]>(`${FINANCE_BASE_URL}/net-worth`, {
-        params: { limit },
+        params: { limit, space },
         signal,
       });
       return response.data;
@@ -133,11 +139,12 @@ export function useFinanceNetWorth(limit = 24): ResourceState<NetWorthSnapshot[]
 }
 
 export function useFinanceRecurringBills(includeInactive = false): ResourceState<RecurringBill[]> {
+  const { space } = useFinanceSpace();
   const query = useQuery<RecurringBill[]>({
-    queryKey: queryKeys.finance.recurringBills(includeInactive),
+    queryKey: queryKeys.finance.recurringBills(space, includeInactive),
     queryFn: async ({ signal }) => {
       const response = await axios.get<RecurringBill[]>(`${FINANCE_BASE_URL}/recurring-bills`, {
-        params: { include_inactive: includeInactive },
+        params: { include_inactive: includeInactive, space },
         signal,
       });
       return response.data;
@@ -148,10 +155,11 @@ export function useFinanceRecurringBills(includeInactive = false): ResourceState
 }
 
 export function useFinanceGoals(): ResourceState<FinanceGoal[]> {
+  const { space } = useFinanceSpace();
   const query = useQuery<FinanceGoal[]>({
-    queryKey: queryKeys.finance.goals(),
+    queryKey: queryKeys.finance.goals(space),
     queryFn: async ({ signal }) => {
-      const response = await axios.get<FinanceGoal[]>(`${FINANCE_BASE_URL}/goals`, { signal });
+      const response = await axios.get<FinanceGoal[]>(`${FINANCE_BASE_URL}/goals`, { params: { space }, signal });
       return response.data;
     },
   });
@@ -161,35 +169,51 @@ export function useFinanceGoals(): ResourceState<FinanceGoal[]> {
 
 // -- Plain PUT functions (preserved for direct callers) ---------------------
 
-export async function putTransaction(payload: TransactionPayload): Promise<FinanceTransaction> {
-  const response = await axios.put<FinanceTransaction>(`${FINANCE_BASE_URL}/transactions`, payload);
+export async function putTransaction(
+  payload: TransactionPayload,
+  space = DEFAULT_SPACE,
+): Promise<FinanceTransaction> {
+  const response = await axios.put<FinanceTransaction>(`${FINANCE_BASE_URL}/transactions`, payload, { params: { space } });
   return response.data;
 }
 
-export async function putBudget(payload: BudgetPayload): Promise<FinanceBudget> {
-  const response = await axios.put<FinanceBudget>(`${FINANCE_BASE_URL}/budgets`, payload);
+export async function putBudget(
+  payload: BudgetPayload,
+  space = DEFAULT_SPACE,
+): Promise<FinanceBudget> {
+  const response = await axios.put<FinanceBudget>(`${FINANCE_BASE_URL}/budgets`, payload, { params: { space } });
   return response.data;
 }
 
-export async function putNetWorthSnapshot(payload: NetWorthPayload): Promise<NetWorthSnapshot> {
-  const response = await axios.put<NetWorthSnapshot>(`${FINANCE_BASE_URL}/net-worth`, payload);
+export async function putNetWorthSnapshot(
+  payload: NetWorthPayload,
+  space = DEFAULT_SPACE,
+): Promise<NetWorthSnapshot> {
+  const response = await axios.put<NetWorthSnapshot>(`${FINANCE_BASE_URL}/net-worth`, payload, { params: { space } });
   return response.data;
 }
 
-export async function putRecurringBill(payload: RecurringBillPayload): Promise<RecurringBill> {
-  const response = await axios.put<RecurringBill>(`${FINANCE_BASE_URL}/recurring-bills`, payload);
+export async function putRecurringBill(
+  payload: RecurringBillPayload,
+  space = DEFAULT_SPACE,
+): Promise<RecurringBill> {
+  const response = await axios.put<RecurringBill>(`${FINANCE_BASE_URL}/recurring-bills`, payload, { params: { space } });
   return response.data;
 }
 
 export async function putRecurringBillPayment(
   payload: RecurringBillPaymentPayload,
+  space = DEFAULT_SPACE,
 ): Promise<RecurringBillPayment> {
-  const response = await axios.put<RecurringBillPayment>(`${FINANCE_BASE_URL}/recurring-bills/payments`, payload);
+  const response = await axios.put<RecurringBillPayment>(`${FINANCE_BASE_URL}/recurring-bills/payments`, payload, { params: { space } });
   return response.data;
 }
 
-export async function putGoal(payload: GoalPayload): Promise<FinanceGoal> {
-  const response = await axios.put<FinanceGoal>(`${FINANCE_BASE_URL}/goals`, payload);
+export async function putGoal(
+  payload: GoalPayload,
+  space = DEFAULT_SPACE,
+): Promise<FinanceGoal> {
+  const response = await axios.put<FinanceGoal>(`${FINANCE_BASE_URL}/goals`, payload, { params: { space } });
   return response.data;
 }
 
@@ -197,12 +221,13 @@ export async function putGoal(payload: GoalPayload): Promise<FinanceGoal> {
 
 export function usePutTransactionMutation() {
   const queryClient = useQueryClient();
+  const { space } = useFinanceSpace();
   return useMutation({
-    mutationFn: putTransaction,
+    mutationFn: (payload: Parameters<typeof putTransaction>[0]) => putTransaction(payload, space),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.finance.transactionsAll() }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.transactionsAll(space) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries(space) }),
       ]);
     },
   });
@@ -210,22 +235,24 @@ export function usePutTransactionMutation() {
 
 export function usePutBudgetMutation() {
   const queryClient = useQueryClient();
+  const { space } = useFinanceSpace();
   return useMutation({
-    mutationFn: putBudget,
+    mutationFn: (payload: Parameters<typeof putBudget>[0]) => putBudget(payload, space),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries(space) });
     },
   });
 }
 
 export function usePutNetWorthSnapshotMutation() {
   const queryClient = useQueryClient();
+  const { space } = useFinanceSpace();
   return useMutation({
-    mutationFn: putNetWorthSnapshot,
+    mutationFn: (payload: Parameters<typeof putNetWorthSnapshot>[0]) => putNetWorthSnapshot(payload, space),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.finance.netWorthAll() }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.netWorthAll(space) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries(space) }),
       ]);
     },
   });
@@ -233,12 +260,13 @@ export function usePutNetWorthSnapshotMutation() {
 
 export function usePutRecurringBillMutation() {
   const queryClient = useQueryClient();
+  const { space } = useFinanceSpace();
   return useMutation({
-    mutationFn: putRecurringBill,
+    mutationFn: (payload: Parameters<typeof putRecurringBill>[0]) => putRecurringBill(payload, space),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.finance.recurringBillsAll() }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.recurringBillsAll(space) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries(space) }),
       ]);
     },
   });
@@ -246,12 +274,13 @@ export function usePutRecurringBillMutation() {
 
 export function usePutRecurringBillPaymentMutation() {
   const queryClient = useQueryClient();
+  const { space } = useFinanceSpace();
   return useMutation({
-    mutationFn: putRecurringBillPayment,
+    mutationFn: (payload: Parameters<typeof putRecurringBillPayment>[0]) => putRecurringBillPayment(payload, space),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.finance.recurringBillsAll() }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries() }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.recurringBillsAll(space) }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.finance.summaries(space) }),
       ]);
     },
   });
@@ -259,10 +288,11 @@ export function usePutRecurringBillPaymentMutation() {
 
 export function usePutGoalMutation() {
   const queryClient = useQueryClient();
+  const { space } = useFinanceSpace();
   return useMutation({
-    mutationFn: putGoal,
+    mutationFn: (payload: Parameters<typeof putGoal>[0]) => putGoal(payload, space),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.finance.goals() });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.finance.goals(space) });
     },
   });
 }

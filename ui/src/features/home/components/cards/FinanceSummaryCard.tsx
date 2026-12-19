@@ -4,6 +4,7 @@ import { IconWallet } from '@tabler/icons-react';
 import { GroupedBarChart } from '../../../../components/charts/GroupedBarChart.tsx';
 import { MissingValue } from '../../../../components/ui/MissingData.tsx';
 import { BASE_CURRENCY, formatCents, formatMonth } from '../../../finance/lib/format.ts';
+import { useFinanceSpace } from '../../../finance/space.ts';
 import { formatShortMonthEs } from '../../format.ts';
 import { useHomeResource, type HomeResourceState } from '../../hooks/useHomeResource.ts';
 import type { FinanceHistoryMonth, HomeFinanceSummaryResponse } from '../../types.ts';
@@ -22,7 +23,8 @@ export function FinanceSummaryCard({
 } = {}) {
   const navigate = useNavigate();
   const currentMonth = useMemo(() => formatMonth(), []);
-  const params = useMemo(() => ({ month: currentMonth }), [currentMonth]);
+  const { space, name: spaceName } = useFinanceSpace();
+  const params = useMemo(() => ({ month: currentMonth, space }), [currentMonth, space]);
   const internal = useHomeResource<HomeFinanceSummaryResponse>(
     '/finance/summary',
     'No se pudo cargar el resumen financiero.',
@@ -74,9 +76,9 @@ export function FinanceSummaryCard({
 
   return (
     <DashboardCard
-      title="Mis finanzas"
+      title={spaceName ?? 'Mis finanzas'}
       icon={<IconWallet aria-hidden="true" size={18} stroke={1.75} />}
-      tooltip="Resumen del mes actual: ingresos, gastos, ahorro y tasa de ahorro."
+      tooltip={`Resumen del mes actual en el espacio «${spaceName ?? 'Mis finanzas'}»: ingresos, gastos, ahorro y tasa de ahorro.`}
       to="/finanzas"
       loading={loading}
       error={error}

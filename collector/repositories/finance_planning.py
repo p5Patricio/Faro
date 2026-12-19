@@ -12,7 +12,13 @@ from psycopg import sql
 
 from brain.finance.currency import BASE_CURRENCY, base_amount_cents
 from brain.finance.liquidity import default_is_liquid
-from collector.repositories.base import _LIQUIDITY_PROBE_ATTR, _RepositoryBase, logger
+from collector.repositories.base import (
+    _LIQUIDITY_PROBE_ATTR,
+    DEFAULT_SPACE_SLUG,
+    SPACE_ID_SQL,
+    _RepositoryBase,
+    logger,
+)
 
 
 class FinancePlanningMixin(_RepositoryBase):
@@ -41,7 +47,9 @@ class FinancePlanningMixin(_RepositoryBase):
             amount=col("amount_cents"),
         )
 
-    def get_finance_budgets(self, *, month: str | None = None) -> list[dict[str, Any]]:
+    def get_finance_budgets(
+        self, *, month: str | None = None, space: str = DEFAULT_SPACE_SLUG
+    ) -> list[dict[str, Any]]:
         """Effective budget per category for a calendar month, joined to its
         live actual spend. ``effective_budgets`` picks the dated row
         (``period_month`` = that month) over the standing row
@@ -57,6 +65,8 @@ class FinancePlanningMixin(_RepositoryBase):
         ``actual_cents`` sums BASE amounts (budgets are base-currency-only in
         v1), so a foreign-currency expense counts at its converted value and
         one with no usable base amount is skipped rather than added raw.
+
+        Only the budgets and expenses of ``space`` count.
         """
         month = month or date.today().strftime("%Y-%m")
         month_start = f"{month}-01"
@@ -66,7 +76,8 @@ class FinancePlanningMixin(_RepositoryBase):
             WITH effective_budgets AS (
                 SELECT DISTINCT ON (category_id) *
                 FROM finance_budgets
-                WHERE period_month = %s::date OR period_month IS NULL
+                WHERE (period_month = %s::date OR period_month IS NULL)
+                  AND space_id = {space}
                 ORDER BY category_id, (period_month IS NOT NULL) DESC
             ),
             month_spend AS (
@@ -74,6 +85,7 @@ class FinancePlanningMixin(_RepositoryBase):
                 FROM finance_transactions
                 WHERE kind = 'expense'
                   AND deleted_at IS NULL
+                  AND space_id = {space}
                   AND occurred_at >= %s::date
                   AND occurred_at < (%s::date + interval '1 month')
                 GROUP BY category_id
@@ -90,21 +102,22 @@ class FinancePlanningMixin(_RepositoryBase):
             LEFT JOIN month_spend ms ON ms.category_id = eb.category_id
             ORDER BY c.name ASC
             """
-        ).format(base_amount=self._base_amount_sql())
+        ).format(base_amount=self._base_amount_sql(), space=SPACE_ID_SQL)
         with self._cursor() as cur:
-            cur.execute(query, (month_start, month_start, month_start))
+            cur.execute(query, (month_start, space, space, month_start, month_start))
             return cur.fetchall()
 
-    def upsert_finance_budget(self, row: dict[str, Any]) -> dict[str, Any]:
+    def upsert_finance_budget(self, row: dict[str, Any], space: str = DEFAULT_SPACE_SLUG) -> dict[str, Any]:
         """Upsert a budget row, targeting whichever partial unique index
         (0008's dated-row-vs-standing-row split) matches ``period_month``.
         ``_upsert_batch``'s single ``ON CONFLICT`` target can't express a
         partial index, so this is hand-written, same reason
-        ``upsert_risk_profile`` above is hand-written."""
-        payload = dict(row)
+        ``upsert_risk_profile`` above is hand-written. Both indexes are per
+        space (0020), so the same category and month can have a budget in each."""
+        payload = {**row, "space_id": None}
         period_month = payload.get("period_month")
         columns = list(payload.keys())
-        update_cols = [column for column in columns if column not in ("category_id", "period_month")]
+        update_cols = [column for column in columns if column not in ("category_id", "period_month", "space_id")]
 
         insert_cols_sql = sql.SQL(", ").join(sql.Identifier(column) for column in columns)
         placeholders_sql = sql.SQL(", ").join(sql.Placeholder() for _ in columns)
@@ -113,9 +126,9 @@ class FinancePlanningMixin(_RepositoryBase):
             for column in update_cols
         )
         conflict_target = (
-            sql.SQL("(category_id) WHERE period_month IS NULL")
+            sql.SQL("(space_id, category_id) WHERE period_month IS NULL")
             if period_month is None
-            else sql.SQL("(category_id, period_month) WHERE period_month IS NOT NULL")
+            else sql.SQL("(space_id, category_id, period_month) WHERE period_month IS NOT NULL")
         )
         query = sql.SQL(
             "INSERT INTO finance_budgets ({cols}) VALUES ({placeholders}) "
@@ -127,12 +140,14 @@ class FinancePlanningMixin(_RepositoryBase):
             conflict=conflict_target,
             updates=updates_sql,
         )
-        params = tuple(payload[column] for column in columns)
         with self._cursor() as cur:
-            cur.execute(query, params)
+            payload["space_id"] = self._finance_space_id(cur, space)
+            cur.execute(query, tuple(payload[column] for column in columns))
             return self._require_row(cur, "UPSERT finance_budgets")
 
-    def get_finance_net_worth_snapshots(self, *, limit: int = 24) -> list[dict[str, Any]]:
+    def get_finance_net_worth_snapshots(
+        self, *, limit: int = 24, space: str = DEFAULT_SPACE_SLUG
+    ) -> list[dict[str, Any]]:
         """Snapshots with totals computed at read time via a filtered
         aggregate over ``finance_net_worth_items`` -- 0008 deliberately does
         not store totals on the snapshot row (see its comment), so this is
@@ -153,13 +168,14 @@ class FinancePlanningMixin(_RepositoryBase):
                     - COALESCE(SUM({base_amount}) FILTER (WHERE NOT i.is_asset), 0))::bigint AS net_worth_cents
             FROM finance_net_worth_snapshots s
             LEFT JOIN finance_net_worth_items i ON i.snapshot_id = s.id
+            WHERE s.space_id = {space}
             GROUP BY s.id
             ORDER BY s.snapshot_date DESC
             LIMIT %s
             """
-        ).format(base_amount=self._base_amount_sql("i"))
+        ).format(base_amount=self._base_amount_sql("i"), space=SPACE_ID_SQL)
         with self._cursor() as cur:
-            cur.execute(query, (limit,))
+            cur.execute(query, (space, limit))
             snapshots = cur.fetchall()
         if not snapshots:
             return []
@@ -250,6 +266,7 @@ class FinancePlanningMixin(_RepositoryBase):
         snapshot_date: str | date,
         notes: str | None,
         items: list[dict[str, Any]],
+        space: str = DEFAULT_SPACE_SLUG,
     ) -> dict[str, Any]:
         """Upsert one snapshot and REPLACE its item list wholesale, all
         inside one transaction: a single ``_cursor()`` call spans every
@@ -270,14 +287,15 @@ class FinancePlanningMixin(_RepositoryBase):
         ``is_liquid: None``."""
         flags_available = self.net_worth_liquidity_flags_available()
         with self._cursor() as cur:
+            space_id = self._finance_space_id(cur, space)
             cur.execute(
                 """
-                INSERT INTO finance_net_worth_snapshots (snapshot_date, notes)
-                VALUES (%s, %s)
-                ON CONFLICT (snapshot_date) DO UPDATE SET notes = EXCLUDED.notes
+                INSERT INTO finance_net_worth_snapshots (snapshot_date, notes, space_id)
+                VALUES (%s, %s, %s)
+                ON CONFLICT (space_id, snapshot_date) DO UPDATE SET notes = EXCLUDED.notes
                 RETURNING id, snapshot_date, notes, created_at
                 """,
-                (snapshot_date, notes),
+                (snapshot_date, notes, space_id),
             )
             snapshot = self._require_row(cur, "UPSERT finance_net_worth_snapshots")
             snapshot_id = snapshot["id"]
@@ -357,12 +375,18 @@ class FinancePlanningMixin(_RepositoryBase):
             "net_worth_cents": total_assets_cents - total_liabilities_cents,
         }
 
-    def get_finance_goals(self) -> list[dict[str, Any]]:
+    def get_finance_goals(self, space: str = DEFAULT_SPACE_SLUG) -> list[dict[str, Any]]:
+        query = sql.SQL(
+            "SELECT * FROM finance_goals WHERE space_id = {space} "
+            "ORDER BY is_achieved ASC, target_date ASC NULLS LAST"
+        ).format(space=SPACE_ID_SQL)
         with self._cursor() as cur:
-            cur.execute(
-                "SELECT * FROM finance_goals ORDER BY is_achieved ASC, target_date ASC NULLS LAST"
-            )
+            cur.execute(query, (space,))
             return cur.fetchall()
 
-    def upsert_finance_goal(self, row: dict[str, Any]) -> dict[str, Any]:
-        return self._upsert_by_id("finance_goals", row)
+    def upsert_finance_goal(self, row: dict[str, Any], space: str = DEFAULT_SPACE_SLUG) -> dict[str, Any]:
+        """Create or edit a goal of ``space``; an id from another space is not found."""
+        with self._cursor() as cur:
+            return self._upsert_by_id_on(
+                cur, "finance_goals", row, space_id=self._finance_space_id(cur, space)
+            )

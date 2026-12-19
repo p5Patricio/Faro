@@ -26,18 +26,21 @@ describe('useFinanceSummary', () => {
   it('ignores a slow response for a month the user already left', async () => {
     const monthA = deferredGet();
     const monthB = deferredGet();
-    vi.mocked(axios.get).mockImplementation((_url, config) =>
-      (config?.params as { month: string }).month === '2026-08' ? monthA.promise : monthB.promise,
-    );
+    vi.mocked(axios.get).mockImplementation((url, config) => {
+      if (String(url).endsWith('/finance/spaces')) return Promise.resolve({ data: [] });
+      return (config?.params as { month: string }).month === '2026-08' ? monthA.promise : monthB.promise;
+    });
+    const summaryCalls = () =>
+      vi.mocked(axios.get).mock.calls.filter(([url]) => String(url).endsWith('/finance/summary')).length;
 
     const { result, rerender } = renderHook(({ month }) => useFinanceSummary(month), {
       initialProps: { month: '2026-08' },
       wrapper: createQueryWrapper(),
     });
-    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(summaryCalls()).toBe(1));
 
     rerender({ month: '2026-09' });
-    await waitFor(() => expect(axios.get).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(summaryCalls()).toBe(2));
 
     // September answers first; August's late reply must not replace it.
     await act(async () => monthB.resolve({ data: summaryFor('2026-09') }));

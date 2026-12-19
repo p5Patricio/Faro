@@ -203,7 +203,14 @@ def main() -> None:
 
     try:
         repository = LocalPostgresRepository(connection=connection)
-        summary = run_poll(repository=repository, telegram_config=telegram_config, config=config)
+        if repository.finance_spaces_available():
+            summary = run_poll(repository=repository, telegram_config=telegram_config, config=config)
+        else:
+            # Migration 0020 (finance spaces) is not applied yet: skip without
+            # touching the cursor. Telegram keeps unconfirmed updates, so the
+            # first run after the migration picks them up. The bot always
+            # books into the `personal` space (the repository default).
+            summary = {"status": "skipped", "reason": "finance_spaces_migration_pending"}
     finally:
         connection.close()
 

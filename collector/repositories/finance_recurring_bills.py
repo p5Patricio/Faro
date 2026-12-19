@@ -18,17 +18,27 @@ from brain.finance.recurrence import (
     occurrence_on_or_after,
     occurrences_between,
 )
-from collector.repositories.base import PendingOccurrenceConflict, _RepositoryBase
+from collector.repositories.base import (
+    DEFAULT_SPACE_SLUG,
+    SPACE_ID_SQL,
+    LocalPostgresRecordNotFound,
+    PendingOccurrenceConflict,
+    _RepositoryBase,
+)
 
 
 class FinanceRecurringBillsMixin(_RepositoryBase):
-    def get_finance_recurring_bills(self, *, include_inactive: bool = False) -> list[dict[str, Any]]:
+    def get_finance_recurring_bills(
+        self, *, include_inactive: bool = False, space: str = DEFAULT_SPACE_SLUG
+    ) -> list[dict[str, Any]]:
         """Bills joined to their next PENDING occurrence via a ``LATERAL``
         join (equivalent to the ``min(due_date) ... where status = 'pending'``
         read described in 0008's comment on
         ``finance_recurring_bill_payments_pending_idx``, but also carries
         that occurrence's status alongside its date)."""
-        where_clause = sql.SQL("") if include_inactive else sql.SQL("WHERE b.is_active")
+        where_clause = sql.SQL("WHERE b.space_id = {space}").format(space=SPACE_ID_SQL)
+        if not include_inactive:
+            where_clause = where_clause + sql.SQL(" AND b.is_active")
         query = sql.SQL(
             """
             SELECT
@@ -48,10 +58,12 @@ class FinanceRecurringBillsMixin(_RepositoryBase):
             """
         ).format(where_clause=where_clause)
         with self._cursor() as cur:
-            cur.execute(query)
+            cur.execute(query, (space,))
             return cur.fetchall()
 
-    def upsert_finance_recurring_bill(self, row: dict[str, Any], *, today: date) -> dict[str, Any]:
+    def upsert_finance_recurring_bill(
+        self, row: dict[str, Any], *, today: date, space: str = DEFAULT_SPACE_SLUG
+    ) -> dict[str, Any]:
         """Save a bill (an edit when ``row`` carries an ``id``) and, for an
         ACTIVE bill, make sure it has its one pending occurrence -- both in a
         single transaction, so a bill never exists without its pending row.
@@ -68,9 +80,14 @@ class FinanceRecurringBillsMixin(_RepositoryBase):
         The returned row carries ``next_due_date`` / ``next_status`` like a
         ``get_finance_recurring_bills`` row does. An inactive bill keeps
         whatever pending row it had, and reactivating it keeps that row (an old
-        one shows as overdue until it is paid or skipped)."""
+        one shows as overdue until it is paid or skipped).
+
+        The bill belongs to ``space``; editing an id of another space raises
+        ``LocalPostgresRecordNotFound``."""
         with self._cursor() as cur:
-            bill = self._upsert_by_id_on(cur, "finance_recurring_bills", row)
+            bill = self._upsert_by_id_on(
+                cur, "finance_recurring_bills", row, space_id=self._finance_space_id(cur, space)
+            )
             next_due_date = None
             if bill["is_active"]:
                 self._drop_stale_pending_payments(cur, bill, today=today)
@@ -161,7 +178,9 @@ class FinanceRecurringBillsMixin(_RepositoryBase):
         )
         return due_date
 
-    def upsert_finance_recurring_bill_payment(self, row: dict[str, Any]) -> dict[str, Any] | None:
+    def upsert_finance_recurring_bill_payment(
+        self, row: dict[str, Any], space: str = DEFAULT_SPACE_SLUG
+    ) -> dict[str, Any] | None:
         """Upsert one occurrence by its natural key (``bill_id``,
         ``due_date``) -- the unique index this targets is
         ``finance_recurring_bill_payments_occurrence_key`` from 0008 -- and,
@@ -173,7 +192,7 @@ class FinanceRecurringBillsMixin(_RepositoryBase):
         the same bill serialize.
 
         Idempotent: repeating the same call keeps the original ``paid_at`` and
-        creates nothing new. ``None`` when the bill does not exist. No ledger
+        creates nothing new. ``None`` when the bill does not exist in ``space``. No ledger
         transaction is created; ``transaction_id`` is only an optional link.
 
         One pending occurrence per bill. A ``pending`` write on a due date
@@ -185,10 +204,25 @@ class FinanceRecurringBillsMixin(_RepositoryBase):
         Repeating the write on the pending row's own date stays a plain
         idempotent update."""
         with self._cursor() as cur:
-            cur.execute("SELECT * FROM finance_recurring_bills WHERE id = %s FOR UPDATE", (row["bill_id"],))
+            cur.execute(
+                sql.SQL(
+                    "SELECT * FROM finance_recurring_bills WHERE id = %s AND space_id = {space} FOR UPDATE"
+                ).format(space=SPACE_ID_SQL),
+                (row["bill_id"], space),
+            )
             bill = cur.fetchone()
             if bill is None:
                 return None
+            if row.get("transaction_id"):
+                cur.execute(
+                    sql.SQL("SELECT 1 FROM finance_transactions WHERE id = %s AND space_id = {space}").format(
+                        space=SPACE_ID_SQL
+                    ),
+                    (row["transaction_id"], space),
+                )
+                if cur.fetchone() is None:
+                    # A payment may only link a transaction of its own space.
+                    raise LocalPostgresRecordNotFound("finance_transactions", str(row["transaction_id"]))
 
             if row.get("status", "pending") == "pending":
                 cur.execute(
