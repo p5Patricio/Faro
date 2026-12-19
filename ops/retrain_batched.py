@@ -7,7 +7,7 @@ interrupted run just picks up where it stopped.
 
 Usage
 -----
-    py -3.14 -m ops.retrain_batched --feature-set fundamental_v1 \
+    .venv/bin/python -m ops.retrain_batched --feature-set fundamental_v1 \
         --targets-file config/targets.stocks.json --scopes local
 
 Extra ``run_retraining_job`` flags after ``--`` are forwarded verbatim to

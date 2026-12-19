@@ -1,14 +1,15 @@
 """Local operational-job scheduler.
 
 Replaces the retired ``.github/workflows/operational-jobs.yml`` GitHub
-Actions workflow (see that file's header comment). Windows Task Scheduler
-invokes this module directly (``ops/register_local_jobs.ps1``); it mirrors
+Actions workflow (see that file's header comment). Invoked by the systemd
+user units ``faro-daily-cycle.service`` (``faro-daily-cycle.timer``) and
+``ops/linux/weekly_retrain_all.sh`` (``faro-weekly-retrain.timer``); it mirrors
 the retired workflow's ``JOB_MODE`` branching over the same, unchanged job
 modules, run as local subprocesses instead of hosted CI steps.
 
 Usage::
 
-    py -3.14 -m ops.run_local_scheduler
+    .venv/bin/python -m ops.run_local_scheduler
         --job {market_data|inference|paper_trading|retraining|full|full_retrain}
         [--tickers BTC-USD,AAPL] [--feature-sets technical_v2] [--skip-collection]
         [--model-name ...] [--model-version ...]

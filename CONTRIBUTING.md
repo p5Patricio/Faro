@@ -2,23 +2,29 @@
 
 Thanks for helping improve Faro. This project handles market data, model artifacts, and deployment secrets, so contributions should be reviewable, reproducible, and careful with credentials.
 
-## Local Setup
+## Local Setup (WSL Ubuntu-24.04)
 
-1. Create a local environment file:
-
-```bash
-cp .env.example .env
-```
-
-2. Fill local credentials only. Never commit `.env`.
-
-3. Install dependencies:
+1. Bootstrap Python 3.14, PostgreSQL 18 (cluster on port 5433), Node.js 24, `git`, `gh`, `.venv` (with `requirements-dev.txt`), and frontend dependencies:
 
 ```bash
-pip install -r requirements.txt
-cd ui
-npm install
+ops/linux/setup_wsl.sh
 ```
+
+If system prerequisites are already installed:
+
+```bash
+python3.14 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+cd ui && npm ci
+```
+
+2. Create a local environment file from the template:
+
+```bash
+cp docs/env.template .env
+```
+
+3. Fill local credentials only. Never commit `.env`.
 
 ## Development Workflow
 
@@ -37,13 +43,14 @@ Run the checks that match your change.
 Backend and pipeline:
 
 ```bash
-py -3.14 -m pytest
+APP_ENV=test .venv/bin/pytest -q
+.venv/bin/ruff check .
 ```
 
-Supabase schema check, only when your local `.env` points to the intended project:
+Local Postgres schema check, only when your local `.env` points to the intended database:
 
 ```bash
-py -3.14 -m collector.schema_check
+.venv/bin/python -m collector.schema_check
 ```
 
 Frontend:
@@ -51,6 +58,7 @@ Frontend:
 ```bash
 cd ui
 npm run lint
+npm test
 npm run build
 ```
 
