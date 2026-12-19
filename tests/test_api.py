@@ -5,8 +5,11 @@ import inspect
 import pandas as pd
 from fastapi.testclient import TestClient
 
+from api.dependencies import get_repository
 from api.errors import DATABASE_UNAVAILABLE_DETAIL
-from api.main import app, get_operational_alerts, get_repository, get_universe
+from api.main import app
+from api.routers.market_data import get_universe
+from api.routers.predictions import get_operational_alerts
 from collector.local_repository import LocalPostgresRepository
 from ops.notification_rules import (
     DEFAULT_MAX_PRICE_AGE_HOURS,
@@ -331,7 +334,7 @@ def test_universe_endpoint_never_accepts_a_request_supplied_path() -> None:
 
 
 def test_universe_endpoint_degrades_to_incomplete_marker_when_file_missing(monkeypatch) -> None:
-    monkeypatch.setattr("api.main.DEFAULT_UNIVERSE_FILE", "config/does-not-exist.json")
+    monkeypatch.setattr("api.routers.market_data.DEFAULT_UNIVERSE_FILE", "config/does-not-exist.json")
     client = TestClient(app)
 
     response = client.get("/api/universe")
