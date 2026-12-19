@@ -13,7 +13,8 @@ import React, {
   type KeyboardEvent,
   type PointerEvent
 } from 'react';
-import { animate, motion, useMotionValue, useReducedMotion, useSpring, useTransform, useVelocity } from 'motion/react';
+import { animate, motion, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react';
+import { useReducedMotion } from '../../lib/useReducedMotion.ts';
 export interface SquishSwitchProps {
   checked?: boolean;
   defaultChecked?: boolean;

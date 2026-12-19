@@ -11,7 +11,8 @@ import {
 import MagicBento, { type MagicBentoItem } from '../../../components/reactbits/MagicBento.tsx';
 import { RelativeTime } from '../../../components/ui/Countdown.tsx';
 import { MissingValue } from '../../../components/ui/MissingData.tsx';
-import { readCssColor, usePrefersReducedMotion, useTheme, type Theme } from '../../../lib/theme.ts';
+import { readCssColor, useTheme, type Theme } from '../../../lib/theme.ts';
+import { useReducedMotion } from '../../../lib/useReducedMotion.ts';
 import { BASE_CURRENCY, formatCents } from '../../finance/lib/format.ts';
 import { formatDecimalPrice, formatSignedPctString, toneTextClass } from '../format.ts';
 import { pickSoonestJob, type HomeDashboardData } from '../hooks/useHomeDashboardData.ts';
@@ -72,7 +73,7 @@ function BentoMetricTile({
  */
 export function HomeBentoSummary({ data }: { data: HomeDashboardData }) {
   const { theme } = useTheme();
-  const reducedMotion = usePrefersReducedMotion();
+  const reducedMotion = useReducedMotion();
   const navigate = useNavigate();
   const glowColor = useMemo(() => resolveBentoGlow(theme), [theme]);
 

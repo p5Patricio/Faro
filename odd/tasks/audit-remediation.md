@@ -278,4 +278,10 @@ Outside the repository
   Telegram rule toggles optimistic with rollback; per-second clocks moved to leaf `<Countdown>` /
   `<RelativeTime>`. Claude fixed one timing-dependent test (stale-month summary now waits for query state).
   Lint clean, Vitest 197 passed, build OK (main chunk 1,065 kB until B4.2). Risk: item 5 (new dependency).
-- Next: B4.2 (lazy routes, bundle < 300 kB). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).
+- L19 (2026-12-18): smoke check of the live UI (B4.1 build) by the browser agent: all 8 pages render, no
+  console errors; Finanzas is sparse only because December has no transactions (7 requests, all 200).
+- L20 (2026-12-18): B4.2 by Neon: every route lazy, SlicedWaves lazy and paused when the tab is hidden or
+  reduced motion is on, one `useReducedMotion` hook (StaggeredMenu, MagicBento and friends skip
+  animations), react vendor chunk. Main chunk 1,065 kB → 252 kB (84 kB gzip). Claude: lint clean, Vitest
+  202 passed, build OK. Risk: none.
+- Next: B4.3 (split MarketsPage, HomeCards, TelegramPage). B1.1 waits B1.1 waits for the user (Python 3.14 needs sudo or a user-space install).

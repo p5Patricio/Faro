@@ -4,11 +4,12 @@ const hasMatchMedia = () => typeof window !== 'undefined' && typeof window.match
 
 /** Reactively tracks a CSS media query. `false` where `matchMedia` does not exist (jsdom, SSR). */
 export function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => hasMatchMedia() && window.matchMedia(query).matches);
+  const [matches, setMatches] = useState(() => hasMatchMedia() && Boolean(window.matchMedia(query)?.matches));
 
   useEffect(() => {
     if (!hasMatchMedia()) return undefined;
     const media = window.matchMedia(query);
+    if (!media) return undefined;
     const onChange = () => setMatches(media.matches);
     onChange();
     if (typeof media.addEventListener === 'function') {
