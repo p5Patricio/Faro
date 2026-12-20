@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
+import { MemoryRouter } from 'react-router';
 import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { FinanceDashboard } from './FinanceDashboard.tsx';
 import { formatCents } from './lib/format.ts';
@@ -186,6 +187,14 @@ describe('summary fixtures', () => {
   });
 });
 
+function renderDashboard(url = '/dinero') {
+  return renderWithQuery(
+    <MemoryRouter initialEntries={[url]}>
+      <FinanceDashboard />
+    </MemoryRouter>,
+  );
+}
+
 describe('FinanceDashboard', () => {
   let summary: FinanceSummary;
   let trend: unknown;
@@ -205,7 +214,7 @@ describe('FinanceDashboard', () => {
   });
 
   it('renders the live empty state, not a $0.00 month, for a brand-new user', async () => {
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
 
     expect(await screen.findByRole('tablist', { name: 'Secciones de finanzas' })).toBeInTheDocument();
     expect(await screen.findByText(/Todavía no hay transacciones este mes/)).toBeInTheDocument();
@@ -214,9 +223,15 @@ describe('FinanceDashboard', () => {
     expect(screen.getByRole('button', { name: 'Registrar primer movimiento' })).toBeInTheDocument();
   });
 
+  it('opens the quick-add form when the URL has ?registrar=1', async () => {
+    renderDashboard('/dinero?registrar=1');
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+
   it('opens and focuses the transaction form from the header button', async () => {
     const user = userEvent.setup();
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
 
     await user.click(await screen.findByRole('button', { name: 'Registrar gasto' }));
 
@@ -226,7 +241,7 @@ describe('FinanceDashboard', () => {
 
   it('reaches Patrimonio and the other secondary sections from the "Más" menu', async () => {
     const user = userEvent.setup();
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
     await screen.findByText(/Todavía no hay transacciones este mes/);
 
     await user.click(screen.getByRole('button', { name: 'Más' }));
@@ -243,7 +258,7 @@ describe('FinanceDashboard', () => {
 
   it('shows Entró / Salió / Sobró for a month with money left over', async () => {
     summary = ACTIVE_MONTH_SUMMARY;
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
 
     expect(await screen.findByText('Sobró')).toBeInTheDocument();
     expect(screen.getByText('Entró', { selector: 'p' })).toBeInTheDocument();
@@ -257,7 +272,7 @@ describe('FinanceDashboard', () => {
       ...ACTIVE_MONTH_SUMMARY,
       monthly_summary: { ...ACTIVE_MONTH_SUMMARY.monthly_summary, net_cents: -120_000 },
     };
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
 
     expect(await screen.findByText('Faltó')).toBeInTheDocument();
     expect(screen.getByText('Gastaste más de lo que entró')).toBeInTheDocument();
@@ -266,7 +281,7 @@ describe('FinanceDashboard', () => {
 
   it('lists spending bars longest first, with the uncategorized row as "Sin revisar"', async () => {
     summary = ACTIVE_MONTH_SUMMARY;
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
 
     const bars = (await screen.findAllByRole('button', { name: /del gasto\. Ver movimientos/ })).map((b) => b.getAttribute('aria-label'));
     expect(bars.map((label) => label?.split(':')[0])).toEqual(['Alimentacion', 'Ahorro e Inversion', 'Entretenimiento', 'Sin revisar']);
@@ -279,7 +294,7 @@ describe('FinanceDashboard', () => {
     };
     vi.mocked(axios.post).mockResolvedValue({ data: { categorized: 3 } });
     const user = userEvent.setup();
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
 
     expect(await screen.findByText('Faltan 4 movimientos por revisar.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Ordenar automáticamente' }));
@@ -291,7 +306,7 @@ describe('FinanceDashboard', () => {
 
   it('hides the banner when nothing is left to review', async () => {
     summary = ACTIVE_MONTH_SUMMARY;
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
     await screen.findByText('Sobró');
 
     expect(screen.queryByRole('button', { name: 'Ordenar automáticamente' })).not.toBeInTheDocument();
@@ -300,7 +315,7 @@ describe('FinanceDashboard', () => {
   it('invites to add a fixed payment when the space has none, and totals them when it has', async () => {
     summary = ACTIVE_MONTH_SUMMARY;
     const user = userEvent.setup();
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
 
     expect(await screen.findByText('Todavía no registras pagos fijos.')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Agregar pago fijo' }));
@@ -313,7 +328,7 @@ describe('FinanceDashboard', () => {
       { id: 'b1', name: 'Luz', amount_cents: 80_000, currency: 'MXN', frequency: 'monthly', is_active: true, next_status: 'pending', next_due_date: '2099-01-10' },
       { id: 'b2', name: 'Internet', amount_cents: 40_000, currency: 'MXN', frequency: 'monthly', is_active: true, next_status: 'paid', next_due_date: null },
     ];
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
 
     expect(await screen.findByText('Total fijo al mes')).toBeInTheDocument();
     expect(screen.getByText(formatCents(120_000))).toBeInTheDocument();
@@ -323,19 +338,19 @@ describe('FinanceDashboard', () => {
   it('draws the six-month trend and degrades to a note when the endpoint fails', async () => {
     summary = ACTIVE_MONTH_SUMMARY;
     trend = { months: [{ month: '2026-08', income_cents: 900_000, expense_cents: 700_000 }] };
-    const { unmount } = renderWithQuery(<FinanceDashboard />);
+    const { unmount } = renderDashboard();
 
     expect(await screen.findByRole('img', { name: /entró \$9,000\.00, salió \$7,000\.00/ })).toBeInTheDocument();
     unmount();
 
     trend = new Error('503');
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
     expect(await screen.findByText(/no está disponible por ahora/)).toBeInTheDocument();
   });
 
   it('keeps the category and surplus sections working for a brand-new user', async () => {
     const user = userEvent.setup();
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
     await screen.findByText(/Todavía no hay transacciones este mes/);
 
     await user.click(screen.getByRole('button', { name: 'Más' }));
@@ -350,7 +365,7 @@ describe('FinanceDashboard', () => {
   it('keeps the committed and overdue bills visible on the surplus section', async () => {
     summary = ACTIVE_MONTH_SUMMARY;
     const user = userEvent.setup();
-    renderWithQuery(<FinanceDashboard />);
+    renderDashboard();
     await screen.findByText('Sobró');
 
     await user.click(screen.getByRole('button', { name: 'Más' }));

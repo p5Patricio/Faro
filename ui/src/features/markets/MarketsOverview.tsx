@@ -114,7 +114,8 @@ export function MarketsOverview() {
 
   return (
     <Panel
-      title="Panorama de mercados"
+      title="Estado de los mercados"
+      className="rounded-xl p-5"
       icon={<IconWorld aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
       actions={updatedAt ? <span className="text-xs text-ink-muted">Actualizado: {updatedAt}</span> : null}
     >

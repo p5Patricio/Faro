@@ -131,6 +131,7 @@ export function HeatmapDashboard() {
   return (
     <Panel
       title={`Mapa de mercado (${MARKET_TITLES[market]})`}
+      className="rounded-xl p-5"
       icon={<IconLayoutGrid aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
       actions={
         tiles.length > 0 ? (

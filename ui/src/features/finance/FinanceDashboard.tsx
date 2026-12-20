@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { IconAlertTriangle, IconChevronDown, IconChevronLeft, IconChevronRight, IconPlus } from '@tabler/icons-react';
 import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
 import { IconButton } from '../../components/ui/IconButton.tsx';
@@ -17,7 +18,7 @@ import {
   useFinanceSummary,
   useFinanceTransactions,
 } from './hooks/useFinanceApi.ts';
-import { DEFAULT_SPACE, useFinanceSpace } from './space.ts';
+import { useFinanceSpace } from './space.ts';
 import { formatMonth, formatMonthLabel, shiftMonth } from './lib/format.ts';
 import { ResumenTab } from './components/ResumenTab.tsx';
 import { CategoryBreakdownPanel } from './components/CategoryBreakdownPanel.tsx';
@@ -101,7 +102,8 @@ export function FinanceDashboard() {
   const [filter, setFilter] = useState<MovementsFilter>(null);
   const moreRef = useRef<HTMLDivElement>(null);
 
-  const { space, name: spaceName, spaces, selectable, setSpace } = useFinanceSpace();
+  const { name: spaceName } = useFinanceSpace();
+  const [searchParams, setSearchParams] = useSearchParams();
   const summary = useFinanceSummary(month);
   const categories = useFinanceCategories();
   const accounts = useFinanceAccounts();
@@ -112,6 +114,21 @@ export function FinanceDashboard() {
 
   const noopRefresh = useCallback(() => undefined, []);
   const openNewTransaction = useCallback(() => setDrawerOpen(true), []);
+
+  // Deep link from Home: `/dinero?registrar=1` opens the quick-add form once.
+  const wantsQuickAdd = searchParams.get('registrar') === '1';
+  if (wantsQuickAdd && !drawerOpen) setDrawerOpen(true);
+  useEffect(() => {
+    if (!wantsQuickAdd) return;
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('registrar');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [wantsQuickAdd, setSearchParams]);
 
   const filteredTransactions = useMemo(
     () =>
@@ -256,9 +273,10 @@ export function FinanceDashboard() {
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-[28px] font-medium leading-none text-ink first-letter:uppercase">
-            {formatMonthLabel(month)}
-          </h1>
+          <p className="font-display text-[28px] font-medium leading-none text-ink">
+            {spaceName ? <span className="text-ink-secondary">{spaceName} · </span> : null}
+            <span className="first-letter:uppercase">{formatMonthLabel(month)}</span>
+          </p>
           <div className="flex items-center gap-1.5">
             <IconButton
               onClick={() => setMonth((current) => shiftMonth(current, -1))}
@@ -280,30 +298,6 @@ export function FinanceDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {selectable ? (
-            <div className="flex items-center gap-2">
-              <label htmlFor="finance-space" className="text-sm font-medium text-ink-secondary">
-                Espacio
-              </label>
-              <select
-                id="finance-space"
-                value={space}
-                onChange={(event) => setSpace(event.target.value)}
-                className="focus-ring touch-target rounded-lg border border-hairline bg-surface px-3 py-2 text-sm text-ink"
-              >
-                {spaces.map((item) => (
-                  <option key={item.slug} value={item.slug}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              {space !== DEFAULT_SPACE && spaceName ? (
-                <p className="rounded-md border border-beam/40 bg-beam/10 px-2 py-1 text-xs font-semibold text-ink">
-                  Estás viendo: {spaceName}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
           <WarmTooltip
             content="Registrar un ingreso, gasto o transferencia"
             side="bottom"

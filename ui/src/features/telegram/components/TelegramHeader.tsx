@@ -11,12 +11,16 @@ export function TelegramHeader({
   statusError,
   isRefreshing,
   onRefresh,
+  embedded = false,
 }: {
   status: TelegramStatusResponse | null;
   statusError: string | null;
   isRefreshing: boolean;
   onRefresh: () => void;
+  /** Rendered inside Ajustes: the section title is an h2, not the page h1. */
+  embedded?: boolean;
 }) {
+  const Heading = embedded ? 'h2' : 'h1';
   return (
     <>
       <header className="flex flex-col gap-4 rounded-xl border border-hairline/70 bg-surface p-5 sm:flex-row sm:items-center sm:justify-between md:p-6">
@@ -38,9 +42,9 @@ export function TelegramHeader({
           </WarmTooltip>
 
           <div className="min-w-0">
-            <h1 id="telegram-heading" className="font-display text-2xl font-semibold text-ink md:text-3xl">
+            <Heading id="telegram-heading" className="font-display text-2xl font-semibold text-ink md:text-3xl">
               Bot de Telegram
-            </h1>
+            </Heading>
             <p className="mt-1 text-sm text-ink-secondary">
               Estado de sincronización, reglas de notificación y formato para registrar movimientos.
             </p>

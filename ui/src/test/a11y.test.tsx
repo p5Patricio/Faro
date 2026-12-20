@@ -230,7 +230,7 @@ function mockApi() {
 }
 
 const PAGES: Array<[string, () => ReactElement, () => Promise<unknown>]> = [
-  ['Home', () => <HomePage />, () => screen.findByText('VOO')],
+  ['Home', () => <HomePage />, () => screen.findByText('Te queda este mes')],
   ['Mercados', () => <MarketsPage />, () => screen.findByRole('heading', { name: 'AAPL' })],
   ['Panorama', () => <MarketsOverview />, () => screen.findByText('S&P 500')],
   ['Macro', () => <MacroOverview />, () => screen.findByText('Inflación anual México (INPC)')],

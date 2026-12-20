@@ -6,31 +6,30 @@
 @source "./src/**/*.{js,ts,jsx,tsx}";
 
 /*
- * Faro palette -- drawn straight from the lighthouse logo:
- * a deep navy night, cobalt structure, an amber-gold beam, warm cream light.
+ * Faro palette (redesign v2): a neutral graphite night instead of navy, so the
+ * data carries the color. The amber beam is the brand accent and is used for
+ * one highlight per view; cobalt marks interaction and focus.
  * Signal colors (BUY green / SELL red) deliberately stay on the financial
  * convention and are not part of this token set.
  */
 @theme {
-  --color-canvas: #0a0f1e;    /* page background -- the night sky */
-  --color-surface: #111b34;   /* cards, header, panels */
-  --color-inset: #0c1526;     /* insets, table headers, inputs */
-  --color-hairline: #2b3d68;  /* borders and dividers */
-  --color-cobalt: #4472e6;    /* structure, interactive, focus */
-  --color-beam: #f2b33a;      /* the beam -- brand accent */
+  --color-canvas: #0f1113;    /* page background */
+  --color-surface: #17191c;   /* cards, sidebar, panels */
+  --color-inset: #131518;     /* insets, table headers, inputs */
+  --color-hairline: #2b2f35;  /* borders and dividers */
+  --color-cobalt: #4472e6;    /* interactive, focus */
+  --color-beam: #f2b33a;      /* the beam -- brand accent, sparingly */
   --color-cream: #f3e7c8;     /* warm highlight text */
+  --color-surface-2: #1e2125; /* one step up from --color-surface -- nested/elevated rows */
 
-  /* -- Finance redesign tokens (approved mockup) -- additive only, the
-     seven tokens above stay byte-identical. -- */
-  --color-surface-2: #16213f; /* one step up from --color-surface -- nested/elevated rows, no border needed */
-
-  --color-ink: #eef1fb;
-  --color-ink-secondary: #aab3cf;
-  --color-ink-muted: #6c7699;
+  --color-ink: #eceef1;
+  --color-ink-secondary: #a7adb8;
+  --color-ink-muted: #858b96;
 
   /* Categorical (validated: node scripts/validate_palette.js against this
-     exact --color-surface, dark mode, 8 slots -- all checks pass). Fixed
-     order, never cycled. */
+     exact --color-surface, dark mode, 8 slots -- no check fails; the
+     salud/educacion pair sits in the 6-8 CVD band, so every category is
+     always shown with its text label). Fixed order, never cycled. */
   --color-cat-vivienda: #3987e5;
   --color-cat-alimentacion: #d9772f;
   --color-cat-transporte: #199e70;
@@ -65,18 +64,18 @@
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --color-canvas: #f4f6fb;
+  --color-canvas: #f4f4f2;
   --color-surface: #ffffff;
-  --color-surface-2: #edf1f9;
-  --color-inset: #e6ecf7;
-  --color-hairline: #c7d2e5;
+  --color-surface-2: #eeeeeb;
+  --color-inset: #ebebe7;
+  --color-hairline: #d4d4cf;
   --color-cobalt: #2453cc;
   --color-beam: #8f5b00;
   --color-cream: #6b470c;
 
-  --color-ink: #0f172a;
-  --color-ink-secondary: #3b4966;
-  --color-ink-muted: #556482;
+  --color-ink: #121417;
+  --color-ink-secondary: #464b53;
+  --color-ink-muted: #5c626c;
 
   --color-cat-vivienda: #1e66c7;
   --color-cat-alimentacion: #ab4e0e;
