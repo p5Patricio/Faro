@@ -1,6 +1,8 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './app/AppShell.tsx';
+import { SectionLayout } from './app/SectionLayout.tsx';
+import { LEGACY_REDIRECTS, NAV_SECTIONS } from './app/navigation.ts';
 
 // Code-split every route behind lazy+Suspense so the initial bundle stays lean.
 const HomePage = lazy(() =>
@@ -26,8 +28,8 @@ const InvestmentsDashboard = lazy(() =>
 const MacroOverview = lazy(() =>
   import('./features/macro/MacroOverview.tsx').then((module) => ({ default: module.MacroOverview })),
 );
-const TelegramPage = lazy(() =>
-  import('./features/telegram/TelegramPage.tsx').then((module) => ({ default: module.TelegramPage })),
+const SettingsPage = lazy(() =>
+  import('./features/settings/SettingsPage.tsx').then((module) => ({ default: module.SettingsPage })),
 );
 
 function RouteLoadingState({ height }: { height: number }) {
@@ -43,74 +45,32 @@ function RouteLoadingState({ height }: { height: number }) {
   );
 }
 
+function page(element: ReactNode, height = 420) {
+  return <Suspense fallback={<RouteLoadingState height={height} />}>{element}</Suspense>;
+}
+
+const MONEY = NAV_SECTIONS.find((section) => section.to === '/dinero')!;
+const MARKETS = NAV_SECTIONS.find((section) => section.to === '/mercados')!;
+
 export function AppRoutes() {
   return (
     <Routes>
       <Route element={<AppShell />}>
-        <Route
-          path="/"
-          element={
-            <Suspense fallback={<RouteLoadingState height={420} />}>
-              <HomePage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/mercados"
-          element={
-            <Suspense fallback={<RouteLoadingState height={420} />}>
-              <MarketsPage />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/panorama"
-          element={
-            <Suspense fallback={<RouteLoadingState height={420} />}>
-              <MarketsOverview />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/macro"
-          element={
-            <Suspense fallback={<RouteLoadingState height={420} />}>
-              <MacroOverview />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/mapa-de-calor"
-          element={
-            <Suspense fallback={<RouteLoadingState height={560} />}>
-              <HeatmapDashboard />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/finanzas"
-          element={
-            <Suspense fallback={<RouteLoadingState height={420} />}>
-              <FinanceDashboard />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/inversiones"
-          element={
-            <Suspense fallback={<RouteLoadingState height={420} />}>
-              <InvestmentsDashboard />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/telegram"
-          element={
-            <Suspense fallback={<RouteLoadingState height={420} />}>
-              <TelegramPage />
-            </Suspense>
-          }
-        />
+        <Route path="/" element={page(<HomePage />)} />
+        <Route path="/dinero" element={<SectionLayout section={MONEY} />}>
+          <Route index element={page(<FinanceDashboard />)} />
+          <Route path="inversiones" element={page(<InvestmentsDashboard />)} />
+        </Route>
+        <Route path="/mercados" element={<SectionLayout section={MARKETS} />}>
+          <Route index element={page(<MarketsPage />)} />
+          <Route path="panorama" element={page(<MarketsOverview />)} />
+          <Route path="macro" element={page(<MacroOverview />)} />
+          <Route path="mapa-de-calor" element={page(<HeatmapDashboard />, 560)} />
+        </Route>
+        <Route path="/ajustes" element={page(<SettingsPage />)} />
+        {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
+          <Route key={from} path={from} element={<Navigate to={to} replace />} />
+        ))}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
