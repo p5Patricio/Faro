@@ -8,37 +8,6 @@ import { renderWithQuery } from '../test/renderWithQuery.tsx';
 
 vi.mock('axios');
 
-vi.mock('gsap', () => {
-  const noopTimeline = () => {
-    const tl = {
-      fromTo: () => tl,
-      to: () => tl,
-      kill: () => tl,
-      play: () => tl,
-      eventCallback: (_event: string, cb?: () => void) => {
-        cb?.();
-        return tl;
-      },
-    };
-    return tl;
-  };
-  return {
-    gsap: {
-      context: (fn: () => void) => {
-        fn();
-        return { revert: () => {} };
-      },
-      set: () => {},
-      to: (_target: unknown, vars?: { onComplete?: () => void }) => {
-        vars?.onComplete?.();
-        return { kill: () => {} };
-      },
-      timeline: noopTimeline,
-      registerPlugin: () => {},
-    },
-  };
-});
-
 function setStartViewTransition(fn: ((cb: () => void) => { ready: Promise<void> }) | undefined) {
   Object.defineProperty(document, 'startViewTransition', {
     value: fn,

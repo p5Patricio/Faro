@@ -1,81 +1,204 @@
-import { useMemo } from 'react';
-import SplitText from '../../components/reactbits/SplitText.tsx';
-import { RequiresAttentionCard } from './attention/RequiresAttentionCard.tsx';
-import { HomeBentoSummary } from './components/HomeBentoSummary.tsx';
-import {
-  CryptoSummaryCard,
-  FinanceSummaryCard,
-  MarketsTodayCard,
-  NewsSummaryCard,
-  PortfolioSummaryCard,
-  SignalsSummaryCard,
-  TelegramStatusCard,
-} from './components/HomeCards.tsx';
-import { NextAnalysisBanner } from './components/NextAnalysisBanner.tsx';
-import { formatSpanishFullDate } from './format.ts';
-import { useHomeDashboardData } from './hooks/useHomeDashboardData.ts';
+import { useMemo, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { Panel } from '../../components/ui/Panel.tsx';
+import { actionLabel } from '../../lib/actionLabel.ts';
+import { cn } from '../../lib/cn.ts';
+import { SpendingBars } from '../finance/components/SpendingBars.tsx';
+import { useFinanceRecurringBills, useFinanceSummary, useFinanceTrend } from '../finance/hooks/useFinanceApi.ts';
+import { BASE_CURRENCY, formatCents, formatMonth, formatMonthLabel, formatShortDate } from '../finance/lib/format.ts';
+import { formatRelativeTimeEs, formatSpanishFullDate, normalizeHeadline, safeExternalUrl } from './format.ts';
+import { useHomeResource } from './hooks/useHomeResource.ts';
+import { attentionLine, billsOutlook, expenseChangePct, greetingFor } from './lib.ts';
+import type { DashboardSignalItem, DashboardSignalsResponse, HomePositionsResponse, NewsResponse } from './types.ts';
+
+interface Status {
+  loading: boolean;
+  error: string | null;
+  refetch: () => Promise<void>;
+}
+
+/** Shows the card body only when its own data is ready; a failure stays inside the card. */
+function State({ status, empty, children }: { status: Status; empty?: string | null; children: ReactNode }) {
+  if (status.error) {
+    return (
+      <div role="alert" className="space-y-2 py-1 text-sm text-status-critical">
+        <p>{status.error}</p>
+        <button type="button" onClick={() => void status.refetch()} className="focus-ring rounded-md border border-hairline px-2.5 py-1 text-xs font-medium text-ink hover:border-cobalt">
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+  if (status.loading) return <div aria-busy="true" className="h-10 animate-pulse rounded bg-surface-2" />;
+  if (empty) return <p className="py-1 text-sm text-ink-muted">{empty}</p>;
+  return <>{children}</>;
+}
+
+function Tile({ label, status, empty, highlight, children }: { label: string; status: Status; empty?: string | null; highlight?: boolean; children: ReactNode }) {
+  return (
+    <section aria-label={label} className={cn('rounded-lg border p-4', highlight ? 'border-beam/50 bg-beam/10' : 'border-hairline/70 bg-surface')}>
+      <h2 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-secondary">{label}</h2>
+      <State status={status} empty={empty}>{children}</State>
+    </section>
+  );
+}
+
+const money = (cents: number) => formatCents(cents, BASE_CURRENCY);
+
+function SignalRow({ item }: { item: DashboardSignalItem }) {
+  const buy = item.signal === 'BUY';
+  return (
+    <li className="flex items-center justify-between gap-2 py-1.5 text-sm">
+      <span className="min-w-0 truncate"><span className="font-semibold text-ink">{item.ticker}</span> <span className="text-ink-secondary">{item.name}</span></span>
+      <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-xs font-semibold', buy ? 'bg-status-good/15 text-status-good' : 'bg-status-critical/15 text-status-critical')}>{actionLabel(item.signal)}</span>
+    </li>
+  );
+}
+
+const SENTIMENT: Record<string, { text: string; className: string }> = {
+  positive: { text: 'Positivo', className: 'bg-status-good/15 text-status-good' },
+  negative: { text: 'Negativo', className: 'bg-status-critical/15 text-status-critical' },
+  neutral: { text: 'Neutral', className: 'bg-cobalt/15 text-cobalt' },
+};
 
 export function HomePage() {
-  const formattedDate = useMemo(() => formatSpanishFullDate(), []);
-  const dashboard = useHomeDashboardData();
+  const navigate = useNavigate();
+  const now = useMemo(() => new Date(), []);
+  const month = useMemo(() => formatMonth(now), [now]);
+  const params5 = useMemo(() => ({ limit: 5 }), []);
+  const params6 = useMemo(() => ({ limit: 12 }), []);
+
+  const summary = useFinanceSummary(month);
+  const trend = useFinanceTrend(month, 2);
+  const billsResource = useFinanceRecurringBills();
+  // A malformed payload must not take the page down: treat it as no bills.
+  const bills = useMemo(() => (Array.isArray(billsResource.data) ? billsResource.data : []), [billsResource.data]);
+  const positions = useHomeResource<HomePositionsResponse>('/investments/positions', 'No se pudo cargar tu portafolio de inversiones.');
+  const signals = useHomeResource<DashboardSignalsResponse>('/dashboard/signals', 'No se pudieron cargar las señales.', params5);
+  const news = useHomeResource<NewsResponse>('/news', 'No se pudieron cargar las noticias.', params6);
+
+  const outlook = useMemo(() => billsOutlook(bills, now), [bills, now]);
+  const upcoming = useMemo(
+    () => bills.filter((bill) => bill.is_active && bill.next_status !== 'paid' && bill.next_due_date)
+      .sort((a, b) => String(a.next_due_date).localeCompare(String(b.next_due_date))).slice(0, 5),
+    [bills],
+  );
+  const attention = billsResource.error ? '' : billsResource.loading ? 'Revisando tus pendientes…' : attentionLine(outlook);
+
+  const monthly = summary.data?.monthly_summary;
+  const hasMonth = monthly?.data_sufficient;
+  const monthName = formatMonthLabel(month).split(' ')[0];
+  const change = monthly && !trend.error ? expenseChangePct(trend.data?.months ?? [], month, monthly.expense_cents) : null;
+  const nextBill = outlook.dueThisWeek[0];
+  const positionList = positions.data?.positions ?? [];
+  const invested = positionList.reduce((sum, item) => sum + item.cost_basis_mxn_cents, 0);
+  const signalsEmpty = signals.data && !signals.data.data_sufficient ? (signals.data.reason ?? 'Aún no hay señales disponibles.') : null;
+  const newsItems = useMemo(() => {
+    const seen = new Set<string>();
+    return (news.data?.items ?? []).filter((item) => {
+      const key = normalizeHeadline(item.headline);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 5);
+  }, [news.data]);
+  const newsEmpty = news.data && (!news.data.data_sufficient || newsItems.length === 0) ? (news.data.reason ?? 'Aún no hay noticias recientes.') : null;
 
   return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-12 xl:items-stretch">
-        <header className="flex flex-col justify-between rounded-xl border border-hairline/70 bg-surface/90 p-5 backdrop-blur-sm md:p-6 xl:col-span-4">
-          <div>
-            <SplitText
-              text="¡Hola!"
-              tag="h1"
-              splitType="chars"
-              trigger="load"
-              effect="rise"
-              from={{ opacity: 0, y: 12 }}
-              to={{ opacity: 1, y: 0 }}
-              delay={25}
-              duration={0.5}
-              textAlign="left"
-              className="font-display text-2xl font-semibold tracking-tight text-ink md:text-3xl"
-            />
-            <p className="mt-1 text-sm text-ink-secondary">{formattedDate}</p>
-          </div>
-          <p className="mt-3 text-xs text-ink-muted">
-            Panorama operativo de tus finanzas, portafolio, señales y noticias del mercado.
-          </p>
-        </header>
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink md:text-3xl">{greetingFor(now)}</h1>
+          <p className="mt-1 text-sm text-ink-secondary">{formatSpanishFullDate(now)}{attention ? ` · ${attention}` : ''}</p>
+        </div>
+        <Link to="/dinero?registrar=1" className="focus-ring touch-target inline-flex h-10 items-center rounded-lg bg-cobalt px-4 text-sm font-medium text-canvas hover:opacity-90">
+          Registrar gasto
+        </Link>
+      </header>
 
-        <NextAnalysisBanner
-          resource={dashboard.jobs}
-          className="xl:col-span-8"
-        />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Tile label="Te queda este mes" highlight status={summary} empty={hasMonth ? null : 'Aún no hay movimientos este mes.'}>
+          <p className="text-2xl font-semibold tabular-nums text-ink">{money((monthly?.income_cents ?? 0) - (monthly?.expense_cents ?? 0))}</p>
+          <p className="text-xs text-ink-secondary">de {money(monthly?.income_cents ?? 0)} que entraron</p>
+        </Tile>
+        <Tile label={`Salió en ${monthName}`} status={summary} empty={hasMonth ? null : 'Aún no hay gastos este mes.'}>
+          <p className="text-2xl font-semibold tabular-nums text-ink">{money(monthly?.expense_cents ?? 0)}</p>
+          {change === null ? null : (
+            <p className={cn('text-xs', change > 0 ? 'text-status-critical' : 'text-status-good')}>
+              {change > 0 ? '▲' : change < 0 ? '▼' : ''} {Math.abs(change)}% vs mes anterior
+            </p>
+          )}
+        </Tile>
+        <Tile label="Por pagar esta semana" status={billsResource}>
+          <p className="text-2xl font-semibold tabular-nums text-ink">{money(outlook.weekTotalCents)}</p>
+          <p className="truncate text-xs text-ink-secondary">
+            {nextBill ? `Sigue: ${nextBill.name}, ${formatShortDate(String(nextBill.next_due_date))}` : 'Nada por vencer'}
+          </p>
+        </Tile>
+        <Tile label="Inversiones" status={positions} empty={positionList.length === 0 ? 'Aún no registras inversiones.' : null}>
+          <p className="text-2xl font-semibold tabular-nums text-ink">{money(invested)}</p>
+          <p className="text-xs text-ink-secondary">invertido (costo) · <Link to="/dinero/inversiones" className="text-cobalt hover:underline">{positionList.length} posiciones</Link></p>
+        </Tile>
       </div>
 
-      <HomeBentoSummary data={dashboard} />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="space-y-2">
+          {summary.error || summary.loading || !summary.data ? (
+            <Panel title="¿En qué se fue?"><State status={summary}>{null}</State></Panel>
+          ) : (
+            <>
+              <SpendingBars breakdown={summary.data.category_breakdown ?? []} onSelectCategory={() => navigate('/dinero')} />
+              {(monthly?.uncategorized_count ?? 0) > 0 ? (
+                <p className="text-sm text-ink-secondary">
+                  {monthly?.uncategorized_count} sin categoría · <Link to="/dinero" className="font-medium text-cobalt hover:underline">Revisar</Link>
+                </p>
+              ) : null}
+            </>
+          )}
+        </div>
+        <Panel title="Próximos pagos" actions={<Link to="/dinero" className="text-xs font-medium text-cobalt hover:underline">Ver todos</Link>}>
+          <State status={billsResource} empty={upcoming.length === 0 ? 'No tienes pagos pendientes.' : null}>
+            <ul className="divide-y divide-hairline/60">
+              {upcoming.map((bill) => (
+                <li key={bill.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                  <span className="min-w-0 truncate text-ink">{bill.name} <span className="text-xs text-ink-secondary">· {formatShortDate(String(bill.next_due_date))}</span></span>
+                  <span className="tabular-nums text-ink">{formatCents(bill.amount_cents, bill.currency)}</span>
+                </li>
+              ))}
+            </ul>
+          </State>
+        </Panel>
+      </div>
 
-      <RequiresAttentionCard />
-
-      <div className="columns-1 gap-4 md:columns-2 xl:columns-3 2xl:columns-4">
-        <div className="mb-4 break-inside-avoid">
-          <FinanceSummaryCard resource={dashboard.finance} />
-        </div>
-        <div className="mb-4 break-inside-avoid">
-          <PortfolioSummaryCard resource={dashboard.positions} />
-        </div>
-        <div className="mb-4 break-inside-avoid">
-          <SignalsSummaryCard resource={dashboard.signals} />
-        </div>
-        <div className="mb-4 break-inside-avoid">
-          <CryptoSummaryCard resource={dashboard.crypto} />
-        </div>
-        <div className="mb-4 break-inside-avoid">
-          <NewsSummaryCard resource={dashboard.news} />
-        </div>
-        <div className="mb-4 break-inside-avoid">
-          <MarketsTodayCard resource={dashboard.markets} />
-        </div>
-        <div className="mb-4 break-inside-avoid">
-          <TelegramStatusCard resource={dashboard.telegram} />
-        </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel title="Señales de hoy" actions={<Link to="/mercados" className="text-xs font-medium text-cobalt hover:underline">Ver mercados</Link>}>
+          <State status={signals} empty={signalsEmpty}>
+            <ul className="divide-y divide-hairline/60">
+              {[...(signals.data?.promising ?? []).slice(0, 3), ...(signals.data?.discard ?? []).slice(0, 2)].map((item) => (
+                <SignalRow key={`${item.signal}-${item.ticker}`} item={item} />
+              ))}
+            </ul>
+          </State>
+        </Panel>
+        <Panel title="Noticias que importan" actions={<Link to="/mercados" className="text-xs font-medium text-cobalt hover:underline">Ver más</Link>}>
+          <State status={news} empty={newsEmpty}>
+            <ul className="divide-y divide-hairline/60">
+              {newsItems.map((item) => {
+                const chip = SENTIMENT[(item.sentiment_label ?? '').toLowerCase()];
+                const url = safeExternalUrl(item.url);
+                return (
+                  <li key={normalizeHeadline(item.headline)} className="flex items-start justify-between gap-2 py-2">
+                    <div className="min-w-0 text-sm">
+                      {url ? <a href={url} target="_blank" rel="noreferrer" className="line-clamp-2 text-ink hover:text-cobalt">{item.headline}</a> : <p className="line-clamp-2 text-ink">{item.headline}</p>}
+                      <p className="text-xs text-ink-muted">{item.ticker} · {formatRelativeTimeEs(item.published_at)}</p>
+                    </div>
+                    {chip ? <span className={cn('shrink-0 rounded px-1.5 py-0.5 text-xs font-medium', chip.className)}>{chip.text}</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </State>
+        </Panel>
       </div>
     </div>
   );
