@@ -51,10 +51,7 @@ export function MarketsToolbar({
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-semibold tracking-normal text-ink">Mercados</h1>
-          <p className="text-xs text-ink-secondary">Análisis de mercado e indicadores de riesgo (informativo)</p>
-        </div>
+        <p className="text-sm text-ink-secondary">Análisis de mercado e indicadores de riesgo (informativo)</p>
 
         <div className="flex items-center gap-2">
           <SystemStatusButton
