@@ -16,7 +16,8 @@ import { TelegramRulesSection } from './components/TelegramRulesSection.tsx';
 import { TelegramStatusSection } from './components/TelegramStatusSection.tsx';
 import { TelegramHelpCard } from './TelegramHelpCard.tsx';
 
-export function TelegramPage() {
+/** Telegram status and rules; `embedded` demotes the title to an h2 for Ajustes. */
+export function TelegramSettings({ embedded = false }: { embedded?: boolean } = {}) {
   const queryClient = useQueryClient();
   const [pendingRuleIds, setPendingRuleIds] = useState<Set<string>>(() => new Set());
   const [ruleErrors, setRuleErrors] = useState<Record<string, string>>({});
@@ -149,6 +150,7 @@ export function TelegramPage() {
         statusError={statusError}
         isRefreshing={isRefreshing}
         onRefresh={refreshAll}
+        embedded={embedded}
       />
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-2 xl:items-start">
@@ -181,4 +183,8 @@ export function TelegramPage() {
       </div>
     </div>
   );
+}
+
+export function TelegramPage() {
+  return <TelegramSettings />;
 }
