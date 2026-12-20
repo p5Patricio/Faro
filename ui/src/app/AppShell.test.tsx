@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import App from '../App.tsx';
 import { THEME_STORAGE_KEY } from '../lib/theme.ts';
+import { SPACE_STORAGE_KEY } from '../features/finance/space.ts';
 import { renderWithQuery } from '../test/renderWithQuery.tsx';
 
 vi.mock('axios');
@@ -115,5 +116,23 @@ describe('AppShell, routing, and theme', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/');
     });
+  });
+  it('keeps Mis papás money-only: no Mercados in the sidebar and market URLs go back to Home', async () => {
+    window.localStorage.setItem(SPACE_STORAGE_KEY, 'familia');
+    vi.mocked(axios.get).mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('/finance/spaces')
+          ? [{ slug: 'personal', name: 'Mis finanzas' }, { slug: 'familia', name: 'Mis papás' }]
+          : { items: [] },
+      }),
+    );
+    window.history.pushState({}, '', '/mercados/macro');
+    renderWithQuery(<App />);
+
+    const sidebar = screen.getByRole('navigation', { name: 'Navegación principal' });
+    await waitFor(() =>
+      expect(within(sidebar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Inicio', 'Dinero', 'Ajustes']),
+    );
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
   });
 });

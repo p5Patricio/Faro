@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { IconChartLine, IconHome, IconSettings, IconWallet } from '@tabler/icons-react';
+import { DEFAULT_SPACE } from '../features/finance/space.ts';
 
 export interface NavTab {
   label: string;
@@ -11,6 +12,8 @@ export interface NavSection {
   to: string;
   icon: ComponentType<{ size?: number; stroke?: number; className?: string; 'aria-hidden'?: boolean | 'true' }>;
   tabs: NavTab[];
+  /** Shown only in the user's own space; other spaces (e.g. Mis papás) are money-only. */
+  personalOnly?: boolean;
 }
 
 /** The four top-level sections. Every page of the app lives under one of them. */
@@ -29,6 +32,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Mercados',
     to: '/mercados',
     icon: IconChartLine,
+    personalOnly: true,
     tabs: [
       { label: 'Señales', to: '/mercados' },
       { label: 'Panorama', to: '/mercados/panorama' },
@@ -55,12 +59,23 @@ export interface Destination {
   to: string;
 }
 
+/** The sections a finance space shows: everything in the personal space, money only elsewhere. */
+export function sectionsFor(space: string): NavSection[] {
+  return space === DEFAULT_SPACE ? NAV_SECTIONS : NAV_SECTIONS.filter((section) => !section.personalOnly);
+}
+
 /** Flat list for the quick-jump palette: each section, plus each of its tabs. */
-export const DESTINATIONS: Destination[] = NAV_SECTIONS.flatMap((section) =>
+export function destinationsFor(space: string): Destination[] {
+  return toDestinations(sectionsFor(space));
+}
+
+const toDestinations = (sections: NavSection[]): Destination[] => sections.flatMap((section) =>
   section.tabs.length === 0
     ? [{ label: section.label, hint: 'Sección', to: section.to }]
     : section.tabs.map((tab) => ({ label: tab.label, hint: section.label, to: tab.to })),
 );
+
+export const DESTINATIONS: Destination[] = toDestinations(NAV_SECTIONS);
 
 export function sectionFor(pathname: string): NavSection {
   const match = NAV_SECTIONS.filter((section) => section.to !== '/').find(

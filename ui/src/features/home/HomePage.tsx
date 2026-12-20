@@ -8,6 +8,7 @@ import { useFinanceRecurringBills, useFinanceSummary, useFinanceTrend } from '..
 import { BASE_CURRENCY, formatCents, formatMonth, formatMonthLabel, formatShortDate } from '../finance/lib/format.ts';
 import { formatRelativeTimeEs, formatSpanishFullDate, normalizeHeadline, safeExternalUrl } from './format.ts';
 import { useHomeResource } from './hooks/useHomeResource.ts';
+import { DEFAULT_SPACE, useFinanceSpace } from '../finance/space.ts';
 import { attentionLine, billsOutlook, expenseChangePct, greetingFor, monthToShow } from './lib.ts';
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -67,6 +68,8 @@ export function HomePage() {
   const navigate = useNavigate();
   const now = useMemo(() => new Date(), []);
   const currentMonth = useMemo(() => formatMonth(now), [now]);
+  // Only the user's own space shows markets; other spaces (Mis papás) are money-only.
+  const showMarkets = useFinanceSpace().space === DEFAULT_SPACE;
   const params5 = useMemo(() => ({ limit: 5 }), []);
   const params6 = useMemo(() => ({ limit: 12 }), []);
 
@@ -182,6 +185,7 @@ export function HomePage() {
         </Panel>
       </div>
 
+      {showMarkets ? (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title="Señales de hoy" actions={<Link to="/mercados" className="text-xs font-medium text-cobalt hover:underline">Ver mercados</Link>}>
           <State status={signals} empty={signalsEmpty}>
@@ -212,6 +216,7 @@ export function HomePage() {
           </State>
         </Panel>
       </div>
+      ) : null}
     </div>
   );
 }

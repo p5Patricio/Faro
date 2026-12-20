@@ -1,6 +1,7 @@
 import { Suspense, lazy, type ReactNode } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { AppShell } from './app/AppShell.tsx';
+import { RequirePersonalSpace } from './app/RequirePersonalSpace.tsx';
 import { SectionLayout } from './app/SectionLayout.tsx';
 import { LEGACY_REDIRECTS, NAV_SECTIONS } from './app/navigation.ts';
 
@@ -61,7 +62,14 @@ export function AppRoutes() {
           <Route index element={page(<FinanceDashboard />)} />
           <Route path="inversiones" element={page(<InvestmentsDashboard />)} />
         </Route>
-        <Route path="/mercados" element={<SectionLayout section={MARKETS} />}>
+        <Route
+          path="/mercados"
+          element={
+            <RequirePersonalSpace>
+              <SectionLayout section={MARKETS} />
+            </RequirePersonalSpace>
+          }
+        >
           <Route index element={page(<MarketsPage />)} />
           <Route path="panorama" element={page(<MarketsOverview />)} />
           <Route path="macro" element={page(<MacroOverview />)} />

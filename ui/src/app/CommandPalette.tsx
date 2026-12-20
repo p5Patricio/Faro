@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { IconSearch } from '@tabler/icons-react';
-import { DESTINATIONS } from './navigation.ts';
+import { useFinanceSpace } from '../features/finance/space.ts';
+import { destinationsFor } from './navigation.ts';
 
 function normalize(text: string): string {
   return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -26,13 +27,14 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
 
 function PaletteDialog({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
+  const { space } = useFinanceSpace();
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
 
   const results = useMemo(() => {
     const needle = normalize(query.trim());
-    return DESTINATIONS.filter((item) => normalize(`${item.label} ${item.hint}`).includes(needle));
-  }, [query]);
+    return destinationsFor(space).filter((item) => normalize(`${item.label} ${item.hint}`).includes(needle));
+  }, [query, space]);
 
   function go(to: string) {
     onClose();

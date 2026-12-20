@@ -118,4 +118,13 @@ describe('HomePage', () => {
       ),
     );
   });
+  it('shows signals and news only in the personal space', async () => {
+    window.localStorage.setItem(SPACE_STORAGE_KEY, 'familia');
+    mockEndpoints();
+    renderHome();
+
+    expect(await screen.findByRole('region', { name: 'Te queda este mes' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Señales de hoy')).not.toBeInTheDocument());
+    expect(screen.queryByText('Noticias que importan')).not.toBeInTheDocument();
+  });
 });

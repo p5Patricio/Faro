@@ -4,7 +4,7 @@ import { IconMoon, IconSearch, IconSun } from '@tabler/icons-react';
 import { useFinanceSpace } from '../features/finance/space.ts';
 import { useTheme } from '../lib/theme.ts';
 import { CommandPalette } from './CommandPalette.tsx';
-import { NAV_SECTIONS, sectionFor } from './navigation.ts';
+import { sectionFor, sectionsFor } from './navigation.ts';
 
 function Brand() {
   return (
@@ -59,6 +59,8 @@ export function AppShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const location = useLocation();
   const current = sectionFor(location.pathname);
+  const { space } = useFinanceSpace();
+  const sections = sectionsFor(space);
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -83,7 +85,7 @@ export function AppShell() {
         </button>
         <nav aria-label="Navegación principal">
           <ul className="space-y-1">
-            {NAV_SECTIONS.map((section) => {
+            {sections.map((section) => {
               const Icon = section.icon;
               const active = section === current;
               return (
@@ -136,8 +138,8 @@ export function AppShell() {
         aria-label="Navegación inferior"
         className="fixed inset-x-0 bottom-0 z-40 border-t border-hairline bg-surface md:hidden"
       >
-        <ul className="grid grid-cols-4">
-          {NAV_SECTIONS.map((section) => {
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${sections.length}, minmax(0, 1fr))` }}>
+          {sections.map((section) => {
             const Icon = section.icon;
             const active = section === current;
             return (
