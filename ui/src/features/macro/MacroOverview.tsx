@@ -163,7 +163,8 @@ export function MacroOverview() {
 
   return (
     <Panel
-      title="Macro"
+      title="Indicadores macroeconómicos"
+      className="rounded-xl p-5"
       icon={<IconBuildingBank aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}
       actions={updatedAt ? <span className="text-xs text-ink-muted">Actualizado: {updatedAt}</span> : null}
     >

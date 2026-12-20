@@ -1,9 +1,9 @@
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { queryKeys } from '../../lib/queryKeys.ts';
+import { MemoryRouter } from 'react-router';
 import { FinanceDashboard } from './FinanceDashboard.tsx';
 import { SPACE_STORAGE_KEY } from './space.ts';
 
@@ -36,42 +36,47 @@ beforeEach(() => {
 describe('finance space selector', () => {
   it('defaults to personal and sends it on finance requests', async () => {
     mockApi();
-    renderWithQuery(<FinanceDashboard />);
-    await screen.findByLabelText('Espacio');
+    renderWithQuery(
+      <MemoryRouter>
+        <FinanceDashboard />
+      </MemoryRouter>,
+    );
     await waitFor(() => expect(financeSpaces()).toContain('personal'));
-    expect(screen.queryByText(/Estás viendo/)).not.toBeInTheDocument();
-  });
-
-  it('switching to Mis papás sends space=familia, persists it and names the space', async () => {
-    mockApi();
-    renderWithQuery(<FinanceDashboard />);
-    await userEvent.selectOptions(await screen.findByLabelText('Espacio'), 'familia');
-    await waitFor(() => expect(financeSpaces()).toContain('familia'));
-    expect(screen.getByText('Estás viendo: Mis papás')).toBeInTheDocument();
-    expect(window.localStorage.getItem(SPACE_STORAGE_KEY)).toBe('familia');
+    expect(await screen.findByText(/Mis finanzas ·/)).toBeInTheDocument();
   });
 
   it('restores the persisted choice', async () => {
     window.localStorage.setItem(SPACE_STORAGE_KEY, 'familia');
     mockApi();
-    renderWithQuery(<FinanceDashboard />);
-    expect(await screen.findByText('Estás viendo: Mis papás')).toBeInTheDocument();
+    renderWithQuery(
+      <MemoryRouter>
+        <FinanceDashboard />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Mis papás ·/)).toBeInTheDocument();
+    await waitFor(() => expect(financeSpaces()).toContain('familia'));
   });
 
   it('falls back to personal when the stored slug does not exist', async () => {
     window.localStorage.setItem(SPACE_STORAGE_KEY, 'borrado');
     mockApi();
-    renderWithQuery(<FinanceDashboard />);
-    expect(await screen.findByLabelText('Espacio')).toHaveValue('personal');
-    expect(screen.queryByText(/Estás viendo/)).not.toBeInTheDocument();
+    renderWithQuery(
+      <MemoryRouter>
+        <FinanceDashboard />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByText(/Mis finanzas ·/)).toBeInTheDocument();
   });
 
-  it('hides the selector and keeps personal when the spaces list fails', async () => {
+  it('keeps personal when the spaces list fails', async () => {
     window.localStorage.setItem(SPACE_STORAGE_KEY, 'familia');
     mockApi(new Error('503'));
-    renderWithQuery(<FinanceDashboard />);
+    renderWithQuery(
+      <MemoryRouter>
+        <FinanceDashboard />
+      </MemoryRouter>,
+    );
     await waitFor(() => expect(financeSpaces()).toContain('personal'));
-    expect(screen.queryByLabelText('Espacio')).not.toBeInTheDocument();
   });
 });
 

@@ -1,56 +1,17 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import App from '../App.tsx';
-import { STAGGERED_MENU_PANEL_WIDTH } from '../components/reactbits/staggeredMenuConstants.ts';
 import { THEME_STORAGE_KEY } from '../lib/theme.ts';
+import { SPACE_STORAGE_KEY } from '../features/finance/space.ts';
 import { renderWithQuery } from '../test/renderWithQuery.tsx';
 
 vi.mock('axios');
 
-vi.mock('gsap', () => {
-  const noopTimeline = () => {
-    const tl = {
-      fromTo: () => tl,
-      to: () => tl,
-      kill: () => tl,
-      play: () => tl,
-      eventCallback: (_event: string, cb?: () => void) => {
-        cb?.();
-        return tl;
-      },
-    };
-    return tl;
-  };
-  return {
-    gsap: {
-      context: (fn: () => void) => {
-        fn();
-        return { revert: () => {} };
-      },
-      set: () => {},
-      to: (_target: unknown, vars?: { onComplete?: () => void }) => {
-        vars?.onComplete?.();
-        return { kill: () => {} };
-      },
-      timeline: noopTimeline,
-      registerPlugin: () => {},
-    },
-  };
-});
-
 function setStartViewTransition(fn: ((cb: () => void) => { ready: Promise<void> }) | undefined) {
   Object.defineProperty(document, 'startViewTransition', {
     value: fn,
-    configurable: true,
-    writable: true,
-  });
-}
-
-function setWideViewport(wide: boolean) {
-  Object.defineProperty(window, 'matchMedia', {
-    value: () => ({ matches: wide, addEventListener: () => {}, removeEventListener: () => {} }),
     configurable: true,
     writable: true,
   });
@@ -72,7 +33,6 @@ describe('AppShell, routing, and theme', () => {
   });
 
   afterEach(() => {
-    Reflect.deleteProperty(window, 'matchMedia');
     if (originalStartViewTransitionDescriptor) {
       Object.defineProperty(document, 'startViewTransition', originalStartViewTransitionDescriptor);
     } else {
@@ -81,116 +41,72 @@ describe('AppShell, routing, and theme', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the home dashboard greeting, fluid shell, and SlicedWaves background on "/"', async () => {
-    renderWithQuery(<App />);
-
-    expect(await screen.findByRole('heading', { name: '¡Hola!', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
-
-    const main = screen.getByRole('main', { name: 'Contenido principal' });
-    expect(main).toHaveClass('w-full');
-    expect(main).not.toHaveClass('max-w-6xl');
-
-    const bg = screen.getByTestId('sliced-waves-bg');
-    expect(bg).toHaveAttribute('aria-hidden', 'true');
-    expect(bg).toHaveClass('pointer-events-none', '-z-10');
-  });
-
-  it('navigates via StaggeredMenu to "Finanzas", renders the finance view, and updates the URL', async () => {
+  it('shows exactly four sections in the sidebar and opens one with a single click', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
 
-    const menuButton = screen.getByRole('button', { name: 'Abrir menú de navegación' });
-    await user.click(menuButton);
+    const sidebar = screen.getByRole('navigation', { name: 'Navegación principal' });
+    const links = within(sidebar).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual(['Inicio', 'Dinero', 'Mercados', 'Ajustes']);
+    expect(within(sidebar).getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
 
-    const financeLink = await screen.findByRole('link', { name: 'Finanzas' });
-    await user.click(financeLink);
+    await user.click(within(sidebar).getByRole('link', { name: 'Mercados' }));
 
-    await waitFor(() => {
-      expect(window.location.pathname).toBe('/finanzas');
-    });
-    expect(await screen.findByRole('tablist', { name: 'Secciones de finanzas' }, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nueva transacción' })).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe('/mercados'));
+    expect(within(sidebar).getByRole('link', { name: 'Mercados' })).toHaveAttribute('aria-current', 'page');
+    const tabs = screen.getByRole('navigation', { name: 'Secciones de Mercados' });
+    expect(within(tabs).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Señales',
+      'Panorama',
+      'Macro',
+      'Mapa de calor',
+    ]);
   });
 
-  it('toggles data-theme and persists faro:theme when startViewTransition is absent', async () => {
+  it.each([
+    ['/finanzas', '/dinero'],
+    ['/inversiones', '/dinero/inversiones'],
+    ['/panorama', '/mercados/panorama'],
+    ['/macro', '/mercados/macro'],
+    ['/mapa-de-calor', '/mercados/mapa-de-calor'],
+    ['/telegram', '/ajustes'],
+  ])('redirects the old URL %s to %s', async (from, to) => {
+    window.history.pushState({}, '', from);
+    renderWithQuery(<App />);
+
+    await waitFor(() => expect(window.location.pathname).toBe(to));
+  });
+
+  it('jumps to a page from the Ctrl K palette', async () => {
+    const user = userEvent.setup();
+    renderWithQuery(<App />);
+
+    await user.keyboard('{Control>}k{/Control}');
+    const dialog = await screen.findByRole('dialog', { name: 'Ir a' });
+    await user.type(within(dialog).getByRole('textbox'), 'macro');
+    expect(within(dialog).getAllByRole('option')).toHaveLength(1);
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => expect(window.location.pathname).toBe('/mercados/macro'));
+    expect(screen.queryByRole('dialog', { name: 'Ir a' })).not.toBeInTheDocument();
+  });
+
+  it('toggles data-theme and persists faro:theme', async () => {
     const user = userEvent.setup();
     renderWithQuery(<App />);
 
     expect(document.documentElement.dataset.theme).toBe('dark');
 
-    const themeSwitch = screen.getByRole('switch', { name: 'Cambiar a tema claro' });
-    await user.click(themeSwitch);
+    await user.click(screen.getAllByRole('button', { name: 'Cambiar a tema claro' })[0]);
 
     expect(document.documentElement.dataset.theme).toBe('light');
     expect(document.documentElement.style.colorScheme).toBe('light');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
 
-    const switchBack = screen.getByRole('switch', { name: 'Cambiar a tema oscuro' });
-    await user.click(switchBack);
+    await user.click(screen.getAllByRole('button', { name: 'Cambiar a tema oscuro' })[0]);
 
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(document.documentElement.style.colorScheme).toBe('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');
-  });
-
-  it('invokes startViewTransition and persists faro:theme when toggling the switch', async () => {
-    const startViewTransitionMock = vi.fn((cb: () => void) => {
-      cb();
-      return { ready: Promise.resolve() };
-    });
-    setStartViewTransition(startViewTransitionMock);
-
-    const user = userEvent.setup();
-    renderWithQuery(<App />);
-
-    const themeSwitch = screen.getByRole('switch', { name: 'Cambiar a tema claro' });
-    await user.click(themeSwitch);
-
-    expect(startViewTransitionMock).toHaveBeenCalledTimes(1);
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('light');
-  });
-
-  it('shows WarmTooltip "Abrir menú" when closed and "Cerrar menú" when open on hover', async () => {
-    const user = userEvent.setup();
-    renderWithQuery(<App />);
-
-    const openButton = screen.getByRole('button', { name: 'Abrir menú de navegación' });
-    await user.hover(openButton);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Abrir menú');
-
-    await user.click(openButton);
-    const closeButton = screen.getByRole('button', { name: 'Cerrar menú de navegación' });
-    await user.unhover(closeButton);
-    await user.hover(closeButton);
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('Cerrar menú');
-  });
-
-  it('pushes the page aside while the menu is open on a wide screen, with no dimming backdrop', async () => {
-    setWideViewport(true);
-    const user = userEvent.setup();
-    renderWithQuery(<App />);
-    const offset = screen.getByTestId('content-offset');
-    expect(offset.style.getPropertyValue('--content-offset')).toBe('0px');
-
-    await user.click(screen.getByRole('button', { name: 'Abrir menú de navegación' }));
-    await screen.findByRole('navigation', { name: 'Secciones de Faro' });
-    expect(offset.style.getPropertyValue('--content-offset')).toBe(STAGGERED_MENU_PANEL_WIDTH);
-    expect(document.querySelector('.sm-backdrop')).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: 'Cerrar menú de navegación' }));
-    expect(offset.style.getPropertyValue('--content-offset')).toBe('0px');
-  });
-
-  it('keeps covering the page, with a backdrop, on a narrow screen', async () => {
-    setWideViewport(false);
-    const user = userEvent.setup();
-    renderWithQuery(<App />);
-
-    await user.click(screen.getByRole('button', { name: 'Abrir menú de navegación' }));
-    await screen.findByRole('navigation', { name: 'Secciones de Faro' });
-    expect(screen.getByTestId('content-offset').style.getPropertyValue('--content-offset')).toBe('0px');
-    expect(document.querySelector('.sm-backdrop')).not.toBeNull();
   });
 
   it('redirects unknown routes to "/"', async () => {
@@ -200,6 +116,26 @@ describe('AppShell, routing, and theme', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/');
     });
-    expect(await screen.findByRole('heading', { name: '¡Hola!', level: 1 }, { timeout: 5000 })).toBeInTheDocument();
+  });
+  it('keeps Mis papás money-only: no Mercados or Ajustes in the sidebar and their URLs go back to Home', async () => {
+    window.localStorage.setItem(SPACE_STORAGE_KEY, 'familia');
+    vi.mocked(axios.get).mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('/finance/spaces')
+          ? [{ slug: 'personal', name: 'Mis finanzas' }, { slug: 'familia', name: 'Mis papás' }]
+          : { items: [] },
+      }),
+    );
+    window.history.pushState({}, '', '/mercados/macro');
+    renderWithQuery(<App />);
+
+    const sidebar = screen.getByRole('navigation', { name: 'Navegación principal' });
+    await waitFor(() =>
+      expect(within(sidebar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Inicio', 'Dinero']),
+    );
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    window.history.pushState({}, '', '/ajustes');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
   });
 });

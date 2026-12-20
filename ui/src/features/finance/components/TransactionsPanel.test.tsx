@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../../../components/ui/Toast.tsx';
 import { renderWithQuery } from '../../../test/renderWithQuery.tsx';
 import { TransactionsPanel } from './TransactionsPanel.tsx';
-import type { FinanceTransaction } from '../types.ts';
+import type { FinanceCategory, FinanceTransaction } from '../types.ts';
 
 vi.mock('axios');
 
@@ -90,5 +90,27 @@ describe('TransactionsPanel delete', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('El movimiento ya está conciliado.');
     expect(screen.getByRole('button', { name: ROW_LABEL })).toBeInTheDocument();
     expect(onChanged).not.toHaveBeenCalled();
+  });
+});
+
+describe('TransactionsPanel categorize', () => {
+  it('saves a quick category and applies it to similar movements through the rule endpoint', async () => {
+    vi.mocked(axios.put).mockReset();
+    vi.mocked(axios.put).mockImplementation((url: string) =>
+      Promise.resolve({ data: url.includes('category-rules') ? { rule: {}, categorized: 4 } : TRANSACTION }),
+    );
+    const categories = [{ id: 'cat-1', slug: 'cafe', name: 'Cafeterías', kind: 'expense', budget_bucket: 'deseo' }] as FinanceCategory[];
+    renderWithQuery(
+      <ToastProvider>
+        <TransactionsPanel transactions={[TRANSACTION]} categories={categories} accounts={[]} onChanged={vi.fn()} />
+      </ToastProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText('Categoría de Cafe'), { target: { value: 'cat-1' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar a movimientos parecidos' }));
+
+    expect(await screen.findByText('Se ordenaron 4 movimientos parecidos.')).toBeInTheDocument();
+    const ruleCall = vi.mocked(axios.put).mock.calls.find(([url]) => String(url).includes('category-rules'));
+    expect(ruleCall?.[1]).toEqual({ pattern: 'Cafe', category_id: 'cat-1', kind: 'expense' });
   });
 });

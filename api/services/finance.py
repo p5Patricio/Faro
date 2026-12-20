@@ -281,6 +281,9 @@ def build_finance_summary(
         "monthly_summary": {
             "data_sufficient": monthly_summary["converted_transactions"] > 0,
             **monthly_summary,
+            "uncategorized_count": sum(
+                1 for t in transactions if t.get("category_id") is None and t.get("kind") in ("income", "expense")
+            ),
         },
         "category_breakdown": category_breakdown,
         "history": {

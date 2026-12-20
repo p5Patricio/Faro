@@ -33,11 +33,11 @@ export function Panel({
   className,
   bodyClassName,
 }: PanelProps) {
-  const pad = dense ? 'p-3' : 'p-4';
+  const pad = dense ? 'p-3' : 'p-5';
   return (
     <section
       className={cn(
-        'rounded-lg border',
+        'rounded-xl border',
         tone ?? 'border-hairline/70 bg-surface',
         pad,
         className,
