@@ -80,7 +80,8 @@ class FinanceCategorizationMixin(_RepositoryBase):
         )
         with self._cursor() as cur:
             cur.execute(query, params)
-            return int(cur.fetchone()["n"])
+            row = cur.fetchone()
+            return int(row["n"]) if row else 0
 
     def apply_category_rules(self, space: str = DEFAULT_SPACE_SLUG, month: str | None = None) -> dict[str, int]:
         """Categorize the uncategorized income/expense rows of ``space`` (and
