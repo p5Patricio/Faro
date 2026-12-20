@@ -117,7 +117,7 @@ describe('AppShell, routing, and theme', () => {
       expect(window.location.pathname).toBe('/');
     });
   });
-  it('keeps Mis papás money-only: no Mercados in the sidebar and market URLs go back to Home', async () => {
+  it('keeps Mis papás money-only: no Mercados or Ajustes in the sidebar and their URLs go back to Home', async () => {
     window.localStorage.setItem(SPACE_STORAGE_KEY, 'familia');
     vi.mocked(axios.get).mockImplementation((url: string) =>
       Promise.resolve({
@@ -131,8 +131,11 @@ describe('AppShell, routing, and theme', () => {
 
     const sidebar = screen.getByRole('navigation', { name: 'Navegación principal' });
     await waitFor(() =>
-      expect(within(sidebar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Inicio', 'Dinero', 'Ajustes']),
+      expect(within(sidebar).getAllByRole('link').map((link) => link.textContent)).toEqual(['Inicio', 'Dinero']),
     );
+    await waitFor(() => expect(window.location.pathname).toBe('/'));
+    window.history.pushState({}, '', '/ajustes');
+    window.dispatchEvent(new PopStateEvent('popstate'));
     await waitFor(() => expect(window.location.pathname).toBe('/'));
   });
 });

@@ -34,16 +34,16 @@ function ThemeButton({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function SpaceSelect() {
+function SpaceSelect({ compact = false }: { compact?: boolean }) {
   const { space, spaces, selectable, setSpace } = useFinanceSpace();
   if (!selectable) return null;
   return (
-    <label className="block space-y-1 px-3">
-      <span className="text-xs text-ink-muted">Espacio</span>
+    <label className={compact ? 'block' : 'block space-y-1 px-3'}>
+      <span className={compact ? 'sr-only' : 'text-xs text-ink-muted'}>Espacio</span>
       <select
         value={space}
         onChange={(event) => setSpace(event.target.value)}
-        className="w-full rounded-lg border border-hairline bg-surface-2 px-2 py-1.5 text-sm text-ink focus-ring"
+        className={`${compact ? 'max-w-[9rem]' : 'w-full'} rounded-lg border border-hairline bg-surface-2 px-2 py-1.5 text-sm text-ink focus-ring`}
       >
         {spaces.map((item) => (
           <option key={item.slug} value={item.slug}>
@@ -114,6 +114,7 @@ export function AppShell() {
       <header className="sticky top-0 z-40 flex items-center justify-between border-b border-hairline bg-surface px-3 py-2 md:hidden">
         <Brand />
         <div className="flex items-center gap-1">
+          <SpaceSelect compact />
           <button
             type="button"
             aria-label="Ir a"

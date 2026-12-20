@@ -75,7 +75,7 @@ export function AppRoutes() {
           <Route path="macro" element={page(<MacroOverview />)} />
           <Route path="mapa-de-calor" element={page(<HeatmapDashboard />, 560)} />
         </Route>
-        <Route path="/ajustes" element={page(<SettingsPage />)} />
+        <Route path="/ajustes" element={<RequirePersonalSpace>{page(<SettingsPage />)}</RequirePersonalSpace>} />
         {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={to} replace />} />
         ))}

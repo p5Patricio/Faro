@@ -40,7 +40,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Mapa de calor', to: '/mercados/mapa-de-calor' },
     ],
   },
-  { label: 'Ajustes', to: '/ajustes', icon: IconSettings, tabs: [] },
+  { label: 'Ajustes', to: '/ajustes', icon: IconSettings, tabs: [], personalOnly: true },
 ];
 
 /** Old URLs (before the four-section layout) and where they live now. */
