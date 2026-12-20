@@ -103,4 +103,19 @@ describe('HomePage', () => {
       expect(calls.some(([, config]) => (config as { params: { space: string } }).params.space === 'familia')).toBe(true);
     });
   });
+  it('falls back to the latest month with movements when the current month is empty', async () => {
+    mockEndpoints({
+      '/finance/trend': { months: [{ month: '2026-11', income_cents: 4000000, expense_cents: 2000000 }, { month: '2026-12', income_cents: 0, expense_cents: 0 }] },
+    });
+    renderHome();
+
+    expect(await screen.findByRole('region', { name: 'Te quedó en noviembre' })).toBeInTheDocument();
+    expect(screen.getByText(/Diciembre aún no tiene movimientos; te muestro noviembre/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(vi.mocked(axios.get)).toHaveBeenCalledWith(
+        expect.stringContaining('/finance/summary'),
+        expect.objectContaining({ params: expect.objectContaining({ month: '2026-11' }) }),
+      ),
+    );
+  });
 });

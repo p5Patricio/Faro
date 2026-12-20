@@ -48,3 +48,13 @@ export function expenseChangePct(months: TrendMonth[], month: string, currentCen
   if (!previous || previous.expense_cents <= 0) return null;
   return Math.round(((currentCents - previous.expense_cents) / previous.expense_cents) * 100);
 }
+
+/**
+ * The month Home should show: the current one when it has any movement, otherwise the
+ * latest month in the trend that does (statements usually arrive weeks late).
+ */
+export function monthToShow(months: TrendMonth[], current: string): string {
+  const active = months.filter((item) => item.income_cents > 0 || item.expense_cents > 0);
+  if (active.length === 0 || active.some((item) => item.month === current)) return current;
+  return active.reduce((latest, item) => (item.month > latest.month ? item : latest)).month;
+}

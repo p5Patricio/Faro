@@ -8,7 +8,9 @@ import { useFinanceRecurringBills, useFinanceSummary, useFinanceTrend } from '..
 import { BASE_CURRENCY, formatCents, formatMonth, formatMonthLabel, formatShortDate } from '../finance/lib/format.ts';
 import { formatRelativeTimeEs, formatSpanishFullDate, normalizeHeadline, safeExternalUrl } from './format.ts';
 import { useHomeResource } from './hooks/useHomeResource.ts';
-import { attentionLine, billsOutlook, expenseChangePct, greetingFor } from './lib.ts';
+import { attentionLine, billsOutlook, expenseChangePct, greetingFor, monthToShow } from './lib.ts';
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 import type { DashboardSignalItem, DashboardSignalsResponse, HomePositionsResponse, NewsResponse } from './types.ts';
 
 interface Status {
@@ -64,12 +66,15 @@ const SENTIMENT: Record<string, { text: string; className: string }> = {
 export function HomePage() {
   const navigate = useNavigate();
   const now = useMemo(() => new Date(), []);
-  const month = useMemo(() => formatMonth(now), [now]);
+  const currentMonth = useMemo(() => formatMonth(now), [now]);
   const params5 = useMemo(() => ({ limit: 5 }), []);
   const params6 = useMemo(() => ({ limit: 12 }), []);
 
+  // A year of totals tells us which month actually has data.
+  const trend = useFinanceTrend(currentMonth, 12);
+  const month = monthToShow(trend.data?.months ?? [], currentMonth);
+  const isFallback = month !== currentMonth;
   const summary = useFinanceSummary(month);
-  const trend = useFinanceTrend(month, 2);
   const billsResource = useFinanceRecurringBills();
   // A malformed payload must not take the page down: treat it as no bills.
   const bills = useMemo(() => (Array.isArray(billsResource.data) ? billsResource.data : []), [billsResource.data]);
@@ -88,6 +93,7 @@ export function HomePage() {
   const monthly = summary.data?.monthly_summary;
   const hasMonth = monthly?.data_sufficient;
   const monthName = formatMonthLabel(month).split(' ')[0];
+  const currentMonthName = formatMonthLabel(currentMonth).split(' ')[0];
   const change = monthly && !trend.error ? expenseChangePct(trend.data?.months ?? [], month, monthly.expense_cents) : null;
   const nextBill = outlook.dueThisWeek[0];
   const positionList = positions.data?.positions ?? [];
@@ -116,8 +122,14 @@ export function HomePage() {
         </Link>
       </header>
 
+      {isFallback ? (
+        <p className="rounded-lg border border-hairline bg-surface px-3 py-2 text-sm text-ink-secondary">
+          {capitalize(currentMonthName)} aún no tiene movimientos; te muestro {monthName}, el último mes con datos.
+        </p>
+      ) : null}
+
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="Te queda este mes" highlight status={summary} empty={hasMonth ? null : 'Aún no hay movimientos este mes.'}>
+        <Tile label={isFallback ? `Te quedó en ${monthName}` : 'Te queda este mes'} highlight status={summary} empty={hasMonth ? null : 'Aún no hay movimientos este mes.'}>
           <p className="text-2xl font-semibold tabular-nums text-ink">{money((monthly?.income_cents ?? 0) - (monthly?.expense_cents ?? 0))}</p>
           <p className="text-xs text-ink-secondary">de {money(monthly?.income_cents ?? 0)} que entraron</p>
         </Tile>
