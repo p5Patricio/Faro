@@ -68,6 +68,7 @@ EXPORT_TABLES: tuple[str, ...] = (
     "finance_spaces",
     "finance_accounts",
     "finance_categories",
+    "finance_category_rules",
     "finance_transactions",
     "finance_budgets",
     "finance_net_worth_snapshots",

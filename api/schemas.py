@@ -137,3 +137,9 @@ class FinanceGoalPayload(BaseModel):
 
 class NotificationRuleTogglePayload(BaseModel):
     enabled: StrictBool
+
+
+class FinanceCategoryRulePayload(BaseModel):
+    pattern: str = Field(min_length=1, max_length=120)
+    category_id: uuid.UUID
+    kind: Literal["income", "expense"] | None = None

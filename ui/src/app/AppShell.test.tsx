@@ -109,7 +109,7 @@ describe('AppShell, routing, and theme', () => {
       expect(window.location.pathname).toBe('/finanzas');
     });
     expect(await screen.findByRole('tablist', { name: 'Secciones de finanzas' }, { timeout: 5000 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Nueva transacción' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar gasto' })).toBeInTheDocument();
   });
 
   it('toggles data-theme and persists faro:theme when startViewTransition is absent', async () => {
