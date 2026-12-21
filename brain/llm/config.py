@@ -32,7 +32,7 @@ DEFAULT_RPM_DIGEST = 5
 DEFAULT_RPM_DECISIONS = 200
 DEFAULT_RPM_EMBEDDING = 100
 
-DEFAULT_TIMEOUT_SECONDS = 60.0
+DEFAULT_TIMEOUT_SECONDS = 180.0  # long prompts on Flash/Hydrogen exceeded 60 s in real runs
 
 
 def canonical_model_name(model: str) -> str:

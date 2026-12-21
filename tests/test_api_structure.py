@@ -13,6 +13,7 @@ from api.routers import dashboard, finance
 EXPECTED_ROUTES: set[tuple[str, str]] = {
     ("GET", "/"),
     ("GET", "/api/ai/status"),
+    ("GET", "/api/ai/news-digest"),
     ("GET", "/api/alerts/{ticker}"),
     ("GET", "/api/analysis/{ticker}"),
     ("GET", "/api/analyst-consensus/{ticker}"),

@@ -1,0 +1,10 @@
+[Unit]
+Description=Faro AI news digest
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python -m ops.news_digest
+StandardOutput=append:@REPO@/logs/faro-news-digest.log
+StandardError=append:@REPO@/logs/faro-news-digest.log

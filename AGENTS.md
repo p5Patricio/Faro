@@ -117,6 +117,7 @@ advice. It prepares records and worksheets for the user's accountant.
     - `faro-weekly-retrain.timer`: Sundays at 06:40 (`ops/linux/weekly_retrain_all.sh`).
     - `faro-fundamentals.timer`: Mondays at 05:40 (`collector.run_fundamental_ingestion`).
     - `faro-news.timer`: hourly from 06:05 to 23:05 (`ops/ingest_news.py`, hourly headlines ingestion from Finnhub + Gemini Decision 1 sentiment scoring; FinBERT weekly job remains fallback).
+    - `faro-news-digest.timer`: every 2 hours from 07:15 to 23:15 (`ops/news_digest.py`, Gemini 3.8 Flash digest of the last headlines; public data only; `GET /api/ai/news-digest`).
     - `faro-finance-bot.timer`: every 15 min (`.venv/bin/python -m ops.finance_bot`, no flags).
     - `faro-backup.timer`: daily at 21:00 (`ops/backup_db.py`).
   - Requires user lingering (`loginctl enable-linger $USER`) so units run without an open shell.
@@ -217,7 +218,7 @@ advice. It prepares records and worksheets for the user's accountant.
    (migration `0020`), API and a small form; show source and date of each price.
 3. **Gemini integration follow-ups** (`odd/tasks/gemini-integration.md`):
    - G1/G2 done (migration `0019_llm.sql` already applied on the live DB).
-   - G3: News digest with Gemini 3.8 Flash every 2 h + API + home card.
+   - G3: News digest with Gemini 3.8 Flash every 2 h + API (done); home card ships with G4.
    - G4: Daily analysis with Gemini 4 Hydrogen after the daily cycle + API + home card.
    - G5: "¿Por qué esta señal?" on Mercados (on-demand Hydrogen explanation per ticker).
    - G6: Embeddings for duplicate/related news (`gemini-embedding-2`).
