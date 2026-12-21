@@ -81,6 +81,11 @@ export const queryKeys = {
     cfdiAll: () => ['finance', 'cfdi'] as const,
     cfdi: (year: number) => ['finance', 'cfdi', year] as const,
   },
+  simulator: {
+    all: ['simulator'] as const,
+    portfolios: () => ['simulator', 'portfolios'] as const,
+    portfolio: (id: string) => ['simulator', 'portfolio', id] as const,
+  },
   investments: {
     all: ['investments'] as const,
     accounts: () => ['investments', 'accounts'] as const,

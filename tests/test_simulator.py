@@ -117,3 +117,21 @@ def test_answers_503_until_the_migration_is_applied(client: TestClient, monkeypa
     monkeypatch.setattr(SimulatorRepository, "tables_exist", lambda self: False)
     response = client.get("/api/simulator/portfolios")
     assert response.status_code == 503 and "migración 0022" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("method", ["POST", "DELETE"])
+def test_browser_preflight_allows_the_simulator_write_methods(method: str) -> None:
+    response = TestClient(app).options(
+        "/api/simulator/portfolios",
+        headers={"Origin": "http://127.0.0.1:47319", "Access-Control-Request-Method": method,
+                 "Access-Control-Request-Headers": "content-type"},
+    )
+
+    assert response.status_code == 200
+    assert method in response.headers["access-control-allow-methods"]
+
+
+def test_quantities_are_plain_decimals_never_scientific() -> None:
+    from brain.simulator.valuation import format_quantity
+
+    assert [format_quantity(Decimal(q)) for q in ("10", "10.500", "0.0001000")] == ["10", "10.5", "0.0001"]

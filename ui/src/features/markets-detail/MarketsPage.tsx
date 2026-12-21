@@ -200,7 +200,7 @@ export function MarketsPage() {
     { value: 'precio', label: 'Precio' },
     { value: 'riesgo', label: 'Riesgo' },
     { value: 'backtests', label: 'Backtests', badge: backtests.length || undefined },
-    { value: 'paper', label: 'Simulación' },
+    { value: 'paper', label: 'Simulación del modelo' },
     { value: 'auditoria', label: 'Auditoría', badge: predictionHistory.length || undefined },
   ];
 

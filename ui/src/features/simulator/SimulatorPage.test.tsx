@@ -1,0 +1,59 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import axios from 'axios';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderWithQuery } from '../../test/renderWithQuery.tsx';
+import { SimulatorPage } from './SimulatorPage.tsx';
+
+vi.mock('axios');
+
+const portfolio = { id: 'p1', name: 'FIBRAs a 5 años', notes: null, created_at: '2026-12-21T00:00:00Z' };
+const point = (date: string, value: number, gspc: number, mxx: number) =>
+  ({ date, value_cents: value, invested_cents: 100_000, '^GSPC': gspc, '^MXX': mxx });
+const detail = {
+  portfolio,
+  trades: [{ id: 't1', ticker: 'ZZFIB11.MX', side: 'buy', trade_date: '2026-06-01', quantity: '10', fee_cents: 0 }],
+  positions: [{ ticker: 'ZZFIB11.MX', quantity: '10', value_cents: 120_000 }],
+  series: [point('2026-06-01', 100_000, 100_000, 100_000), point('2026-12-18', 120_000, 110_000, 95_000)],
+  summary: { as_of: '2026-12-18', value_cents: 120_000, invested_cents: 100_000, gain_cents: 20_000, gain_pct: 20,
+             benchmarks: { '^GSPC': 110_000, '^MXX': 95_000 } },
+  disclaimer: 'Simulación informativa: no es una predicción.',
+};
+
+describe('SimulatorPage', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(axios.get).mockImplementation((url: string) =>
+      Promise.resolve({ data: url.endsWith('/portfolios') ? [portfolio] : detail }));
+  });
+
+  it('shows the selected simulation against the same money in the indices', async () => {
+    renderWithQuery(<SimulatorPage />);
+
+    expect(await screen.findAllByText('$1,200.00')).toHaveLength(2); // tile + legend readout
+    expect(screen.getByText('$200.00 (+20%)')).toBeInTheDocument();
+    const legend = screen.getByRole('list', { name: 'Leyenda' });
+    expect(within(legend).getByText(/S&P 500/)).toBeInTheDocument();
+    expect(screen.getByText('ZZFIB11.MX')).toBeInTheDocument();
+    expect(screen.getByText(/no es una predicción/)).toBeInTheDocument();
+  });
+
+  it('sends a trade and shows the server reason when it is refused', async () => {
+    vi.mocked(axios.post).mockRejectedValue({
+      isAxiosError: true, response: { data: { detail: 'No puedes vender más ZZFIB11.MX de los que tienes en la simulación.' } },
+    });
+    renderWithQuery(<SimulatorPage />);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText(/Clave/), 'zzfib11.mx');
+    await user.selectOptions(screen.getByLabelText('Operación'), 'sell');
+    await user.type(screen.getByLabelText('Cantidad'), '99');
+    await user.click(screen.getByRole('button', { name: 'Registrar' }));
+
+    expect(axios.post).toHaveBeenCalledWith(
+      expect.stringContaining('/simulator/portfolios/p1/trades'),
+      expect.objectContaining({ ticker: 'zzfib11.mx', side: 'sell', quantity: '99', fee_cents: 0 }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('No puedes vender más');
+  });
+});

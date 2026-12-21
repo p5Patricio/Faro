@@ -33,6 +33,11 @@ class SimTrade:
     fee_cents: int = 0
 
 
+def format_quantity(quantity: Decimal) -> str:
+    """Plain decimal text without trailing zeros or exponent (10, not 1E+1)."""
+    return format(quantity.normalize(), "f")
+
+
 def currency_for(ticker: str) -> str | None:
     """MXN for BMV listings and the IPC, USD for US listings and crypto pairs;
     None for markets the simulator does not convert yet (CAD, CNY...)."""
@@ -136,7 +141,7 @@ def simulate(
 
     last_day = days[-1] if days else ordered[-1].trade_date
     positions = [
-        {"ticker": ticker, "quantity": str(qty.normalize()),
+        {"ticker": ticker, "quantity": format_quantity(qty),
          "value_cents": _cents(qty * (pricer.mxn(ticker, last_day) or Decimal(0)))}
         for ticker, qty in sorted(holdings.items()) if qty > 0
     ]

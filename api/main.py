@@ -52,7 +52,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=list(APP_CONFIG.cors_origins),
     allow_credentials=APP_CONFIG.cors_allow_credentials,
-    allow_methods=["GET", "PUT", "OPTIONS"],
+    allow_methods=["GET", "PUT", "POST", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
 )
 # Added after CORS so it runs first (Starlette wraps middleware outside-in).

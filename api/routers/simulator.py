@@ -19,7 +19,7 @@ from pydantic import BaseModel, Field
 
 from api.dependencies import get_repository
 from brain.finance.currency import BIGINT_MAX
-from brain.simulator.valuation import SimTrade, SimulationError, currency_for, simulate
+from brain.simulator.valuation import SimTrade, SimulationError, currency_for, format_quantity, simulate
 from collector.local_repository import LocalPostgresRepository
 from collector.simulator_repository import SimulatorRepository
 
@@ -120,7 +120,7 @@ def get_portfolio(portfolio_id: uuid.UUID, repository: SimulatorRepository = Dep
         raise HTTPException(status_code=409, detail=str(error)) from None
     except RuntimeError:
         raise HTTPException(status_code=503, detail="No se pudo calcular la simulación") from None
-    trades = [{**row, "quantity": str(row["quantity"].normalize())} for row in rows]
+    trades = [{**row, "quantity": format_quantity(row["quantity"])} for row in rows]
     return {"portfolio": portfolio, "trades": trades, **result, "disclaimer": DISCLAIMER}
 
 
@@ -150,7 +150,7 @@ def add_trade(
         raise HTTPException(status_code=422, detail=str(error)) from None
     except RuntimeError:
         raise HTTPException(status_code=503, detail="No se pudo guardar la operación simulada") from None
-    return {**row, "quantity": str(row["quantity"].normalize())}
+    return {**row, "quantity": format_quantity(row["quantity"])}
 
 
 @router.delete("/portfolios/{portfolio_id}/trades/{trade_id}", status_code=204)

@@ -1,0 +1,63 @@
+import axios from 'axios';
+import { API_BASE_URL } from '../../lib/apiBase.ts';
+
+export const SIMULATOR_URL = `${API_BASE_URL}/simulator`;
+
+export interface SimPortfolio {
+  id: string;
+  name: string;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface SimTrade {
+  id: string;
+  ticker: string;
+  side: 'buy' | 'sell';
+  trade_date: string;
+  quantity: string;
+  fee_cents: number;
+}
+
+export interface SimPoint {
+  date: string;
+  value_cents: number;
+  invested_cents: number;
+  '^GSPC': number;
+  '^MXX': number;
+}
+
+export interface SimDetail {
+  portfolio: SimPortfolio;
+  trades: SimTrade[];
+  positions: { ticker: string; quantity: string; value_cents: number }[];
+  series: SimPoint[];
+  summary: {
+    as_of: string;
+    value_cents: number;
+    invested_cents: number;
+    gain_cents: number;
+    gain_pct: number | null;
+    benchmarks: { '^GSPC': number; '^MXX': number };
+  } | null;
+  disclaimer: string;
+}
+
+export interface NewTrade {
+  ticker: string;
+  side: 'buy' | 'sell';
+  trade_date: string;
+  quantity: string;
+  fee_cents: number;
+}
+
+export const listPortfolios = async () => (await axios.get<SimPortfolio[]>(`${SIMULATOR_URL}/portfolios`)).data;
+export const getPortfolio = async (id: string) =>
+  (await axios.get<SimDetail>(`${SIMULATOR_URL}/portfolios/${id}`)).data;
+export const createPortfolio = async (name: string) =>
+  (await axios.post<SimPortfolio>(`${SIMULATOR_URL}/portfolios`, { name })).data;
+export const deletePortfolio = async (id: string) => axios.delete(`${SIMULATOR_URL}/portfolios/${id}`);
+export const addTrade = async (id: string, trade: NewTrade) =>
+  (await axios.post<SimTrade>(`${SIMULATOR_URL}/portfolios/${id}/trades`, trade)).data;
+export const deleteTrade = async (id: string, tradeId: string) =>
+  axios.delete(`${SIMULATOR_URL}/portfolios/${id}/trades/${tradeId}`);
