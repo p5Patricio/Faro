@@ -1,0 +1,170 @@
+"""Simulator API (mounted at ``/api/simulator`` by ``api/main.py``).
+
+Hypothetical portfolios priced with real daily closes and compared with the
+same money in the S&P 500 and the IPC (``brain/simulator/valuation.py``).
+They never touch the real investment ledger. No demo data: an unreachable
+database, or one without ``db/migrations/0022_simulator.sql``, answers 503.
+Informational only: a simulation is not a forecast or advice.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date
+from decimal import Decimal
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+
+from api.dependencies import get_repository
+from brain.finance.currency import BIGINT_MAX
+from brain.simulator.valuation import SimTrade, SimulationError, currency_for, simulate
+from collector.local_repository import LocalPostgresRepository
+from collector.simulator_repository import SimulatorRepository
+
+router = APIRouter()
+
+BENCHMARKS = ("^GSPC", "^MXX")
+DISCLAIMER = (
+    "Simulación informativa con precios de cierre reales: no es una predicción ni una recomendación "
+    "de inversión. No incluye impuestos ni dividendos."
+)
+_MISSING_MIGRATION = "El simulador no está disponible: falta aplicar la migración 0022."
+_UNAVAILABLE = "Base de datos no disponible para el simulador"
+
+
+class PortfolioPayload(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    notes: str | None = Field(default=None, max_length=1000)
+
+
+class TradePayload(BaseModel):
+    ticker: str = Field(min_length=1, max_length=32)
+    side: Literal["buy", "sell"] = "buy"
+    trade_date: date = Field(ge=date(2000, 1, 1))
+    quantity: Decimal = Field(gt=0, max_digits=28, decimal_places=10)
+    fee_cents: int = Field(default=0, ge=0, le=BIGINT_MAX)
+
+
+def get_simulator_repository(
+    repository: LocalPostgresRepository | None = Depends(get_repository),
+) -> SimulatorRepository:
+    if repository is None:
+        raise HTTPException(status_code=503, detail=_UNAVAILABLE)
+    simulator = SimulatorRepository(pool=repository.pool, connection=repository.connection)
+    try:
+        ready = simulator.tables_exist()
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail=_UNAVAILABLE) from None
+    if not ready:
+        raise HTTPException(status_code=503, detail=_MISSING_MIGRATION)
+    return simulator
+
+
+def _require_portfolio(repository: SimulatorRepository, portfolio_id: uuid.UUID) -> dict:
+    portfolio = repository.get_portfolio(str(portfolio_id))
+    if portfolio is None:
+        raise HTTPException(status_code=404, detail="La simulación indicada no existe.")
+    return portfolio
+
+
+def _sim_trades(rows: list[dict]) -> list[SimTrade]:
+    return [
+        SimTrade(ticker=row["ticker"], side=row["side"], trade_date=row["trade_date"],
+                 quantity=row["quantity"], fee_cents=row["fee_cents"])
+        for row in rows
+    ]
+
+
+def _run(repository: SimulatorRepository, trades: list[SimTrade]) -> dict:
+    tickers = sorted({trade.ticker for trade in trades})
+    closes = repository.daily_closes([*tickers, *BENCHMARKS, "MXN=X"])
+    fx = closes.pop("MXN=X")
+    benchmarks = {name: closes.pop(name) for name in BENCHMARKS}
+    return simulate(trades, closes, fx, benchmarks)
+
+
+@router.get("/portfolios")
+def list_portfolios(repository: SimulatorRepository = Depends(get_simulator_repository)):
+    try:
+        return repository.list_portfolios()
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudieron obtener las simulaciones") from None
+
+
+@router.post("/portfolios", status_code=201)
+def create_portfolio(payload: PortfolioPayload, repository: SimulatorRepository = Depends(get_simulator_repository)):
+    try:
+        created = repository.create_portfolio(payload.name.strip(), payload.notes)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudo guardar la simulación") from None
+    if created is None:
+        raise HTTPException(status_code=409, detail="Ya existe una simulación con ese nombre.")
+    return created
+
+
+@router.delete("/portfolios/{portfolio_id}", status_code=204)
+def delete_portfolio(portfolio_id: uuid.UUID, repository: SimulatorRepository = Depends(get_simulator_repository)):
+    if not repository.delete_portfolio(str(portfolio_id)):
+        raise HTTPException(status_code=404, detail="La simulación indicada no existe.")
+
+
+@router.get("/portfolios/{portfolio_id}")
+def get_portfolio(portfolio_id: uuid.UUID, repository: SimulatorRepository = Depends(get_simulator_repository)):
+    portfolio = _require_portfolio(repository, portfolio_id)
+    try:
+        rows = repository.get_trades(str(portfolio_id))
+        result = _run(repository, _sim_trades(rows))
+    except SimulationError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudo calcular la simulación") from None
+    trades = [{**row, "quantity": str(row["quantity"].normalize())} for row in rows]
+    return {"portfolio": portfolio, "trades": trades, **result, "disclaimer": DISCLAIMER}
+
+
+@router.post("/portfolios/{portfolio_id}/trades", status_code=201)
+def add_trade(
+    portfolio_id: uuid.UUID,
+    payload: TradePayload,
+    repository: SimulatorRepository = Depends(get_simulator_repository),
+):
+    _require_portfolio(repository, portfolio_id)
+    ticker = payload.ticker.strip().upper()
+    if payload.trade_date > date.today():
+        raise HTTPException(status_code=422, detail="La fecha no puede estar en el futuro.")
+    if currency_for(ticker) is None:
+        raise HTTPException(status_code=422, detail="Por ahora el simulador solo acepta activos en pesos o dólares.")
+    try:
+        existing = _sim_trades(repository.get_trades(str(portfolio_id)))
+        if not repository.daily_closes([ticker])[ticker]:
+            raise HTTPException(status_code=422, detail=f"No hay precios guardados de {ticker}.")
+        candidate = SimTrade(ticker=ticker, side=payload.side, trade_date=payload.trade_date,
+                             quantity=payload.quantity, fee_cents=payload.fee_cents)
+        _run(repository, [*existing, candidate])
+        row = repository.add_trade({"portfolio_id": str(portfolio_id), "ticker": ticker, "side": payload.side,
+                                    "trade_date": payload.trade_date, "quantity": payload.quantity,
+                                    "fee_cents": payload.fee_cents})
+    except SimulationError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudo guardar la operación simulada") from None
+    return {**row, "quantity": str(row["quantity"].normalize())}
+
+
+@router.delete("/portfolios/{portfolio_id}/trades/{trade_id}", status_code=204)
+def delete_trade(
+    portfolio_id: uuid.UUID, trade_id: uuid.UUID, repository: SimulatorRepository = Depends(get_simulator_repository)
+):
+    rows = repository.get_trades(str(portfolio_id))
+    remaining = [row for row in rows if str(row["id"]) != str(trade_id)]
+    if len(remaining) == len(rows):
+        raise HTTPException(status_code=404, detail="La operación indicada no existe.")
+    try:
+        _run(repository, _sim_trades(remaining))
+    except SimulationError:
+        raise HTTPException(
+            status_code=409, detail="No puedes borrar esta compra: una venta posterior se quedaría sin acciones."
+        ) from None
+    repository.delete_trade(str(portfolio_id), str(trade_id))

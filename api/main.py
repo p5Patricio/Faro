@@ -30,6 +30,7 @@ from api.routers.predictions import get_operational_alerts
 from api.routers.predictions import router as predictions_router
 from api.routers.retentions import router as retentions_router
 from api.routers.risk_profile import router as risk_profile_router
+from api.routers.simulator import router as simulator_router
 
 logger = logging.getLogger("faro.api")
 
@@ -87,6 +88,7 @@ app.include_router(heatmap_router, prefix="/api")
 app.include_router(markets_router, prefix="/api")
 app.include_router(macro_router, prefix="/api")
 app.include_router(investments_router, prefix="/api/investments")
+app.include_router(simulator_router, prefix="/api/simulator")
 app.include_router(cfdi_router, prefix="/api/finance/cfdi")
 app.include_router(retentions_router, prefix="/api/investments/retentions")
 app.include_router(dashboard_router, prefix="/api")
