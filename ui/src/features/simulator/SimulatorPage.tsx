@@ -11,6 +11,7 @@ import { BASE_CURRENCY, formatCents, formatDateOnly, formatShortDate } from '../
 import { addTrade, createPortfolio, deletePortfolio, deleteTrade, getPortfolio, listPortfolios, type SimDetail, type SimPortfolio } from './api.ts';
 import { CompareChart } from './CompareChart.tsx';
 import { ProjectionPanel } from './ProjectionPanel.tsx';
+import { ValuationPanel } from './ValuationPanel.tsx';
 
 const FIELD = 'mt-1.5 h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus-ring focus:border-cobalt/50';
 const LABEL = 'block text-xs font-medium text-ink-muted';
@@ -142,6 +143,7 @@ function PortfolioDetail({ data, onDeleted }: { data: SimDetail; onDeleted: () =
     onDeleted();
     queryClient.removeQueries({ queryKey: queryKeys.simulator.portfolio(id) });
     queryClient.removeQueries({ queryKey: ['simulator', 'projection', id] });
+    queryClient.removeQueries({ queryKey: queryKeys.simulator.valuation(id) });
     await queryClient.invalidateQueries({ queryKey: queryKeys.simulator.portfolios() });
   };
   const summary = data.summary;
@@ -163,6 +165,7 @@ function PortfolioDetail({ data, onDeleted }: { data: SimDetail; onDeleted: () =
         <CompareChart series={data.series} />
       </Panel>
       {summary ? <ProjectionPanel portfolioId={id} /> : null}
+      {data.trades.length > 0 ? <ValuationPanel portfolioId={id} /> : null}
       <Panel title="Registrar compra o venta">
         <TradeForm portfolioId={id} />
       </Panel>
