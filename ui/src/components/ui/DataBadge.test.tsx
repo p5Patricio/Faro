@@ -53,4 +53,15 @@ describe('DataBadge', () => {
       expect(screen.queryByText(/Actualizado hace/i)).not.toBeInTheDocument();
     },
   );
+
+  it('ignores weekend hours when skipWeekends is set, so a Friday close is fresh on Sunday', () => {
+    const fridayBar = '2026-12-18T00:00:00Z';
+    const sundayNight = Date.parse('2026-12-21T04:30:00Z');
+    const { rerender } = render(
+      <DataBadge source="Precios" timestamp={fridayBar} staleAfterHours={72} nowMs={sundayNight} skipWeekends />,
+    );
+    expect(screen.queryByText('Desactualizado')).not.toBeInTheDocument();
+    rerender(<DataBadge source="Precios" timestamp={fridayBar} staleAfterHours={72} nowMs={sundayNight} />);
+    expect(screen.getByText('Desactualizado')).toBeInTheDocument();
+  });
 });

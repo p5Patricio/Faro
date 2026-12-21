@@ -58,3 +58,14 @@ export function monthToShow(months: TrendMonth[], current: string): string {
   if (active.length === 0 || active.some((item) => item.month === current)) return current;
   return active.reduce((latest, item) => (item.month > latest.month ? item : latest)).month;
 }
+
+/** Monthly spending in pesos from the first month with activity, labeled like "nov 26". */
+export function spendingSeries(months: TrendMonth[]): { label: string; value: number }[] {
+  const first = months.findIndex((item) => item.income_cents > 0 || item.expense_cents > 0);
+  if (first === -1) return [];
+  const short = new Intl.DateTimeFormat('es-MX', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+  return months.slice(first).map((item) => ({
+    label: short.format(new Date(`${item.month}-01T00:00:00Z`)).replace('.', ''),
+    value: item.expense_cents / 100,
+  }));
+}

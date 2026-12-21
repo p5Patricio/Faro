@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
+import ActivityRibbon from '../../components/reactbits/ActivityRibbon.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { actionLabel } from '../../lib/actionLabel.ts';
 import { cn } from '../../lib/cn.ts';
@@ -9,7 +10,7 @@ import { BASE_CURRENCY, formatCents, formatMonth, formatMonthLabel, formatShortD
 import { formatRelativeTimeEs, formatSpanishFullDate, normalizeHeadline, safeExternalUrl } from './format.ts';
 import { useHomeResource } from './hooks/useHomeResource.ts';
 import { DEFAULT_SPACE, useFinanceSpace } from '../finance/space.ts';
-import { attentionLine, billsOutlook, expenseChangePct, greetingFor, monthToShow } from './lib.ts';
+import { attentionLine, billsOutlook, expenseChangePct, greetingFor, monthToShow, spendingSeries } from './lib.ts';
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 import type { DashboardSignalItem, DashboardSignalsResponse, HomePositionsResponse, NewsResponse } from './types.ts';
@@ -76,6 +77,7 @@ export function HomePage() {
   // A year of totals tells us which month actually has data.
   const trend = useFinanceTrend(currentMonth, 12);
   const month = monthToShow(trend.data?.months ?? [], currentMonth);
+  const spending = useMemo(() => spendingSeries(trend.data?.months ?? []), [trend.data]);
   const isFallback = month !== currentMonth;
   const summary = useFinanceSummary(month);
   const billsResource = useFinanceRecurringBills();
@@ -155,6 +157,18 @@ export function HomePage() {
           <p className="text-xs text-ink-secondary">invertido (costo) · <Link to="/dinero/inversiones" className="text-cobalt hover:underline">{positionList.length} posiciones</Link></p>
         </Tile>
       </div>
+
+      {spending.length >= 2 ? (
+        <ActivityRibbon
+          data={spending}
+          label="Gasto mes a mes"
+          unit={BASE_CURRENCY}
+          formatValue={(pesos) => money(Math.round(pesos * 100))}
+          color="var(--color-beam)"
+          upIsGood={false}
+          height={96}
+        />
+      ) : null}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="space-y-2">

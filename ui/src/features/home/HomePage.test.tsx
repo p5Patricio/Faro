@@ -67,6 +67,13 @@ describe('HomePage', () => {
     expect(within(due).getByText(/Sigue: Renta/)).toBeInTheDocument();
   });
 
+  it('shows monthly spending in the ribbon with the change against the previous month', async () => {
+    renderHome();
+    const ribbon = await screen.findByRole('slider', { name: 'Gasto mes a mes' });
+    expect(ribbon).toHaveAttribute('aria-valuetext', expect.stringContaining('dic 26'));
+    expect(screen.getByTitle('50.0% respecto al punto anterior')).toBeInTheDocument();
+  });
+
   it('summarizes what needs attention and greets by time of day', async () => {
     mockEndpoints();
     renderHome();
