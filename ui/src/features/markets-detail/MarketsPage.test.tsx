@@ -152,7 +152,7 @@ describe('MarketsPage', () => {
     expect(within(alertsSection).getByRole('status')).toHaveTextContent('Falta información aquí');
     expect(within(alertsSection).queryByText('Sin lectura operativa.')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Simulación' }));
+    await user.click(screen.getByRole('tab', { name: 'Simulación del modelo' }));
     const runsSection = (await screen.findByRole('heading', { name: 'Simulaciones guardadas' })).parentElement!.parentElement!.parentElement!;
     expect(await within(runsSection).findByText(DB_UNAVAILABLE_DETAIL)).toBeInTheDocument();
     expect(within(runsSection).queryByText('Aún no hay simulaciones guardadas')).not.toBeInTheDocument();

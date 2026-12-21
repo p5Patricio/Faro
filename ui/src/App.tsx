@@ -12,6 +12,9 @@ const HomePage = lazy(() =>
 const MarketsPage = lazy(() =>
   import('./features/markets-detail/MarketsPage.tsx').then((module) => ({ default: module.MarketsPage })),
 );
+const SimulatorPage = lazy(() =>
+  import('./features/simulator/SimulatorPage.tsx').then((module) => ({ default: module.SimulatorPage })),
+);
 const HeatmapDashboard = lazy(() =>
   import('./features/heatmap/HeatmapDashboard.tsx').then((module) => ({ default: module.HeatmapDashboard })),
 );
@@ -74,6 +77,7 @@ export function AppRoutes() {
           <Route path="panorama" element={page(<MarketsOverview />)} />
           <Route path="macro" element={page(<MacroOverview />)} />
           <Route path="mapa-de-calor" element={page(<HeatmapDashboard />, 560)} />
+          <Route path="simulador" element={page(<SimulatorPage />)} />
         </Route>
         <Route path="/ajustes" element={<RequirePersonalSpace>{page(<SettingsPage />)}</RequirePersonalSpace>} />
         {Object.entries(LEGACY_REDIRECTS).map(([from, to]) => (
