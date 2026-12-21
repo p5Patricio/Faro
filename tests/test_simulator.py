@@ -117,3 +117,15 @@ def test_answers_503_until_the_migration_is_applied(client: TestClient, monkeypa
     monkeypatch.setattr(SimulatorRepository, "tables_exist", lambda self: False)
     response = client.get("/api/simulator/portfolios")
     assert response.status_code == 503 and "migración 0022" in response.json()["detail"]
+
+
+@pytest.mark.parametrize("method", ["POST", "DELETE"])
+def test_browser_preflight_allows_the_simulator_write_methods(method: str) -> None:
+    response = TestClient(app).options(
+        "/api/simulator/portfolios",
+        headers={"Origin": "http://127.0.0.1:47319", "Access-Control-Request-Method": method,
+                 "Access-Control-Request-Headers": "content-type"},
+    )
+
+    assert response.status_code == 200
+    assert method in response.headers["access-control-allow-methods"]
