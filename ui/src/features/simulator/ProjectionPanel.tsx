@@ -67,7 +67,7 @@ function BandChart({ points }: { points: Point[] }) {
           {y.ticks(3).map((tick) => (
             <line key={tick} x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-hairline" strokeDasharray="3 4" />
           ))}
-          <path d={d3Area<Point>().x((_, i) => x(i)).y0((p) => y(p.p10)).y1((p) => y(p.p90))(points) ?? ''} fill={COLOR} opacity={0.18} />
+          <path d={d3Area<Point>().x((_, i) => x(i)).y0((p) => y(p.p10)).y1((p) => y(p.p90))(points) ?? ''} fill={COLOR} className="opacity-20 dark:opacity-35" />
           <path d={d3Line<Point>().x((_, i) => x(i)).y((p) => y(p.p50))(points) ?? ''} fill="none" stroke={COLOR} strokeWidth={2.5} />
           <line x1={x(index)} x2={x(index)} y1={PAD.top} y2={HEIGHT - PAD.bottom} className="stroke-ink-muted" opacity={0.5} />
           <circle cx={x(index)} cy={y(point.p50)} r={4} fill={COLOR} className="stroke-surface" strokeWidth={2} />
