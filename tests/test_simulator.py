@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from datetime import date
 from decimal import Decimal
 
+import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
@@ -135,3 +136,41 @@ def test_quantities_are_plain_decimals_never_scientific() -> None:
     from brain.simulator.valuation import format_quantity
 
     assert [format_quantity(Decimal(q)) for q in ("10", "10.500", "0.0001000")] == ["10", "10.5", "0.0001"]
+
+
+def test_projection_band_from_constant_returns_is_exact_and_repeatable() -> None:
+    from brain.simulator.projection import project
+
+    returns = np.full(600, 0.001)
+    points = project(returns, 100_000, years=1)
+
+    assert len(points) == 13 and points[0] == {"month": 0, "p10": 100_000, "p50": 100_000, "p90": 100_000}
+    assert points[-1]["p10"] == points[-1]["p90"] == round(100_000 * 1.001 ** 252)
+    assert project(np.linspace(-0.02, 0.02, 600), 100_000, 1) == project(np.linspace(-0.02, 0.02, 600), 100_000, 1)
+
+
+def test_projection_mix_weights_today_values_and_converts_usd() -> None:
+    from brain.simulator.projection import mix_returns
+
+    days = [date(2026, 1, 5), date(2026, 1, 6)]
+    def series(*closes: int) -> list[tuple[date, Decimal]]:
+        return [(day, Decimal(close)) for day, close in zip(days, closes, strict=True)]
+
+    prices = {"ZZUS": series(10, 10), "ZZMX.MX": series(5, 6)}
+    fx = series(20, 22)  # USD stock flat, peso weaker: +10 % in MXN
+    returns, since = mix_returns([{"ticker": "ZZUS", "value_cents": 300}, {"ticker": "ZZMX.MX", "value_cents": 100}],
+                                 prices, fx)
+
+    assert since == days[0] and returns.tolist() == pytest.approx([0.75 * 0.10 + 0.25 * 0.20])
+
+
+def test_projection_says_why_when_history_is_short(client: TestClient) -> None:
+    portfolio = client.post("/api/simulator/portfolios", json={"name": "Rango"}).json()
+    url = f"/api/simulator/portfolios/{portfolio['id']}"
+    client.post(f"{url}/trades", json={"ticker": "ZZUS", "trade_date": "2026-01-05", "quantity": "1"})
+
+    body = client.get(f"{url}/projection?years=3").json()
+
+    assert body["data_sufficient"] is False and "Hace falta al menos 500 días" in body["reason"]
+    assert "no predicción" in body["note"]
+    assert client.get(f"{url}/projection?years=11").status_code == 422

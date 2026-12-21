@@ -10,6 +10,7 @@ import { queryKeys } from '../../lib/queryKeys.ts';
 import { BASE_CURRENCY, formatCents, formatDateOnly, formatShortDate } from '../finance/lib/format.ts';
 import { addTrade, createPortfolio, deletePortfolio, deleteTrade, getPortfolio, listPortfolios, type SimDetail, type SimPortfolio } from './api.ts';
 import { CompareChart } from './CompareChart.tsx';
+import { ProjectionPanel } from './ProjectionPanel.tsx';
 
 const FIELD = 'mt-1.5 h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus-ring focus:border-cobalt/50';
 const LABEL = 'block text-xs font-medium text-ink-muted';
@@ -65,7 +66,7 @@ function TradeForm({ portfolioId }: { portfolioId: string }) {
       await mutation.mutateAsync({
         ticker: ticker.trim(), side, trade_date: tradeDate, quantity, fee_cents: Math.round(Number(fee || 0) * 100),
       });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.simulator.portfolio(portfolioId) });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.simulator.all });
       setTicker('');
       setQuantity('');
       setFee('');
@@ -140,6 +141,7 @@ function PortfolioDetail({ data, onDeleted }: { data: SimDetail; onDeleted: () =
     queryClient.setQueryData<SimPortfolio[]>(queryKeys.simulator.portfolios(), (list) => list?.filter((item) => item.id !== id));
     onDeleted();
     queryClient.removeQueries({ queryKey: queryKeys.simulator.portfolio(id) });
+    queryClient.removeQueries({ queryKey: ['simulator', 'projection', id] });
     await queryClient.invalidateQueries({ queryKey: queryKeys.simulator.portfolios() });
   };
   const summary = data.summary;
@@ -160,6 +162,7 @@ function PortfolioDetail({ data, onDeleted }: { data: SimDetail; onDeleted: () =
       <Panel title="Tu simulación contra los índices">
         <CompareChart series={data.series} />
       </Panel>
+      {summary ? <ProjectionPanel portfolioId={id} /> : null}
       <Panel title="Registrar compra o venta">
         <TradeForm portfolioId={id} />
       </Panel>
