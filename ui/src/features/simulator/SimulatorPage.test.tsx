@@ -26,11 +26,18 @@ const projection = {
   points: [{ month: 0, p10: 120_000, p50: 120_000, p90: 120_000 }, { month: 36, p10: 90_000, p50: 150_000, p90: 240_000 }],
 };
 
+const valuation = {
+  items: [{ ticker: 'ZZFIB11.MX', available: false, reason: 'La SEC solo publica estados financieros de empresas de EE. UU.' }],
+  medians: { pe: 25, pb: 5, debt_to_equity: 0.6, roe: 19.5 },
+  note: 'Métricas informativas, no una recomendación.',
+  dividend_note: 'Rendimiento por dividendo: sin dato.',
+};
+
 describe('SimulatorPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(axios.get).mockImplementation((url: string) =>
-      Promise.resolve({ data: url.endsWith('/portfolios') ? [portfolio] : url.endsWith('/projection') ? projection : detail }));
+      Promise.resolve({ data: url.endsWith('/portfolios') ? [portfolio] : url.endsWith('/projection') ? projection : url.endsWith('/valuation') ? valuation : detail }));
   });
 
   it('shows the selected simulation against the same money in the indices', async () => {
@@ -46,6 +53,8 @@ describe('SimulatorPage', () => {
     expect(range).toHaveTextContent('8 de cada 10 escenarios: $900.00 a $2,400.00');
     expect(range).toHaveTextContent('Escenario de en medio: $1,500.00');
     expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/portfolios/p1/projection'), { params: { years: 3 } });
+    expect(await screen.findByText(/Sin dato: La SEC solo publica/)).toBeInTheDocument();
+    expect(screen.getByText('Mediana S&P 100').closest('tr')).toHaveTextContent('19.5%');
   });
 
   it('sends a trade and shows the server reason when it is refused', async () => {

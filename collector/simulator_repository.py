@@ -93,3 +93,33 @@ class SimulatorRepository(LocalPostgresRepository):
             for row in cur.fetchall():
                 series[row["ticker"]].append((row["day"], Decimal(row["close"])))
         return series
+
+    def latest_facts(self, concepts: tuple[str, ...], annual_only: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+        """Latest filed value per ticker and concept (annual rows only for
+        ``annual_only``), filed on or before today: {ticker: {concept: row}}."""
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT DISTINCT ON (a.ticker, f.concept) a.ticker, f.concept, f.value::text AS value, "
+                "f.period_end, f.filed_date FROM fundamental_facts f JOIN assets a ON a.id = f.asset_id "
+                "WHERE f.concept = ANY(%s) AND f.filed_date <= current_date "
+                "AND (f.concept <> ALL(%s) OR f.fiscal_period = 'FY') "
+                "ORDER BY a.ticker, f.concept, f.period_end DESC, f.filed_date DESC",
+                (list(concepts), list(annual_only)),
+            )
+            out: dict[str, dict[str, Any]] = {}
+            for row in cur.fetchall():
+                out.setdefault(row["ticker"], {})[row["concept"]] = {**row, "value": Decimal(row["value"])}
+        return out
+
+    def latest_closes(self, tickers: list[str]) -> dict[str, tuple[date, Decimal]]:
+        """Most recent (UTC trading date, close) per ticker."""
+        if not tickers:
+            return {}
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT DISTINCT ON (a.ticker) a.ticker, (p.timestamp AT TIME ZONE 'UTC')::date AS day, "
+                "p.close::text AS close FROM prices p JOIN assets a ON a.id = p.asset_id "
+                "WHERE a.ticker = ANY(%s) AND p.close IS NOT NULL ORDER BY a.ticker, p.timestamp DESC",
+                (tickers,),
+            )
+            return {row["ticker"]: (row["day"], Decimal(row["close"])) for row in cur.fetchall()}

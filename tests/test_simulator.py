@@ -174,3 +174,45 @@ def test_projection_says_why_when_history_is_short(client: TestClient) -> None:
     assert body["data_sufficient"] is False and "Hace falta al menos 500 días" in body["reason"]
     assert "no predicción" in body["note"]
     assert client.get(f"{url}/projection?years=11").status_code == 422
+
+
+def test_valuation_ratios_skip_meaningless_cases() -> None:
+    from brain.simulator.fundamentals import peer_medians, ratios
+
+    facts = {"NetIncomeLoss": {"value": Decimal(-5)}, "StockholdersEquity": {"value": Decimal(-1)},
+             "EntityCommonStockSharesOutstanding": {"value": Decimal(10)}}
+    assert ratios(facts, Decimal(2)) == {"pe": None, "pb": None, "debt_to_equity": None, "roe": None}
+    assert peer_medians([{"pe": 10.0, "pb": None, "debt_to_equity": 1.0, "roe": 5.0},
+                         {"pe": 30.0, "pb": None, "debt_to_equity": 3.0, "roe": 15.0}]) == {
+        "pe": 20.0, "pb": None, "debt_to_equity": 2.0, "roe": 10.0}
+
+
+def test_valuation_uses_last_fiscal_year_and_latest_balance(
+    client: TestClient, repository: LocalPostgresRepository
+) -> None:
+    asset_id = repository.get_or_create_asset("ZZUS", asset_class="stock")
+
+    def fact(concept: str, value: int, period_end: str, fiscal_period: str = "FY") -> dict:
+        return {"asset_id": asset_id, "taxonomy": "us-gaap", "concept": concept, "unit": "USD",
+                "period_end": date.fromisoformat(period_end), "fiscal_year": 2025, "fiscal_period": fiscal_period,
+                "filed_date": date(2026, 2, 1), "accession": f"zz-{concept}-{period_end}", "value": value}
+
+    repository.upsert_fundamental_facts([
+        fact("NetIncomeLoss", 120, "2025-12-31"),
+        fact("NetIncomeLoss", 999, "2026-01-31", fiscal_period="Q1"),  # quarterly: ignored for P/U
+        fact("StockholdersEquity", 600, "2025-12-31"),
+        fact("LongTermDebt", 300, "2025-12-31"),
+        fact("EntityCommonStockSharesOutstanding", 100, "2025-12-31"),
+    ])
+    portfolio = client.post("/api/simulator/portfolios", json={"name": "Valuación"}).json()
+    url = f"/api/simulator/portfolios/{portfolio['id']}"
+    for ticker in ("ZZUS", "ZZMX.MX"):
+        client.post(f"{url}/trades", json={"ticker": ticker, "trade_date": "2026-01-05", "quantity": "1"})
+
+    body = client.get(f"{url}/valuation").json()
+
+    us, mx = sorted(body["items"], key=lambda item: item["ticker"], reverse=True)
+    assert us["metrics"] == {"pe": 10.0, "pb": 2.0, "debt_to_equity": 0.5, "roe": 20.0, "dividend_yield": None}
+    assert us["fiscal_year_end"] == "2025-12-31"
+    assert mx["available"] is False and "SEC" in mx["reason"]
+    assert "no una recomendación" in body["note"] and "sin dato" in body["dividend_note"]

@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from api.dependencies import get_repository
 from brain.finance.currency import BIGINT_MAX
+from brain.simulator.fundamentals import ANNUAL_ONLY, FACT_CONCEPTS, peer_medians, ratios
 from brain.simulator.projection import MIN_HISTORY_DAYS, mix_returns, project
 from brain.simulator.valuation import SimTrade, SimulationError, currency_for, format_quantity, simulate
 from collector.local_repository import LocalPostgresRepository
@@ -158,6 +159,43 @@ def get_projection(
     value = result["summary"]["value_cents"]
     return {**base, "data_sufficient": True, "as_of": result["summary"]["as_of"], "value_cents": value,
             "history_from": since, "history_days": len(returns), "points": project(returns, value, years)}
+
+
+VALUATION_NOTE = (
+    "Métricas informativas, no una recomendación. Usan la utilidad del último año fiscal y el último balance "
+    "reportados a la SEC, contra el precio de cierre más reciente; la mediana es la de las empresas del S&P 100 "
+    "con datos."
+)
+NO_SEC_DATA = (
+    "La SEC solo publica estados financieros de empresas de EE. UU.; para emisoras mexicanas, FIBRAs, ETFs y "
+    "cripto no hay una fuente cargada."
+)
+
+
+@router.get("/portfolios/{portfolio_id}/valuation")
+def get_valuation(portfolio_id: uuid.UUID, repository: SimulatorRepository = Depends(get_simulator_repository)):
+    _require_portfolio(repository, portfolio_id)
+    try:
+        tickers = sorted({row["ticker"] for row in repository.get_trades(str(portfolio_id))})
+        facts = repository.latest_facts(FACT_CONCEPTS, ANNUAL_ONLY)
+        closes = repository.latest_closes(sorted(set(facts) | set(tickers)))
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudieron calcular las métricas") from None
+    peers = {ticker: ratios(facts[ticker], closes[ticker][1]) for ticker in facts if ticker in closes}
+    medians = peer_medians(list(peers.values()))
+    items = []
+    for ticker in tickers:
+        if ticker not in peers:
+            items.append({"ticker": ticker, "available": False, "reason": NO_SEC_DATA})
+            continue
+        day, close = closes[ticker]
+        items.append({
+            "ticker": ticker, "available": True, "price": str(close), "price_date": day,
+            "fiscal_year_end": facts[ticker].get("NetIncomeLoss", {}).get("period_end"),
+            "metrics": {**peers[ticker], "dividend_yield": None},
+        })
+    return {"items": items, "medians": medians, "note": VALUATION_NOTE,
+            "dividend_note": "Rendimiento por dividendo: sin dato (aún no se descargan dividendos)."}
 
 
 @router.post("/portfolios/{portfolio_id}/trades", status_code=201)

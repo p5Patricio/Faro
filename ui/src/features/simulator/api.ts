@@ -76,3 +76,25 @@ export interface SimProjection {
 
 export const getProjection = async (id: string, years: number) =>
   (await axios.get<SimProjection>(`${SIMULATOR_URL}/portfolios/${id}/projection`, { params: { years } })).data;
+
+export type MetricKey = 'pe' | 'pb' | 'debt_to_equity' | 'roe';
+
+export interface SimValuation {
+  items: (
+    | { ticker: string; available: false; reason: string }
+    | {
+        ticker: string;
+        available: true;
+        price: string;
+        price_date: string;
+        fiscal_year_end: string | null;
+        metrics: Record<MetricKey, number | null> & { dividend_yield: number | null };
+      }
+  )[];
+  medians: Record<MetricKey, number | null>;
+  note: string;
+  dividend_note: string;
+}
+
+export const getValuation = async (id: string) =>
+  (await axios.get<SimValuation>(`${SIMULATOR_URL}/portfolios/${id}/valuation`)).data;

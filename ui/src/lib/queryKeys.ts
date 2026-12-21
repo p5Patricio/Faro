@@ -86,6 +86,7 @@ export const queryKeys = {
     portfolios: () => ['simulator', 'portfolios'] as const,
     portfolio: (id: string) => ['simulator', 'portfolio', id] as const,
     projection: (id: string, years: number) => ['simulator', 'projection', id, years] as const,
+    valuation: (id: string) => ['simulator', 'valuation', id] as const,
   },
   investments: {
     all: ['investments'] as const,
