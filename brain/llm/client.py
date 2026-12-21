@@ -3,8 +3,8 @@
 Wraps ``google-genai`` (``api_version="v1beta"``) lazily so importing this module
 or instantiating ``GeminiClient`` never touches the network and never fails when
 ``GEMINI_API_KEY`` is unset. Every call checks the daily Pacific-time budget,
-paces per-model RPM, enforces a request timeout, retries once on transient
-429/5xx errors, and records an audit row in ``llm_calls``.
+paces per-model RPM, enforces a request timeout, retries transient 429/5xx/timeout
+errors with growing backoff (10 s, 30 s, 90 s by default), and records an audit row in ``llm_calls``.
 """
 
 from __future__ import annotations
@@ -109,7 +109,7 @@ class GeminiClient:
         clock: Callable[[], float] = time.monotonic,
         sleeper: Callable[[float], None] = time.sleep,
         now_fn: Callable[[], datetime] | None = None,
-        retry_backoff_seconds: float = 1.0,
+        retry_backoff_seconds: tuple[float, ...] | float = (10.0, 30.0, 90.0),
     ) -> None:
         self.config = config if config is not None else GeminiConfig.from_env()
         self.repository = repository
@@ -117,7 +117,10 @@ class GeminiClient:
         self._clock = clock
         self._sleeper = sleeper
         self._now_fn = now_fn
-        self._retry_backoff_seconds = retry_backoff_seconds
+        # One wait per retry; a float means a single retry (kept for tests).
+        if isinstance(retry_backoff_seconds, (int, float)):
+            retry_backoff_seconds = (float(retry_backoff_seconds),)
+        self._retry_backoff_seconds = tuple(retry_backoff_seconds)
         self._pace_lock = threading.Lock()
         self._call_timestamps: dict[str, deque[float]] = {}
 
@@ -203,13 +206,16 @@ class GeminiClient:
             called_at=self._current_now(),
         )
 
-    def _invoke(self, model: str, kind: str, call: Callable[[Any], Any]) -> tuple[Any, int | None, int | None]:
+    def _invoke(
+        self, model: str, kind: str, call: Callable[[Any], Any], *, max_retries: int | None = None
+    ) -> tuple[Any, int | None, int | None]:
         sdk = self._get_sdk_client()
         self._check_budget(model, kind)
 
         last_exc: BaseException | None = None
         last_status: int | None = None
-        for attempt in range(2):
+        backoffs = self._retry_backoff_seconds if max_retries is None else self._retry_backoff_seconds[:max_retries]
+        for attempt in range(len(backoffs) + 1):
             self._pace_rpm(model)
             try:
                 response = call(sdk)
@@ -218,9 +224,10 @@ class GeminiClient:
             except Exception as exc:  # noqa: BLE001 — SDK raises multiple hierarchies
                 last_exc = exc
                 last_status = _extract_status_code(exc)
-                if attempt == 0 and _is_retryable(exc, last_status):
-                    if self._retry_backoff_seconds > 0:
-                        self._sleeper(self._retry_backoff_seconds)
+                if attempt < len(backoffs) and _is_retryable(exc, last_status):
+                    wait = backoffs[attempt]
+                    if wait > 0:
+                        self._sleeper(wait)
                     continue
                 break
 
@@ -235,8 +242,13 @@ class GeminiClient:
         prompt: Any,
         schema: type[TModel],
         kind: str,
+        *,
+        max_retries: int | None = None,
     ) -> TModel:
-        """Call the Interactions API with a JSON schema and validate via Pydantic."""
+        """Call the Interactions API with a JSON schema and validate via Pydantic.
+
+        ``max_retries`` caps retries for this call (callers with a fallback model
+        use a low value so a saturated model does not stall the job)."""
         canonical = canonical_model_name(model)
         response_format = {
             "type": "text",
@@ -252,6 +264,7 @@ class GeminiClient:
                 response_format=response_format,
                 timeout=self.config.timeout_seconds,
             ),
+            max_retries=max_retries,
         )
         output_text = getattr(interaction, "output_text", None)
         if not isinstance(output_text, str) or not output_text.strip():

@@ -278,3 +278,24 @@ def test_ai_status_shape_never_exposes_key_and_degrades_before_migration(
     missing = api_client.get("/api/ai/status")
     assert missing.status_code == 503
     assert "0019" in missing.json()["detail"]
+
+
+def test_default_retries_wait_10_30_90_seconds_on_high_demand(llm_repo: LlmRepository) -> None:
+    sleeps: list[float] = []
+    sdk = _FakeSdk(
+        interaction_results=[
+            _FakeHttpError("high demand", 503),
+            _FakeHttpError("high demand", 503),
+            _FakeHttpError("high demand", 503),
+            _ok_interaction('{"headline": "Third retry", "score": 1}'),
+        ]
+    )
+    client = GeminiClient(
+        config=GeminiConfig(api_key="test-key"), repository=llm_repo, sdk_client=sdk, sleeper=sleeps.append
+    )
+
+    result = client.generate_json("gemini-4-hydrogen", "Prompt", _DigestSample, "analysis")
+
+    assert result.headline == "Third retry"
+    assert sleeps == [10.0, 30.0, 90.0]
+    assert llm_repo.count_calls_today("gemini-4-hydrogen") == 1

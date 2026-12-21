@@ -1,16 +1,20 @@
-"""AI / Gemini status endpoint (mounted at ``/api/ai`` by ``api/main.py``).
+"""AI / Gemini status and output endpoints (mounted at ``/api/ai`` by ``api/main.py``).
 
 Reports whether ``GEMINI_API_KEY`` is configured (boolean only, never the key
-value) and each model's daily usage against its Pacific-time budget window.
+value), each model's daily usage against its Pacific-time budget window, and
+the latest persisted public-data AI output (news digest).
 Degrades with a clear 503 message until migration 0019 is applied.
 """
 
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import get_repository
 from brain.llm.config import GeminiConfig
+from brain.llm.digest import DIGEST_KIND
 from brain.llm.repository import LlmRepository
 from collector.local_repository import LocalPostgresRepository
 
@@ -40,6 +44,40 @@ def get_gemini_config() -> GeminiConfig:
     return GeminiConfig.from_env()
 
 
+def _latest_output_response(
+    repository: LlmRepository,
+    config: GeminiConfig,
+    *,
+    kind: str,
+    subject_label: str,
+    not_configured_reason: str,
+    empty_reason: str,
+) -> dict[str, Any]:
+    try:
+        row = repository.get_latest_output(kind)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail=f"No se pudo consultar {subject_label}.") from None
+
+    if row is None:
+        return {
+            "data_sufficient": False,
+            "reason": not_configured_reason if not config.configured else empty_reason,
+            "model": None,
+            "generated_at": None,
+            "as_of": None,
+            "payload": None,
+        }
+
+    return {
+        "data_sufficient": True,
+        "reason": None,
+        "model": row["model"],
+        "generated_at": row["created_at"].isoformat(),
+        "as_of": row["as_of"].isoformat(),
+        "payload": row["payload"],
+    }
+
+
 @router.get("/status")
 def get_ai_status(
     repository: LlmRepository = Depends(get_llm_repository),
@@ -65,3 +103,24 @@ def get_ai_status(
         ],
         "window_timezone": config.window_timezone,
     }
+
+
+@router.get("/news-digest")
+def get_ai_news_digest(
+    repository: LlmRepository = Depends(get_llm_repository),
+    config: GeminiConfig = Depends(get_gemini_config),
+):
+    return _latest_output_response(
+        repository,
+        config,
+        kind=DIGEST_KIND,
+        subject_label="el resumen de noticias con IA",
+        not_configured_reason=(
+            "La IA de Gemini no está configurada. Define GEMINI_API_KEY en el entorno "
+            "para habilitar el resumen automático de noticias."
+        ),
+        empty_reason=(
+            "Aún no hay un resumen de noticias generado. Se actualiza automáticamente "
+            "cada 2 horas entre las 07:15 y las 23:15."
+        ),
+    )

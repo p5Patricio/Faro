@@ -26,6 +26,7 @@ class ScheduledJobSpec:
     interval_minutes: int | None = None
     start_hour: int | None = None
     end_hour: int | None = None
+    hour_step: int = 1
 
 
 # Single source of truth for `GET /api/system/jobs`. Mirrors the systemd timers
@@ -35,6 +36,7 @@ class ScheduledJobSpec:
 #   - fundamental_ingestion -> max(coalesce(finished_at, started_at)) on ingestion_runs (source='sec_edgar')
 #   - news_ingestion        -> max(news_headlines.ingested_at)
 #   - telegram_bot_sync     -> max(coalesce(finished_at, started_at)) on finance_sync_batches (source='telegram')
+#   - news_digest           -> max(llm_outputs.created_at) where kind='news_digest'
 #   - daily_backup          -> None (ops/backup_db.py writes only to local disk, not Postgres)
 SCHEDULED_JOBS: tuple[ScheduledJobSpec, ...] = (
     ScheduledJobSpec("daily_cycle", "Ciclo diario", "Todos los días a las 06:20", "daily", hour=6, minute=20),
@@ -61,6 +63,16 @@ SCHEDULED_JOBS: tuple[ScheduledJobSpec, ...] = (
     ),
     ScheduledJobSpec(
         "telegram_bot_sync", "Sincronización del bot", "Cada 15 minutos", "interval_minutes", interval_minutes=15
+    ),
+    ScheduledJobSpec(
+        "news_digest",
+        "Resumen de noticias (IA)",
+        "Cada 2 horas de 07:15 a 23:15",
+        "hourly_window",
+        start_hour=7,
+        end_hour=23,
+        minute=15,
+        hour_step=2,
     ),
     ScheduledJobSpec("daily_backup", "Respaldo diario", "Todos los días a las 21:00", "daily", hour=21, minute=0),
 )
@@ -121,9 +133,10 @@ def compute_next_run_at(job: ScheduledJobSpec, now: datetime) -> datetime:
             and job.end_hour is not None
             and job.minute is not None
             and 0 <= job.start_hour <= job.end_hour <= 23
+            and job.hour_step > 0
         )
         d = local_now.date()
-        for hour in range(job.start_hour, job.end_hour + 1):
+        for hour in range(job.start_hour, job.end_hour + 1, job.hour_step):
             candidate = datetime(d.year, d.month, d.day, hour, job.minute, tzinfo=MEXICO_TZ)
             if candidate > local_now:
                 return candidate
