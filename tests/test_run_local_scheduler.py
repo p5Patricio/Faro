@@ -303,11 +303,27 @@ def test_run_treats_a_failing_market_cap_step_as_non_fatal(tmp_path: Path) -> No
     assert exit_code == 0
 
 
-def test_market_data_argv_collects_the_price_only_heatmap_universes() -> None:
-    argv = build_market_data_argv(parse_args(["--job", "market_data"]), Path("reports"))
+def _markets_files(argv: list[str]) -> list[str]:
+    return [argv[i + 1] for i, item in enumerate(argv) if item == "--markets-file"]
 
-    markets_files = [argv[i + 1] for i, item in enumerate(argv) if item == "--markets-file"]
-    assert markets_files == ["config/universe.markets.json", "config/universe.mx.json", "config/universe.ca.json"]
+
+def test_market_data_argv_collects_the_price_only_heatmap_universes(tmp_path: Path) -> None:
+    argv = build_market_data_argv(parse_args(["--job", "market_data"]), Path("reports"), root=tmp_path)
+
+    assert _markets_files(argv) == [
+        "config/universe.markets.json",
+        "config/universe.mx.json",
+        "config/universe.ca.json",
+    ]
+
+
+def test_market_data_argv_adds_the_private_funds_list_only_when_present(tmp_path: Path) -> None:
+    (tmp_path / "private").mkdir()
+    (tmp_path / "private" / "universe.funds.json").write_text("{}", encoding="utf-8")
+
+    argv = build_market_data_argv(parse_args(["--job", "market_data"]), Path("reports"), root=tmp_path)
+
+    assert _markets_files(argv)[-1] == "private/universe.funds.json"
 
 
 def test_run_writes_inference_report_with_the_dispatcher_expected_filename(tmp_path: Path) -> None:

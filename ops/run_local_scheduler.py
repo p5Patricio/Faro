@@ -113,7 +113,15 @@ def _first_feature_set(feature_sets: str) -> str:
     return feature_sets.split(",", 1)[0].strip()
 
 
-def build_market_data_argv(ns: argparse.Namespace, reports_dir: Path) -> list[str]:
+# Personal list of held ETFs/FIBRAs (asset classes etf / fibra, price-only).
+# It lives in the gitignored private/ folder because it reveals holdings;
+# the daily job collects it only when the file exists.
+PRIVATE_FUNDS_FILE = "private/universe.funds.json"
+
+
+def build_market_data_argv(
+    ns: argparse.Namespace, reports_dir: Path, *, root: Path = REPO_ROOT
+) -> list[str]:
     argv = [
         "--assets-file", "config/assets.core.json",
         "--markets-file", "config/universe.markets.json",
@@ -123,6 +131,8 @@ def build_market_data_argv(ns: argparse.Namespace, reports_dir: Path) -> list[st
         "--feature-sets", ns.feature_sets,
         "--out", str(reports_dir / "market_data_job.json"),
     ]
+    if (root / PRIVATE_FUNDS_FILE).is_file():
+        argv += ["--markets-file", PRIVATE_FUNDS_FILE]
     if ns.tickers:
         argv += ["--tickers", ns.tickers]
     if ns.skip_collection:
