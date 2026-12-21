@@ -195,3 +195,20 @@ export interface DailyAnalysisPayload {
 }
 
 export type AiDailyAnalysisResponse = AiOutputResponse<DailyAnalysisPayload>;
+
+export interface AiScoreSide {
+  evaluated: number;
+  hits: number;
+  hit_rate: number | null;
+  avg_return_pct: number | null;
+  avg_excess_pct: number | null;
+}
+
+export interface AiScorecardResponse {
+  horizon_days: number;
+  analyses: number;
+  pending: number;
+  promising: AiScoreSide;
+  discard: AiScoreSide;
+  note: string;
+}

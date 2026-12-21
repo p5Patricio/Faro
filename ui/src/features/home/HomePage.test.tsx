@@ -60,6 +60,11 @@ describe('HomePage', () => {
       '/ai/daily-analysis': output({ headline_es: 'Mercado mixto', briefing_es: 'Las tasas pesan.', promising: [], discard: [],
         macro_view_es: '', watch_list: [{ ticker: 'MSFT', why_es: 'Reporta el jueves.' }], disclaimer_es: 'No es asesoría de inversión.' }),
       '/ai/news-digest': output({ summary_es: 'Fusiones en telecom.', themes: [{ title_es: 'Telecom', tickers: [], sentiment: 'mixed' }], notable: [] }),
+      '/ai/scorecard': {
+        horizon_days: 5, analyses: 4, pending: 2, note: 'Marcador informativo.',
+        promising: { evaluated: 4, hits: 3, hit_rate: 75, avg_return_pct: 1.2, avg_excess_pct: 0.5 },
+        discard: { evaluated: 0, hits: 0, hit_rate: null, avg_return_pct: null, avg_excess_pct: null },
+      },
     });
     renderHome();
     const panel = (await screen.findByText('Lo que dice la IA hoy')).closest('section')!;
@@ -68,6 +73,7 @@ describe('HomePage', () => {
     expect(within(panel).getByText('Fusiones en telecom.')).toBeInTheDocument();
     expect(within(panel).getByText('Telecom')).toBeInTheDocument();
     expect(within(panel).getByText('No es asesoría de inversión.')).toBeInTheDocument();
+    expect(await within(panel).findByText('Prometedoras: 3 de 4 acertadas, +0.5 % vs S&P 500 (2 por calificar)')).toBeInTheDocument();
   });
 
   it('explains why the AI panel is empty', async () => {
