@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import ActivityRibbon from '../../components/reactbits/ActivityRibbon.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
+import { AiBriefPanel } from './AiBriefPanel.tsx';
 import { actionLabel } from '../../lib/actionLabel.ts';
 import { cn } from '../../lib/cn.ts';
 import { SpendingBars } from '../finance/components/SpendingBars.tsx';
@@ -198,6 +199,8 @@ export function HomePage() {
           </State>
         </Panel>
       </div>
+
+      {showMarkets ? <AiBriefPanel /> : null}
 
       {showMarkets ? (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

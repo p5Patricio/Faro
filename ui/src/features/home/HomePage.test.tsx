@@ -54,6 +54,29 @@ describe('HomePage', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('shows the AI briefing and news digest from public data', async () => {
+    const output = (payload: unknown) => ({ data_sufficient: true, reason: null, model: 'gemini-x', generated_at: null, as_of: null, payload });
+    mockEndpoints({
+      '/ai/daily-analysis': output({ headline_es: 'Mercado mixto', briefing_es: 'Las tasas pesan.', promising: [], discard: [],
+        macro_view_es: '', watch_list: [{ ticker: 'MSFT', why_es: 'Reporta el jueves.' }], disclaimer_es: 'No es asesoría de inversión.' }),
+      '/ai/news-digest': output({ summary_es: 'Fusiones en telecom.', themes: [{ title_es: 'Telecom', tickers: [], sentiment: 'mixed' }], notable: [] }),
+    });
+    renderHome();
+    const panel = (await screen.findByText('Lo que dice la IA hoy')).closest('section')!;
+    expect(await within(panel).findByText('Mercado mixto')).toBeInTheDocument();
+    expect(within(panel).getByText('Reporta el jueves.', { exact: false })).toBeInTheDocument();
+    expect(within(panel).getByText('Fusiones en telecom.')).toBeInTheDocument();
+    expect(within(panel).getByText('Telecom')).toBeInTheDocument();
+    expect(within(panel).getByText('No es asesoría de inversión.')).toBeInTheDocument();
+  });
+
+  it('explains why the AI panel is empty', async () => {
+    const empty = { data_sufficient: false, reason: 'Gemini no está configurado.', model: null, generated_at: null, as_of: null, payload: null };
+    mockEndpoints({ '/ai/daily-analysis': empty, '/ai/news-digest': empty });
+    renderHome();
+    expect(await screen.findByText('Gemini no está configurado.')).toBeInTheDocument();
+  });
+
   it('computes the tiles from the month summary, trend and bills', async () => {
     mockEndpoints();
     renderHome();

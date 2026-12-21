@@ -36,6 +36,7 @@ class ScheduledJobSpec:
 #   - fundamental_ingestion -> max(coalesce(finished_at, started_at)) on ingestion_runs (source='sec_edgar')
 #   - news_ingestion        -> max(news_headlines.ingested_at)
 #   - telegram_bot_sync     -> max(coalesce(finished_at, started_at)) on finance_sync_batches (source='telegram')
+#   - daily_analysis        -> max(llm_outputs.created_at) where kind='daily_analysis'
 #   - news_digest           -> max(llm_outputs.created_at) where kind='news_digest'
 #   - daily_backup          -> None (ops/backup_db.py writes only to local disk, not Postgres)
 SCHEDULED_JOBS: tuple[ScheduledJobSpec, ...] = (
@@ -63,6 +64,9 @@ SCHEDULED_JOBS: tuple[ScheduledJobSpec, ...] = (
     ),
     ScheduledJobSpec(
         "telegram_bot_sync", "Sincronización del bot", "Cada 15 minutos", "interval_minutes", interval_minutes=15
+    ),
+    ScheduledJobSpec(
+        "daily_analysis", "Análisis diario (IA)", "Todos los días a las 07:30", "daily", hour=7, minute=30
     ),
     ScheduledJobSpec(
         "news_digest",

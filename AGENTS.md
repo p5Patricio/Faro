@@ -117,6 +117,7 @@ advice. It prepares records and worksheets for the user's accountant.
     - `faro-weekly-retrain.timer`: Sundays at 06:40 (`ops/linux/weekly_retrain_all.sh`).
     - `faro-fundamentals.timer`: Mondays at 05:40 (`collector.run_fundamental_ingestion`).
     - `faro-news.timer`: hourly from 06:05 to 23:05 (`ops/ingest_news.py`, hourly headlines ingestion from Finnhub + Gemini Decision 1 sentiment scoring; FinBERT weekly job remains fallback).
+    - `faro-daily-analysis.timer`: daily at 07:30 (`ops/daily_analysis.py`, Gemini 4 Hydrogen market briefing from public signals, prices, macro and the latest digest; `GET /api/ai/daily-analysis`; shown on Home as "Lo que dice la IA hoy").
     - `faro-news-digest.timer`: every 2 hours from 07:15 to 23:15 (`ops/news_digest.py`, Gemini 3.8 Flash digest of the last headlines; public data only; `GET /api/ai/news-digest`).
     - `faro-finance-bot.timer`: every 15 min (`.venv/bin/python -m ops.finance_bot`, no flags).
     - `faro-backup.timer`: daily at 21:00 (`ops/backup_db.py`).
@@ -218,8 +219,8 @@ advice. It prepares records and worksheets for the user's accountant.
    (migration `0020`), API and a small form; show source and date of each price.
 3. **Gemini integration follow-ups** (`odd/tasks/gemini-integration.md`):
    - G1/G2 done (migration `0019_llm.sql` already applied on the live DB).
-   - G3: News digest with Gemini 3.8 Flash every 2 h + API (done); home card ships with G4.
-   - G4: Daily analysis with Gemini 4 Hydrogen after the daily cycle + API + home card.
+   - G3: News digest with Gemini 3.8 Flash every 2 h + API (done).
+   - G4: Daily analysis with Gemini 4 Hydrogen at 07:30 + API + home card "Lo que dice la IA hoy" (done).
    - G5: "¿Por qué esta señal?" on Mercados (on-demand Hydrogen explanation per ticker).
    - G6: Embeddings for duplicate/related news (`gemini-embedding-2`).
    - G7: Analyze a public URL + optional TTS daily briefing (Gemini 3.8 Flash TTS).
