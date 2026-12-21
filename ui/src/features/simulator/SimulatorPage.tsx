@@ -77,7 +77,7 @@ function TradeForm({ portfolioId }: { portfolioId: string }) {
   return (
     <form onSubmit={submit} noValidate className="grid gap-3 sm:grid-cols-6">
       <div className="sm:col-span-2">
-        <label htmlFor={`${id}-ticker`} className={LABEL}>Clave (ej. VOO, FUNO11.MX)</label>
+        <label htmlFor={`${id}-ticker`} className={LABEL}>Clave (ej. SPY, FUNO11.MX)</label>
         <input id={`${id}-ticker`} value={ticker} onChange={(e) => setTicker(e.target.value)} className={FIELD} />
       </div>
       <div>
