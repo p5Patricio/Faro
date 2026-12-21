@@ -8,7 +8,7 @@ import { apiErrorDetail } from '../../lib/apiError.ts';
 import { cn } from '../../lib/cn.ts';
 import { queryKeys } from '../../lib/queryKeys.ts';
 import { BASE_CURRENCY, formatCents, formatDateOnly, formatShortDate } from '../finance/lib/format.ts';
-import { addTrade, createPortfolio, deletePortfolio, deleteTrade, getPortfolio, listPortfolios, type SimDetail } from './api.ts';
+import { addTrade, createPortfolio, deletePortfolio, deleteTrade, getPortfolio, listPortfolios, type SimDetail, type SimPortfolio } from './api.ts';
 import { CompareChart } from './CompareChart.tsx';
 
 const FIELD = 'mt-1.5 h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus-ring focus:border-cobalt/50';
@@ -136,9 +136,11 @@ function PortfolioDetail({ data, onDeleted }: { data: SimDetail; onDeleted: () =
   const removePortfolio = async () => {
     if (!window.confirm(`¿Borrar la simulación «${data.portfolio.name}» y sus operaciones?`)) return;
     await deletePortfolio(id);
-    queryClient.removeQueries({ queryKey: queryKeys.simulator.portfolio(id) });
+    // Drop it from the list first so nothing observes (and refetches) the deleted portfolio.
+    queryClient.setQueryData<SimPortfolio[]>(queryKeys.simulator.portfolios(), (list) => list?.filter((item) => item.id !== id));
     onDeleted();
-    await refresh();
+    queryClient.removeQueries({ queryKey: queryKeys.simulator.portfolio(id) });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.simulator.portfolios() });
   };
   const summary = data.summary;
   return (
