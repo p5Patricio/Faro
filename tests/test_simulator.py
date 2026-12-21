@@ -129,3 +129,9 @@ def test_browser_preflight_allows_the_simulator_write_methods(method: str) -> No
 
     assert response.status_code == 200
     assert method in response.headers["access-control-allow-methods"]
+
+
+def test_quantities_are_plain_decimals_never_scientific() -> None:
+    from brain.simulator.valuation import format_quantity
+
+    assert [format_quantity(Decimal(q)) for q in ("10", "10.500", "0.0001000")] == ["10", "10.5", "0.0001"]

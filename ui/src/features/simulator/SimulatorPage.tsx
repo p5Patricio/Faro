@@ -136,6 +136,7 @@ function PortfolioDetail({ data, onDeleted }: { data: SimDetail; onDeleted: () =
   const removePortfolio = async () => {
     if (!window.confirm(`¿Borrar la simulación «${data.portfolio.name}» y sus operaciones?`)) return;
     await deletePortfolio(id);
+    queryClient.removeQueries({ queryKey: queryKeys.simulator.portfolio(id) });
     onDeleted();
     await refresh();
   };

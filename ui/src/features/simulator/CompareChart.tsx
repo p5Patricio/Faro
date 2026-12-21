@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { line as d3Line, scaleLinear } from 'd3';
 import { BASE_CURRENCY, formatCents } from '../finance/lib/format.ts';
 import type { SimPoint } from './api.ts';
@@ -10,7 +10,7 @@ const COMPARE_SERIES = [
   { key: '^MXX', label: 'Mismo dinero en el IPC', color: 'var(--color-cat-transporte)' },
 ] as const;
 
-const WIDTH = 640;
+const MIN_WIDTH = 320;
 const HEIGHT = 220;
 const PAD = { top: 12, right: 8, bottom: 22, left: 8 };
 
@@ -20,14 +20,24 @@ const label = (iso: string) => dayLabel.format(new Date(`${iso}T00:00:00Z`));
 /** Portfolio value against the same money in two indices, one shared MXN axis. */
 export function CompareChart({ series }: { series: SimPoint[] }) {
   const [hover, setHover] = useState<number | null>(null);
-  if (series.length < 2) {
+  const [width, setWidth] = useState(640);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const plotted = series.length >= 2;
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(MIN_WIDTH, Math.round(entry.contentRect.width))));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [plotted]);
+  if (!plotted) {
     return <p className="text-sm text-ink-secondary">La gráfica aparece cuando haya al menos dos días de precios.</p>;
   }
   const values = series.flatMap((point) => COMPARE_SERIES.map((item) => point[item.key]));
   const y = scaleLinear()
     .domain([Math.min(...values) * 0.98, Math.max(...values) * 1.02])
     .range([HEIGHT - PAD.bottom, PAD.top]);
-  const x = scaleLinear().domain([0, series.length - 1]).range([PAD.left, WIDTH - PAD.right]);
+  const x = scaleLinear().domain([0, series.length - 1]).range([PAD.left, width - PAD.right]);
   const index = hover ?? series.length - 1;
   const point = series[index];
 
@@ -48,16 +58,17 @@ export function CompareChart({ series }: { series: SimPoint[] }) {
         ))}
         <li className="text-ink-muted">{label(point.date)}</li>
       </ul>
+      <div ref={boxRef}>
       <svg
-        viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-        className="h-56 w-full touch-pan-y"
+        viewBox={`0 0 ${width} ${HEIGHT}`}
+        className="block h-56 w-full touch-pan-y"
         role="img"
         aria-label={`Valor de tu simulación contra el S&P 500 y el IPC del ${label(series[0].date)} al ${label(series[series.length - 1].date)}`}
         onPointerMove={onMove}
         onPointerLeave={() => setHover(null)}
       >
         {y.ticks(3).map((tick) => (
-          <line key={tick} x1={PAD.left} x2={WIDTH - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-hairline" strokeDasharray="3 4" />
+          <line key={tick} x1={PAD.left} x2={width - PAD.right} y1={y(tick)} y2={y(tick)} className="stroke-hairline" strokeDasharray="3 4" />
         ))}
         {COMPARE_SERIES.map((item) => (
           <path
@@ -74,10 +85,11 @@ export function CompareChart({ series }: { series: SimPoint[] }) {
           <circle key={item.key} cx={x(index)} cy={y(point[item.key])} r={4} fill={item.color} className="stroke-surface" strokeWidth={2} />
         ))}
         <text x={PAD.left} y={HEIGHT - 4} className="fill-ink-muted text-[11px]">{label(series[0].date)}</text>
-        <text x={WIDTH - PAD.right} y={HEIGHT - 4} textAnchor="end" className="fill-ink-muted text-[11px]">
+        <text x={width - PAD.right} y={HEIGHT - 4} textAnchor="end" className="fill-ink-muted text-[11px]">
           {label(series[series.length - 1].date)}
         </text>
       </svg>
+      </div>
     </figure>
   );
 }
