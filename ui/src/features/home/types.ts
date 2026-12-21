@@ -134,3 +134,64 @@ export type HomeMarketsOverviewResponse = MarketsOverviewResponse & {
   data_sufficient?: boolean;
   reason?: string | null;
 };
+
+export interface DigestTheme {
+  title_es: string;
+  tickers: string[];
+  sentiment: 'positive' | 'neutral' | 'negative' | 'mixed' | string;
+}
+
+export interface DigestNotableItem {
+  ticker: string;
+  headline: string;
+  why_es: string;
+}
+
+export interface NewsDigestPayload {
+  summary_es: string;
+  themes: DigestTheme[];
+  notable: DigestNotableItem[];
+}
+
+export interface AiOutputResponse<TPayload> {
+  data_sufficient: boolean;
+  reason: string | null;
+  model: string | null;
+  generated_at: string | null;
+  as_of: string | null;
+  payload: TPayload | null;
+}
+
+export type AiNewsDigestResponse = AiOutputResponse<NewsDigestPayload>;
+
+export interface DailyAnalysisPromisingItem {
+  ticker: string;
+  thesis_es: string;
+  risks_es: string;
+  model_signal: string;
+  model_confidence: number | null;
+}
+
+export interface DailyAnalysisDiscardItem {
+  ticker: string;
+  reason_es: string;
+  model_signal: string;
+  model_confidence: number | null;
+}
+
+export interface DailyAnalysisWatchItem {
+  ticker: string;
+  why_es: string;
+}
+
+export interface DailyAnalysisPayload {
+  headline_es: string;
+  briefing_es: string;
+  promising: DailyAnalysisPromisingItem[];
+  discard: DailyAnalysisDiscardItem[];
+  macro_view_es: string;
+  watch_list: DailyAnalysisWatchItem[];
+  disclaimer_es: string;
+}
+
+export type AiDailyAnalysisResponse = AiOutputResponse<DailyAnalysisPayload>;

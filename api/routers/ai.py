@@ -2,7 +2,7 @@
 
 Reports whether ``GEMINI_API_KEY`` is configured (boolean only, never the key
 value), each model's daily usage against its Pacific-time budget window, and
-the latest persisted public-data AI output (news digest).
+the latest persisted public-data AI outputs (news digest and daily analysis).
 Degrades with a clear 503 message until migration 0019 is applied.
 """
 
@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import get_repository
 from brain.llm.config import GeminiConfig
+from brain.llm.daily_analysis import DAILY_ANALYSIS_KIND
 from brain.llm.digest import DIGEST_KIND
 from brain.llm.repository import LlmRepository
 from collector.local_repository import LocalPostgresRepository
@@ -122,5 +123,26 @@ def get_ai_news_digest(
         empty_reason=(
             "Aún no hay un resumen de noticias generado. Se actualiza automáticamente "
             "cada 2 horas entre las 07:15 y las 23:15."
+        ),
+    )
+
+
+@router.get("/daily-analysis")
+def get_ai_daily_analysis(
+    repository: LlmRepository = Depends(get_llm_repository),
+    config: GeminiConfig = Depends(get_gemini_config),
+):
+    return _latest_output_response(
+        repository,
+        config,
+        kind=DAILY_ANALYSIS_KIND,
+        subject_label="el análisis diario con IA",
+        not_configured_reason=(
+            "La IA de Gemini no está configurada. Define GEMINI_API_KEY en el entorno "
+            "para habilitar el análisis diario del mercado."
+        ),
+        empty_reason=(
+            "Aún no hay un análisis diario generado. Se ejecuta automáticamente "
+            "todos los días a las 07:30."
         ),
     )

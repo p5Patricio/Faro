@@ -141,6 +141,7 @@ def test_system_jobs_next_run_at_for_fixed_now(
     bot_finished = datetime(2026, 11, 28, 6, 45, tzinfo=MEXICO_TZ)
     news_ingested = datetime(2026, 11, 28, 6, 6, tzinfo=MEXICO_TZ)
     digest_created = datetime(2026, 11, 28, 6, 15, tzinfo=MEXICO_TZ)
+    analysis_created = datetime(2026, 11, 28, 6, 30, tzinfo=MEXICO_TZ)
     aapl = _insert_asset(db_connection, "AAPL", "Apple", "stock")
     db_connection.execute("DELETE FROM news_headlines")
     db_connection.execute("DELETE FROM llm_outputs")
@@ -151,8 +152,9 @@ def test_system_jobs_next_run_at_for_fixed_now(
     )
     db_connection.execute(
         "INSERT INTO llm_outputs (kind, subject, as_of, model, prompt_version, payload, created_at) VALUES "
-        "('news_digest', NULL, %s, 'gemini-3.8-flash', 'digest-v1', '{}'::jsonb, %s)",
-        (digest_created, digest_created),
+        "('news_digest', NULL, %s, 'gemini-3.8-flash', 'digest-v1', '{}'::jsonb, %s), "
+        "('daily_analysis', NULL, %s, 'gemini-4-hydrogen', 'analysis-v1', '{}'::jsonb, %s)",
+        (digest_created, digest_created, analysis_created, analysis_created),
     )
     db_connection.execute(
         "INSERT INTO finance_sync_batches (source, status, started_at, finished_at) "
@@ -162,6 +164,7 @@ def test_system_jobs_next_run_at_for_fixed_now(
 
     jobs = {job["key"]: job for job in client.get("/api/system/jobs").json()["jobs"]}
     assert jobs["daily_cycle"]["next_run_at"] == "2026-11-29T06:20:00-06:00"
+    assert jobs["daily_analysis"]["next_run_at"] == "2026-11-28T07:30:00-06:00"
     assert jobs["weekly_retrain"]["next_run_at"] == "2026-11-29T06:40:00-06:00"
     assert jobs["fundamental_ingestion"]["next_run_at"] == "2026-11-30T05:40:00-06:00"
     assert jobs["news_ingestion"]["next_run_at"] == "2026-11-28T07:05:00-06:00"
@@ -171,6 +174,7 @@ def test_system_jobs_next_run_at_for_fixed_now(
     assert jobs["daily_backup"]["last_run_at"] is None
     assert datetime.fromisoformat(jobs["news_ingestion"]["last_run_at"]) == news_ingested
     assert datetime.fromisoformat(jobs["news_digest"]["last_run_at"]) == digest_created
+    assert datetime.fromisoformat(jobs["daily_analysis"]["last_run_at"]) == analysis_created
     assert datetime.fromisoformat(jobs["telegram_bot_sync"]["last_run_at"]) == bot_finished
 
 

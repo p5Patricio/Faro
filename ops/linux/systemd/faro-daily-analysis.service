@@ -1,0 +1,10 @@
+[Unit]
+Description=Faro AI daily market analysis
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@REPO@
+ExecStart=@REPO@/.venv/bin/python -m ops.daily_analysis
+StandardOutput=append:@REPO@/logs/faro-daily-analysis.log
+StandardError=append:@REPO@/logs/faro-daily-analysis.log

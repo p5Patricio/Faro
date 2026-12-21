@@ -143,6 +143,7 @@ class DashboardRepository(LocalPostgresRepository):
         """Best available ``last_run_at`` per scheduled job from existing tables."""
         last_runs: dict[str, datetime | None] = {
             "daily_cycle": None,
+            "daily_analysis": None,
             "weekly_retrain": None,
             "fundamental_ingestion": None,
             "news_ingestion": None,
@@ -173,6 +174,10 @@ class DashboardRepository(LocalPostgresRepository):
             last_runs["news_digest"] = self._max_timestamp(
                 "SELECT max(created_at) AS last_run_at FROM llm_outputs WHERE kind = %s",
                 ("news_digest",),
+            )
+            last_runs["daily_analysis"] = self._max_timestamp(
+                "SELECT max(created_at) AS last_run_at FROM llm_outputs WHERE kind = %s",
+                ("daily_analysis",),
             )
         if self.relation_exists("finance_sync_batches"):
             last_runs["telegram_bot_sync"] = self._max_timestamp(

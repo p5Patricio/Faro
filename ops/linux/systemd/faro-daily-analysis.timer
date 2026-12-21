@@ -1,0 +1,9 @@
+[Unit]
+Description=Schedule for faro-daily-analysis
+
+[Timer]
+OnCalendar=*-*-* 07:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
