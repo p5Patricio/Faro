@@ -266,3 +266,23 @@ def test_canadian_universe_keeps_the_na_symbol_as_a_ticker() -> None:
     doc = load_universe_document(UNIVERSE_PATH.parent / "universe.ca.json")
 
     assert "NA.TO" in {member["ticker"] for member in doc.members}  # National Bank, not a missing value
+
+
+
+def test_etf_and_fibra_members_expand_to_price_only_classes() -> None:
+    document = {
+        "index": "Synthetic funds",
+        "snapshot_date": "2026-01-01",
+        "source": "test",
+        "membership_bias": "test",
+        "defaults": {"provider": "yfinance", "interval": "1d", "start": "2020-01-01"},
+        "members": [
+            {"ticker": "ZZET", "name": "Synthetic ETF", "asset_class": "etf"},
+            {"ticker": "ZZFIB11.MX", "name": "Synthetic FIBRA", "asset_class": "fibra"},
+        ],
+    }
+
+    classes = {config.asset_ticker: config.asset_class for config in expand_universe_document(document)}
+
+    assert classes == {"ZZET": "etf", "ZZFIB11.MX": "fibra"}
+    assert set(classes.values()) <= PRICE_ONLY_ASSET_CLASSES
