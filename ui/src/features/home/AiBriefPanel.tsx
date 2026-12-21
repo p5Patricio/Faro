@@ -34,7 +34,7 @@ export function AiBriefPanel() {
               <h3 className="text-sm font-semibold text-ink">{a.headline_es}</h3>
               <p className="text-sm text-ink-secondary">{a.briefing_es}</p>
               {a.watch_list.length > 0 ? (
-                <ul className="text-xs text-ink-secondary">
+                <ul className="space-y-0.5 text-sm text-ink-secondary">
                   {a.watch_list.slice(0, 3).map((item) => (
                     <li key={item.ticker}><span className="font-mono text-ink">{item.ticker}</span>: {item.why_es}</li>
                   ))}
