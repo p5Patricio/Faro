@@ -61,3 +61,18 @@ export const addTrade = async (id: string, trade: NewTrade) =>
   (await axios.post<SimTrade>(`${SIMULATOR_URL}/portfolios/${id}/trades`, trade)).data;
 export const deleteTrade = async (id: string, tradeId: string) =>
   axios.delete(`${SIMULATOR_URL}/portfolios/${id}/trades/${tradeId}`);
+
+export interface SimProjection {
+  years: number;
+  note: string;
+  data_sufficient: boolean;
+  reason?: string;
+  as_of?: string;
+  value_cents?: number;
+  history_from?: string;
+  history_days?: number;
+  points?: { month: number; p10: number; p50: number; p90: number }[];
+}
+
+export const getProjection = async (id: string, years: number) =>
+  (await axios.get<SimProjection>(`${SIMULATOR_URL}/portfolios/${id}/projection`, { params: { years } })).data;

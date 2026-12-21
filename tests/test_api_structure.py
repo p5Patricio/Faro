@@ -42,6 +42,7 @@ EXPECTED_ROUTES: set[tuple[str, str]] = {
     ("GET", "/api/investments/worksheet"),
     ("GET", "/api/simulator/portfolios"),
     ("GET", "/api/simulator/portfolios/{portfolio_id}"),
+    ("GET", "/api/simulator/portfolios/{portfolio_id}/projection"),
     ("POST", "/api/simulator/portfolios"),
     ("POST", "/api/simulator/portfolios/{portfolio_id}/trades"),
     ("DELETE", "/api/simulator/portfolios/{portfolio_id}"),

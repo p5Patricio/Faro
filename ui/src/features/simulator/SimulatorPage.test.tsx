@@ -20,11 +20,17 @@ const detail = {
   disclaimer: 'Simulación informativa: no es una predicción.',
 };
 
+const projection = {
+  years: 3, note: 'Rango posible, no predicción.', data_sufficient: true, as_of: '2026-12-18', value_cents: 120_000,
+  history_from: '2020-01-02', history_days: 1700,
+  points: [{ month: 0, p10: 120_000, p50: 120_000, p90: 120_000 }, { month: 36, p10: 90_000, p50: 150_000, p90: 240_000 }],
+};
+
 describe('SimulatorPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(axios.get).mockImplementation((url: string) =>
-      Promise.resolve({ data: url.endsWith('/portfolios') ? [portfolio] : detail }));
+      Promise.resolve({ data: url.endsWith('/portfolios') ? [portfolio] : url.endsWith('/projection') ? projection : detail }));
   });
 
   it('shows the selected simulation against the same money in the indices', async () => {
@@ -36,6 +42,10 @@ describe('SimulatorPage', () => {
     expect(within(legend).getByText(/S&P 500/)).toBeInTheDocument();
     expect(screen.getByText('ZZFIB11.MX')).toBeInTheDocument();
     expect(screen.getByText(/no es una predicción/)).toBeInTheDocument();
+    const range = await screen.findByRole('list', { name: 'Leyenda del rango' });
+    expect(range).toHaveTextContent('8 de cada 10 escenarios: $900.00 a $2,400.00');
+    expect(range).toHaveTextContent('Escenario de en medio: $1,500.00');
+    expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/portfolios/p1/projection'), { params: { years: 3 } });
   });
 
   it('sends a trade and shows the server reason when it is refused', async () => {

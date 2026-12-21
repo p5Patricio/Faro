@@ -14,11 +14,12 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from api.dependencies import get_repository
 from brain.finance.currency import BIGINT_MAX
+from brain.simulator.projection import MIN_HISTORY_DAYS, mix_returns, project
 from brain.simulator.valuation import SimTrade, SimulationError, currency_for, format_quantity, simulate
 from collector.local_repository import LocalPostgresRepository
 from collector.simulator_repository import SimulatorRepository
@@ -122,6 +123,41 @@ def get_portfolio(portfolio_id: uuid.UUID, repository: SimulatorRepository = Dep
         raise HTTPException(status_code=503, detail="No se pudo calcular la simulación") from None
     trades = [{**row, "quantity": format_quantity(row["quantity"])} for row in rows]
     return {"portfolio": portfolio, "trades": trades, **result, "disclaimer": DISCLAIMER}
+
+
+PROJECTION_NOTE = (
+    "Rango posible, no predicción: repite al azar bloques de rendimientos diarios reales de tu mezcla actual. "
+    "El pasado no garantiza el futuro; no incluye aportaciones nuevas, dividendos ni impuestos."
+)
+
+
+@router.get("/portfolios/{portfolio_id}/projection")
+def get_projection(
+    portfolio_id: uuid.UUID,
+    years: int = Query(3, ge=1, le=10),
+    repository: SimulatorRepository = Depends(get_simulator_repository),
+):
+    _require_portfolio(repository, portfolio_id)
+    try:
+        trades = _sim_trades(repository.get_trades(str(portfolio_id)))
+        result = _run(repository, trades)
+        positions = [p for p in result["positions"] if p["value_cents"] > 0]
+        closes = repository.daily_closes([*(p["ticker"] for p in positions), "MXN=X"])
+    except SimulationError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from None
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudo calcular el rango") from None
+    base = {"years": years, "note": PROJECTION_NOTE}
+    if not positions:
+        return {**base, "data_sufficient": False, "reason": "La simulación no tiene posiciones abiertas."}
+    fx = closes.pop("MXN=X")
+    returns, since = mix_returns(positions, closes, fx)
+    if len(returns) < MIN_HISTORY_DAYS:
+        return {**base, "data_sufficient": False,
+                "reason": f"Hace falta al menos {MIN_HISTORY_DAYS} días de precios en común; hay {len(returns)}."}
+    value = result["summary"]["value_cents"]
+    return {**base, "data_sufficient": True, "as_of": result["summary"]["as_of"], "value_cents": value,
+            "history_from": since, "history_days": len(returns), "points": project(returns, value, years)}
 
 
 @router.post("/portfolios/{portfolio_id}/trades", status_code=201)
