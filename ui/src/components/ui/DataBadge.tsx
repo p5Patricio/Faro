@@ -10,6 +10,8 @@ export interface DataBadgeProps {
   timestamp: string | null | undefined;
   /** Marks the badge as "Desactualizado" when older than this threshold in hours. */
   staleAfterHours?: number;
+  /** Count only Monday-Friday (UTC) hours toward staleness, for markets closed on weekends. */
+  skipWeekends?: boolean;
   /** Optional reference clock in milliseconds for deterministic formatting and tests. */
   nowMs?: number;
   className?: string;
@@ -41,6 +43,21 @@ function formatUpdatedRelativeEsMx(targetMs: number, refMs: number): string {
   return `Actualizado ${RELATIVE_ES_MX.format(-days, 'day')}`;
 }
 
+const DAY_MS = 86_400_000;
+
+/** Milliseconds between two instants that fall on Monday-Friday (UTC). */
+function weekdayElapsedMs(fromMs: number, toMs: number): number {
+  let elapsed = 0;
+  let cursor = fromMs;
+  while (cursor < toMs) {
+    const segmentEnd = Math.min(Math.floor(cursor / DAY_MS) * DAY_MS + DAY_MS, toMs);
+    const weekday = new Date(cursor).getUTCDay();
+    if (weekday !== 0 && weekday !== 6) elapsed += segmentEnd - cursor;
+    cursor = segmentEnd;
+  }
+  return elapsed;
+}
+
 /**
  * Displays data provenance and relative freshness in es-MX, with the absolute
  * timestamp in the `title` attribute and a "Desactualizado" mark past
@@ -50,6 +67,7 @@ export function DataBadge({
   source,
   timestamp,
   staleAfterHours,
+  skipWeekends = false,
   nowMs,
   className,
 }: DataBadgeProps) {
@@ -87,7 +105,7 @@ export function DataBadge({
   const isStale =
     typeof staleAfterHours === 'number' &&
     staleAfterHours >= 0 &&
-    refMs - targetMs > staleAfterHours * 3_600_000;
+    (skipWeekends ? weekdayElapsedMs(targetMs, refMs) : refMs - targetMs) > staleAfterHours * 3_600_000;
 
   return (
     <span

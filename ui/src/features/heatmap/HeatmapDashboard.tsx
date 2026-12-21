@@ -136,7 +136,7 @@ export function HeatmapDashboard() {
       actions={
         tiles.length > 0 ? (
           <div className="flex flex-wrap items-center gap-2">
-            <DataBadge source="Precios" timestamp={latestAsOf} staleAfterHours={48} />
+            <DataBadge source="Precios" timestamp={latestAsOf} staleAfterHours={72} skipWeekends />
             <span className="text-xs text-ink-muted">{tiles.length} tickers</span>
           </div>
         ) : null

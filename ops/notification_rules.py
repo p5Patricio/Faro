@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
+from brain.market_time import price_age_hours
+
 # -- Shared threshold defaults (Req: Degradation Thresholds Share One Default Source) --
 #
 # The dashboard's `api/main.py:get_operational_alerts` Query defaults and the
@@ -233,7 +235,7 @@ def evaluate_stale_data(
 ) -> NotificationEvent | None:
     if last_price_at is not None:
         checked = last_price_at if last_price_at.tzinfo else last_price_at.replace(tzinfo=UTC)
-        age_hours = (now - checked).total_seconds() / 3600.0
+        age_hours = price_age_hours(ticker, checked, now)
         if age_hours <= max_price_age_hours:
             return None
         severity = "warning"

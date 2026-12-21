@@ -7,6 +7,8 @@ from typing import Any
 
 import pandas as pd
 
+from brain.market_time import price_age_hours
+
 
 def build_operational_alerts(
     ticker: str,
@@ -54,7 +56,7 @@ def build_operational_alerts(
             )
         else:
             latest_price_dt = latest_price_at.to_pydatetime()
-            age_hours = max((now - latest_price_dt).total_seconds() / 3600, 0)
+            age_hours = price_age_hours(ticker, latest_price_dt, now)
             if age_hours > max_price_age_hours:
                 alerts.append(
                     {
