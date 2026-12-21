@@ -10,14 +10,16 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from api.dependencies import get_repository
 from brain.llm.config import GeminiConfig
 from brain.llm.daily_analysis import DAILY_ANALYSIS_KIND
 from brain.llm.digest import DIGEST_KIND
 from brain.llm.repository import LlmRepository
+from brain.llm.scorecard import BENCHMARK, DEFAULT_HORIZON, score_analyses
 from collector.local_repository import LocalPostgresRepository
+from collector.simulator_repository import SimulatorRepository
 
 router = APIRouter()
 
@@ -146,3 +148,29 @@ def get_ai_daily_analysis(
             "todos los días a las 07:30."
         ),
     )
+
+
+SCORECARD_NOTE = (
+    "Marcador informativo: compara lo que dijo cada análisis con lo que hizo el precio después. "
+    "Una racha buena o mala con pocos casos no dice mucho; no es una recomendación."
+)
+
+
+@router.get("/scorecard")
+def get_ai_scorecard(
+    horizon_days: int = Query(DEFAULT_HORIZON, ge=1, le=60),
+    repository: LlmRepository = Depends(get_llm_repository),
+):
+    try:
+        outputs = repository.list_outputs(DAILY_ANALYSIS_KIND)
+        tickers = {
+            str(item.get("ticker", "")).upper()
+            for output in outputs
+            for key in ("promising", "discard")
+            for item in (output["payload"] or {}).get(key) or []
+        }
+        prices = SimulatorRepository(pool=repository.pool, connection=repository.connection)
+        closes = prices.daily_closes(sorted(tickers | {BENCHMARK}))
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudo calcular el marcador de la IA.") from None
+    return {**score_analyses(outputs, closes, horizon_days), "analyses": len(outputs), "note": SCORECARD_NOTE}

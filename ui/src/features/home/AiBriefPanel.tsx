@@ -2,7 +2,7 @@ import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { formatRelativeTimeEs } from './format.ts';
 import { useHomeResource } from './hooks/useHomeResource.ts';
-import type { AiDailyAnalysisResponse, AiNewsDigestResponse } from './types.ts';
+import type { AiDailyAnalysisResponse, AiNewsDigestResponse, AiScoreSide, AiScorecardResponse } from './types.ts';
 
 const FALLBACK_DISCLAIMER = 'Contenido informativo generado por IA con datos públicos; no es asesoría de inversión.';
 
@@ -11,10 +11,34 @@ function Generated({ at, model }: { at: string | null; model: string | null }) {
   return <p className="text-[11px] text-ink-muted">Generado {formatRelativeTimeEs(at)}{model ? ` · ${model}` : ''}</p>;
 }
 
+function sideText(label: string, side: AiScoreSide): string {
+  if (side.evaluated === 0) return '';
+  const excess = side.avg_excess_pct === null ? '' : `, ${side.avg_excess_pct >= 0 ? '+' : ''}${side.avg_excess_pct.toFixed(1)} % vs S&P 500`;
+  return `${label}: ${side.hits} de ${side.evaluated} acertadas${excess}`;
+}
+
+/** How past daily analyses did, once their horizon passed. */
+function Scorecard({ score }: { score: AiScorecardResponse }) {
+  if (score.analyses === 0) return null;
+  const parts = [sideText('Prometedoras', score.promising), sideText('Para descartar', score.discard)].filter(Boolean);
+  const summary = parts.length > 0
+    ? parts.join(' · ')
+    : `Todavía no hay resultados: cada análisis se califica ${score.horizon_days} días hábiles después.`;
+  const pending = parts.length > 0 && score.pending > 0 ? ` (${score.pending} por calificar)` : '';
+  return (
+    <section aria-label="¿Le atina la IA?" className="space-y-1 border-t border-hairline/50 pt-3">
+      <h3 className="text-xs font-medium uppercase tracking-wide text-ink-muted">¿Le atina la IA?</h3>
+      <p className="text-sm text-ink-secondary">{summary}{pending}</p>
+      <p className="text-[11px] text-ink-muted">{score.note}</p>
+    </section>
+  );
+}
+
 /** Today's AI market briefing and news digest. Public market data only (no personal finances). */
 export function AiBriefPanel() {
   const analysis = useHomeResource<AiDailyAnalysisResponse>('/ai/daily-analysis', 'No se pudo cargar el análisis del día.');
   const digest = useHomeResource<AiNewsDigestResponse>('/ai/news-digest', 'No se pudo cargar el resumen de noticias.');
+  const score = useHomeResource<AiScorecardResponse>('/ai/scorecard', 'No se pudo cargar el marcador de la IA.');
   const a = analysis.data?.data_sufficient ? analysis.data.payload : null;
   const d = digest.data?.data_sufficient ? digest.data.payload : null;
   const loading = analysis.loading || digest.loading;
@@ -57,6 +81,7 @@ export function AiBriefPanel() {
               <Generated at={digest.data?.generated_at ?? null} model={digest.data?.model ?? null} />
             </section>
           ) : null}
+          {score.data ? <Scorecard score={score.data} /> : null}
           <p className="text-[11px] text-ink-muted">{a?.disclaimer_es || FALLBACK_DISCLAIMER}</p>
         </div>
       )}

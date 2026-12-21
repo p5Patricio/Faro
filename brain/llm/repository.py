@@ -142,3 +142,13 @@ class LlmRepository(LocalPostgresRepository):
                     (kind, subject),
                 )
             return cur.fetchone()
+
+    def list_outputs(self, kind: str, *, limit: int = 120) -> list[dict[str, Any]]:
+        """Newest stored outputs of ``kind`` without a subject (at most ``limit``)."""
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT id, kind, as_of, model, prompt_version, payload, created_at FROM llm_outputs "
+                "WHERE kind = %s AND subject IS NULL ORDER BY as_of DESC, created_at DESC LIMIT %s",
+                (kind, limit),
+            )
+            return list(cur.fetchall())
