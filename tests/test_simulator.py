@@ -43,7 +43,7 @@ def test_cash_dividends_go_to_shares_held_before_the_ex_date_in_mxn() -> None:
 
 
 def test_currency_for_supported_markets() -> None:
-    assert [currency_for(t) for t in ("VOO", "BTC-USD", "AC.MX", "^MXX", "^GSPC", "SHOP.TO", "MXN=X")] == [
+    assert [currency_for(t) for t in ("SPY", "BTC-USD", "AC.MX", "^MXX", "^GSPC", "SHOP.TO", "MXN=X")] == [
         "USD", "USD", "MXN", "MXN", "USD", None, None,
     ]
 
