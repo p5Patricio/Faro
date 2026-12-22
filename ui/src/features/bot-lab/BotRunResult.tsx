@@ -1,8 +1,7 @@
 import { Panel } from '../../components/ui/Panel.tsx';
-import { formatShortDate } from '../finance/lib/format.ts';
 import type { RunResult } from './api.ts';
 import { EquityChart } from './EquityChart.tsx';
-import { BODY, HEAD, money, percent } from './styles.ts';
+import { BODY, HEAD, formatDay, money, percent } from './styles.ts';
 
 const VERDICT: Record<RunResult['verdict'], string> = {
   consistent: 'Le ganó a comprar y mantener en las dos mitades del periodo. Es una buena señal, no una garantía.',
@@ -27,7 +26,7 @@ export function BotRunResult({ result }: { result: RunResult }) {
   const { bot, hold } = result;
   return (
     <div className="space-y-4">
-      <Panel title={`Resultado del ${formatShortDate(result.from)} al ${formatShortDate(result.to)}`}>
+      <Panel title={`Resultado del ${formatDay(result.from)} al ${formatDay(result.to)}`}>
         <div className="space-y-4">
           <p role="status" className="text-base font-medium text-ink">{VERDICT[result.verdict]}</p>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -46,7 +45,7 @@ export function BotRunResult({ result }: { result: RunResult }) {
             <tbody className={BODY}>
               {result.halves.map((half) => (
                 <tr key={half.from}>
-                  <td>{formatShortDate(half.from)} – {formatShortDate(half.to)}</td>
+                  <td>{formatDay(half.from)} – {formatDay(half.to)}</td>
                   <td className="tabular-nums">{percent(half.bot_pct)}</td>
                   <td className="tabular-nums">{percent(half.hold_pct)}</td>
                   <td>{half.won ? 'Sí' : 'No'}</td>
@@ -81,7 +80,7 @@ export function BotRunResult({ result }: { result: RunResult }) {
               <tbody className={BODY}>
                 {result.recent_trades.map((trade) => (
                   <tr key={`${trade.date}-${trade.ticker}-${trade.side}`}>
-                    <td>{formatShortDate(trade.date)}</td>
+                    <td>{formatDay(trade.date)}</td>
                     <td>{trade.side === 'buy' ? 'Compra' : 'Venta'}</td>
                     <td className="font-mono">{trade.ticker}</td>
                     <td className="tabular-nums">{money(trade.amount_cents)}</td>

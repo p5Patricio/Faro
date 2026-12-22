@@ -1,8 +1,7 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { line as d3Line, scaleLinear } from 'd3';
-import { formatShortDate } from '../finance/lib/format.ts';
 import type { EquityPoint } from './api.ts';
-import { money } from './styles.ts';
+import { formatDay, money } from './styles.ts';
 
 /** Same categorical slots as the simulator chart; holding is dashed so color is not the only cue. */
 const SERIES = [
@@ -27,8 +26,8 @@ export function EquityChart({ series }: { series: EquityPoint[] }) {
   const x = scaleLinear().domain([0, series.length - 1]).range([PAD.left, width - PAD.right]);
   const index = Math.min(hover ?? series.length - 1, series.length - 1);
   const point = series[index];
-  const first = formatShortDate(series[0].date);
-  const last = formatShortDate(series[series.length - 1].date);
+  const first = formatDay(series[0].date);
+  const last = formatDay(series[series.length - 1].date);
   const onMove = (event: PointerEvent<SVGSVGElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const ratio = (event.clientX - box.left) / box.width;
@@ -45,7 +44,7 @@ export function EquityChart({ series }: { series: EquityPoint[] }) {
             {item.label}: <span className="font-medium tabular-nums text-ink">{money(point[item.key])}</span>
           </li>
         ))}
-        <li className="text-ink-muted">{formatShortDate(point.date)}</li>
+        <li className="text-ink-muted">{formatDay(point.date)}</li>
       </ul>
       <div ref={boxRef}>
         <svg

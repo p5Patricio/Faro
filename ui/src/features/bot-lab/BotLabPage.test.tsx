@@ -59,6 +59,7 @@ describe('BotLabPage', () => {
     expect(screen.getAllByText('+10.00%')).toHaveLength(2); // tile hint without a yearly figure, and the broker table
     expect(screen.getByText('+25.00%')).toBeInTheDocument();
     expect(screen.getByText('Simulación informativa.')).toBeInTheDocument();
+    expect(screen.getByText(/^Resultado del .*2026 al .*2026$/)).toBeInTheDocument();
   });
 
   it('shows why the server refused a run', async () => {
