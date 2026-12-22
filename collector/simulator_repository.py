@@ -140,3 +140,20 @@ class SimulatorRepository(LocalPostgresRepository):
                 (tickers, since),
             )
             return {row["ticker"]: Decimal(row["total"]) for row in cur.fetchall()}
+
+    def dividend_history(self, tickers: list[str]) -> dict[str, list[tuple[date, Decimal]]]:
+        """(ex_date, amount per share) ascending per ticker, newest amount per ex-date.
+        Empty when migration 0023 is not applied yet."""
+        if not tickers or not self.relation_exists("asset_dividends"):
+            return {}
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT DISTINCT ON (a.ticker, d.ex_date) a.ticker, d.ex_date, d.amount::text AS amount "
+                "FROM asset_dividends d JOIN assets a ON a.id = d.asset_id WHERE a.ticker = ANY(%s) "
+                "ORDER BY a.ticker, d.ex_date, d.fetched_at DESC",
+                (tickers,),
+            )
+            out: dict[str, list[tuple[date, Decimal]]] = {}
+            for row in cur.fetchall():
+                out.setdefault(row["ticker"], []).append((row["ex_date"], Decimal(row["amount"])))
+            return out

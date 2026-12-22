@@ -9,14 +9,14 @@ vi.mock('axios');
 
 const portfolio = { id: 'p1', name: 'FIBRAs a 5 años', notes: null, created_at: '2026-12-21T00:00:00Z' };
 const point = (date: string, value: number, gspc: number, mxx: number) =>
-  ({ date, value_cents: value, invested_cents: 100_000, '^GSPC': gspc, '^MXX': mxx });
+  ({ date, value_cents: value, invested_cents: 100_000, dividends_cents: 0, '^GSPC': gspc, '^MXX': mxx });
 const detail = {
   portfolio,
   trades: [{ id: 't1', ticker: 'ZZFIB11.MX', side: 'buy', trade_date: '2026-06-01', quantity: '10', fee_cents: 0 }],
   positions: [{ ticker: 'ZZFIB11.MX', quantity: '10', value_cents: 120_000 }],
   series: [point('2026-06-01', 100_000, 100_000, 100_000), point('2026-12-18', 120_000, 110_000, 95_000)],
   summary: { as_of: '2026-12-18', value_cents: 120_000, invested_cents: 100_000, gain_cents: 20_000, gain_pct: 20,
-             benchmarks: { '^GSPC': 110_000, '^MXX': 95_000 } },
+             dividends_cents: 3_500, benchmarks: { '^GSPC': 110_000, '^MXX': 95_000 } },
   disclaimer: 'Simulación informativa: no es una predicción.',
 };
 
@@ -45,6 +45,7 @@ describe('SimulatorPage', () => {
 
     expect(await screen.findAllByText('$1,200.00')).toHaveLength(2); // tile + legend readout
     expect(screen.getByText('$200.00 (+20%)')).toBeInTheDocument();
+    expect(screen.getByText('Incluye $35.00 de dividendos en efectivo')).toBeInTheDocument();
     const legend = screen.getByRole('list', { name: 'Leyenda' });
     expect(within(legend).getByText(/S&P 500/)).toBeInTheDocument();
     expect(screen.getByText('ZZFIB11.MX')).toBeInTheDocument();

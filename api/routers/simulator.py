@@ -31,7 +31,8 @@ router = APIRouter()
 BENCHMARKS = ("^GSPC", "^MXX")
 DISCLAIMER = (
     "Simulación informativa con precios de cierre reales: no es una predicción ni una recomendación "
-    "de inversión. No incluye impuestos ni dividendos."
+    "de inversión. Incluye los dividendos en efectivo (sin reinvertir y antes de impuestos); los índices de "
+    "comparación no los incluyen. No incluye impuestos."
 )
 _MISSING_MIGRATION = "El simulador no está disponible: falta aplicar la migración 0022."
 _UNAVAILABLE = "Base de datos no disponible para el simulador"
@@ -85,7 +86,7 @@ def _run(repository: SimulatorRepository, trades: list[SimTrade]) -> dict:
     closes = repository.daily_closes([*tickers, *BENCHMARKS, "MXN=X"])
     fx = closes.pop("MXN=X")
     benchmarks = {name: closes.pop(name) for name in BENCHMARKS}
-    return simulate(trades, closes, fx, benchmarks)
+    return simulate(trades, closes, fx, benchmarks, repository.dividend_history(tickers))
 
 
 @router.get("/portfolios")

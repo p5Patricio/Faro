@@ -26,8 +26,24 @@ FX = _series("20", "20", "25")
 BENCH = {"^GSPC": _series("100", "100", "110"), "^MXX": _series("50", "50", "50")}
 
 
+def test_cash_dividends_go_to_shares_held_before_the_ex_date_in_mxn() -> None:
+    tue, wed = MON.replace(day=6), MON.replace(day=7)
+    trades = [
+        SimTrade("ZZUS", "buy", MON, D(2)),
+        SimTrade("ZZUS", "buy", tue, D(5)),  # bought on the ex-date: no dividend for these
+    ]
+    dividends = {"ZZUS": [(MON, D("9")), (tue, D("0.5")), (wed, D("1"))]}  # MON: the buy day, not held before
+
+    result = simulate(trades, {"ZZUS": _series("10", "10", "10")}, FX, BENCH, dividends)
+
+    # Tuesday: 2 x 0.50 USD x 20 = 20 MXN; Wednesday: 7 x 1 USD x 25 = 175 MXN; kept as cash.
+    assert [row["dividends_cents"] for row in result["series"]] == [0, 2_000, 19_500]
+    assert result["summary"]["value_cents"] == 7 * 10 * 25 * 100 + 19_500
+    assert result["positions"][0]["value_cents"] == 7 * 10 * 25 * 100  # positions exclude the cash
+
+
 def test_currency_for_supported_markets() -> None:
-    assert [currency_for(t) for t in ("VOO", "BTC-USD", "AC.MX", "^MXX", "^GSPC", "SHOP.TO", "MXN=X")] == [
+    assert [currency_for(t) for t in ("SPY", "BTC-USD", "AC.MX", "^MXX", "^GSPC", "SHOP.TO", "MXN=X")] == [
         "USD", "USD", "MXN", "MXN", "USD", None, None,
     ]
 
@@ -38,10 +54,10 @@ def test_buy_is_priced_at_the_real_close_in_mxn_and_compared_with_the_same_money
 
     # 2 x 10 USD x 20 MXN/USD + 10 MXN fee = 410 MXN put in.
     assert result["series"][0] == {"date": "2026-01-05", "value_cents": 40_000, "invested_cents": 41_000,
-                                   "^GSPC": 41_000, "^MXX": 41_000}
+                                   "dividends_cents": 0, "^GSPC": 41_000, "^MXX": 41_000}
     # Wednesday: 2 x 12 x 25 = 600 MXN; S&P +10% and peso weaker: 410 x 1.1 x 25/20.
     assert result["summary"] == {"as_of": "2026-01-07", "value_cents": 60_000, "invested_cents": 41_000,
-                                 "gain_cents": 19_000, "gain_pct": 46.34,
+                                 "gain_cents": 19_000, "gain_pct": 46.34, "dividends_cents": 0,
                                  "benchmarks": {"^GSPC": 56_375, "^MXX": 41_000}}
     assert result["positions"] == [{"ticker": "ZZUS", "quantity": "2", "value_cents": 60_000}]
 
@@ -77,7 +93,9 @@ def client(repository: LocalPostgresRepository) -> Iterator[TestClient]:
         app.dependency_overrides.clear()
 
 
-def test_runtime_scenario_simulated_portfolio(client: TestClient) -> None:
+def test_runtime_scenario_simulated_portfolio(client: TestClient, repository: LocalPostgresRepository) -> None:
+    mx = repository.get_or_create_asset("ZZMX.MX", asset_class="stock")
+    repository.insert_dividends(mx, [(date(2026, 1, 7), Decimal("0.5"))], "MXN", "test")
     portfolio = client.post("/api/simulator/portfolios", json={"name": "Prueba"}).json()
     assert client.post("/api/simulator/portfolios", json={"name": "Prueba"}).status_code == 409
     url = f"/api/simulator/portfolios/{portfolio['id']}"
@@ -91,7 +109,9 @@ def test_runtime_scenario_simulated_portfolio(client: TestClient) -> None:
 
     body = client.get(url).json()
     assert [p["ticker"] for p in body["positions"]] == ["ZZMX.MX", "ZZUS"]
-    assert body["summary"]["value_cents"] == 1 * 12 * 25 * 100 + 10 * 6 * 100
+    # ZZMX.MX bought on the 6th pays 10 x 0.50 MXN on the 7th, kept as cash.
+    assert body["summary"]["dividends_cents"] == 500
+    assert body["summary"]["value_cents"] == 1 * 12 * 25 * 100 + 10 * 6 * 100 + 500
     assert body["summary"]["invested_cents"] == 2 * 10 * 20 * 100 + 10 * 5 * 100 - 1 * 12 * 25 * 100
     assert "no es una predicción" in body["disclaimer"]
 
