@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 import numpy as np
@@ -212,7 +212,26 @@ def test_valuation_uses_last_fiscal_year_and_latest_balance(
     body = client.get(f"{url}/valuation").json()
 
     us, mx = sorted(body["items"], key=lambda item: item["ticker"], reverse=True)
-    assert us["metrics"] == {"pe": 10.0, "pb": 2.0, "debt_to_equity": 0.5, "roe": 20.0, "dividend_yield": None}
+    assert us["metrics"] == {"pe": 10.0, "pb": 2.0, "debt_to_equity": 0.5, "roe": 20.0, "dividend_yield": 0.0}
     assert us["fiscal_year_end"] == "2025-12-31"
     assert mx["available"] is False and "SEC" in mx["reason"]
-    assert "no una recomendación" in body["note"] and "sin dato" in body["dividend_note"]
+    assert "no una recomendación" in body["note"] and "12 meses" in body["dividend_note"]
+
+
+def test_valuation_dividend_yield_is_trailing_12_months_with_corrections(
+    client: TestClient, repository: LocalPostgresRepository
+) -> None:
+    fibra = repository.get_or_create_asset("ZZMX.MX", asset_class="fibra")
+    recent = date.today() - timedelta(days=30)
+    assert repository.insert_dividends(fibra, [(recent, Decimal("0.2")), (date.today() - timedelta(days=400),
+                                                                          Decimal("9"))], "MXN", "test") == 2
+    assert repository.insert_dividends(fibra, [(recent, Decimal("0.2"))], "MXN", "test") == 0  # re-fetch: no-op
+    assert repository.insert_dividends(fibra, [(recent, Decimal("0.20001"))], "MXN", "test") == 0  # Yahoo noise
+    repository.insert_dividends(fibra, [(recent, Decimal("0.3"))], "MXN", "test")  # provider correction
+    portfolio = client.post("/api/simulator/portfolios", json={"name": "Dividendos"}).json()
+    url = f"/api/simulator/portfolios/{portfolio['id']}"
+    client.post(f"{url}/trades", json={"ticker": "ZZMX.MX", "trade_date": "2026-01-05", "quantity": "1"})
+
+    (item,) = client.get(f"{url}/valuation").json()["items"]
+
+    assert item["available"] is False and item["dividend_yield"] == 5.0  # 0.3 / close 6, old one excluded

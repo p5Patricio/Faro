@@ -62,6 +62,7 @@ EXPECTED_PUBLIC_METHODS: set[str] = {
     "get_scoped_risk_profile",
     "insert_asset_market_cap",
     "insert_backtest_trades",
+    "insert_dividends",
     "insert_finance_sync_batch",
     "insert_ingestion_run",
     "insert_notification",

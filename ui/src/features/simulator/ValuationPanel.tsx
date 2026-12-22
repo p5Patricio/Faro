@@ -60,12 +60,13 @@ export function ValuationPanel({ portfolioId }: { portfolioId: string }) {
                           <Compare value={item.metrics[column.key]} median={data.medians[column.key]} />
                         </td>
                       ))}
-                      <td className="text-right text-ink-muted">{show(item.metrics.dividend_yield, '%')}</td>
+                      <td className="text-right tabular-nums">{show(item.dividend_yield, '%')}</td>
                     </tr>
                   ) : (
                     <tr key={item.ticker}>
                       <td className="py-2 font-mono">{item.ticker}</td>
-                      <td colSpan={COLUMNS.length + 1} className="text-right text-xs text-ink-muted">Sin dato: {item.reason}</td>
+                      <td colSpan={COLUMNS.length} className="text-right text-xs text-ink-muted">Sin dato: {item.reason}</td>
+                      <td className="text-right tabular-nums">{show(item.dividend_yield, '%')}</td>
                     </tr>
                   ),
                 )}
@@ -74,7 +75,7 @@ export function ValuationPanel({ portfolioId }: { portfolioId: string }) {
                   {COLUMNS.map((column) => (
                     <td key={column.key} className="text-right tabular-nums">{show(data.medians[column.key], column.suffix)}</td>
                   ))}
-                  <td />
+                  <td className="text-right tabular-nums">{show(data.medians.dividend_yield, '%')}</td>
                 </tr>
               </tbody>
             </table>

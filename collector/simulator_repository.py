@@ -123,3 +123,20 @@ class SimulatorRepository(LocalPostgresRepository):
                 (tickers,),
             )
             return {row["ticker"]: (row["day"], Decimal(row["close"])) for row in cur.fetchall()}
+
+    def trailing_dividends(self, tickers: list[str], since: date) -> dict[str, Decimal] | None:
+        """Per-share dividends with ex-date on/after ``since``, summed per ticker (newest
+        amount per ex-date). ``None`` when migration 0023 is not applied yet."""
+        if not self.relation_exists("asset_dividends"):
+            return None
+        if not tickers:
+            return {}
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT ticker, sum(amount)::text AS total FROM ("
+                " SELECT DISTINCT ON (d.asset_id, d.ex_date) a.ticker, d.amount FROM asset_dividends d"
+                " JOIN assets a ON a.id = d.asset_id WHERE a.ticker = ANY(%s) AND d.ex_date >= %s"
+                " ORDER BY d.asset_id, d.ex_date, d.fetched_at DESC) latest GROUP BY ticker",
+                (tickers, since),
+            )
+            return {row["ticker"]: Decimal(row["total"]) for row in cur.fetchall()}
