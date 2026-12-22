@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -108,3 +110,20 @@ def test_api_returns_429_once_the_window_is_exhausted(monkeypatch: pytest.Monkey
     assert blocked.headers["retry-after"].isdigit()
     # health is exempt even when the window is exhausted
     assert client.get("/api/health?include_schema=false").status_code == 200
+
+
+@pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e999"])
+def test_a_number_json_cannot_hold_is_a_validation_error_not_a_crash(number: str) -> None:
+    client = TestClient(app, raise_server_exceptions=False)
+    app.dependency_overrides[api_main.get_repository] = lambda: SimpleNamespace(pool=None, connection=object())
+    try:
+        response = client.post(
+            "/api/bot-lab/run",
+            content=f'{{"tickers": ["ZZUS"], "strategy": "trend", "broker": "gbm", "start": "2025-01-01", '
+                    f'"capital_cents": {number}}}',
+            headers={"Content-Type": "application/json"},
+        )
+    finally:
+        app.dependency_overrides.clear()
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "capital_cents"]
