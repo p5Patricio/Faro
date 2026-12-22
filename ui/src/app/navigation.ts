@@ -39,6 +39,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Macro', to: '/mercados/macro' },
       { label: 'Mapa de calor', to: '/mercados/mapa-de-calor' },
       { label: 'Simulador', to: '/mercados/simulador' },
+      { label: 'Bots', to: '/mercados/bots' },
     ],
   },
   { label: 'Ajustes', to: '/ajustes', icon: IconSettings, tabs: [], personalOnly: true },
