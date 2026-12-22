@@ -14,7 +14,7 @@ halves share one FastAPI backend, one PostgreSQL database and one React frontend
 
 1. **Market intelligence** — price collection, ML pipeline (features, training, inference, backtesting,
    paper trading), third-party data (analyst consensus, news sentiment, macro, market overview, heatmap)
-   for the S&P 100 + selected crypto and market/index universes (`config/universe.*.json`), plus Google
+   for the S&P 100 + selected crypto and market/index universes (`config/universe.*.json`; `universe.etf_fibra.json` is a general price-only catalog, held funds stay in `private/universe.funds.json`), plus Google
    Gemini integration (free tier, public market/news data only) for hourly headline sentiment scoring.
 2. **Personal finance** — ledger (transactions, budgets, net worth, recurring bills, goals; Telegram
    bot for quick expense logging), **investment ledger** (average cost per account, gains in MXN),

@@ -17,9 +17,15 @@ const STRATEGIES: Record<Strategy, { label: string; rule: string }> = {
 };
 const BROKERS: Record<BrokerKey, string> = { gbm: 'GBM', ibkr: 'Interactive Brokers', alpaca: 'Alpaca', bitso: 'Bitso (cripto)' };
 
+const EXAMPLES = [
+  { label: 'ETFs', tickers: 'SPY, QQQ, VEA, VWO, BND, GLD' },
+  { label: 'FIBRAS', tickers: 'FUNO11.MX, FMTY14.MX, DANHOS13.MX, FIBRAPL14.MX, FIBRAMQ12.MX, FIHO12.MX' },
+  { label: 'Acciones de EE. UU.', tickers: 'AAPL, MSFT, JPM, XOM, KO, JNJ' },
+];
+
 function RunForm({ pending, onRun }: { pending: boolean; onRun: (request: RunRequest) => void }) {
   const id = useId();
-  const [tickers, setTickers] = useState('AAPL, MSFT, JPM, XOM, KO, JNJ');
+  const [tickers, setTickers] = useState(EXAMPLES[0].tickers);
   const [strategy, setStrategy] = useState<Strategy>('trend');
   const [broker, setBroker] = useState<BrokerKey>('gbm');
   const [capital, setCapital] = useState('100000');
@@ -40,6 +46,14 @@ function RunForm({ pending, onRun }: { pending: boolean; onRun: (request: RunReq
       <div className="sm:col-span-4">
         <label htmlFor={`${id}-tickers`} className={LABEL}>Claves separadas por coma (un solo mercado)</label>
         <input id={`${id}-tickers`} value={tickers} onChange={(e) => setTickers(e.target.value)} className={FIELD} />
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 text-xs text-ink-muted" role="group" aria-label="Ejemplos de claves">
+          Ejemplos:
+          {EXAMPLES.map((example) => (
+            <button key={example.label} type="button" onClick={() => setTickers(example.tickers)} className="rounded py-1 font-medium text-cobalt hover:underline focus-ring">
+              {example.label}
+            </button>
+          ))}
+        </div>
       </div>
       <div className="sm:col-span-2">
         <label htmlFor={`${id}-broker`} className={LABEL}>Broker</label>
