@@ -11,7 +11,7 @@ import json
 import psycopg
 import pytest
 
-from collector import run_macro_job, run_market_cap_job
+from collector import run_dividend_job, run_macro_job, run_market_cap_job
 from ops.notify_operational_job import build_notification_payload
 from ops.retrain_batched import _classify
 from ops.telegram_notifier import render_operational_message
@@ -63,7 +63,9 @@ def test_market_cap_job_lists_each_problem_as_an_issue() -> None:
     assert "failed" not in report
 
 
-@pytest.mark.parametrize("job", [run_macro_job, run_market_cap_job], ids=["macro", "market_cap"])
+@pytest.mark.parametrize(
+    "job", [run_macro_job, run_market_cap_job, run_dividend_job], ids=["macro", "market_cap", "dividends"]
+)
 def test_an_unreachable_database_is_a_failure_not_a_skip(job, monkeypatch, tmp_path) -> None:
     def refuse(*args, **kwargs):
         raise psycopg.OperationalError("the database system is starting up")

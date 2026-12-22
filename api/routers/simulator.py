@@ -10,8 +10,9 @@ Informational only: a simulation is not a forecast or advice.
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
+from statistics import median
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -172,6 +173,19 @@ NO_SEC_DATA = (
 )
 
 
+DIVIDEND_NOTE = (
+    "Rendimiento por dividendo: lo pagado por acción en los últimos 12 meses entre el precio de cierre más "
+    "reciente (fecha ex-dividendo, datos de Yahoo Finance)."
+)
+DIVIDENDS_NOT_LOADED = "Rendimiento por dividendo: sin dato (aún no se descargan dividendos)."
+
+
+def _dividend_yield(total: Decimal | None, close: Decimal) -> float | None:
+    if total is None or close <= 0:
+        return None
+    return round(float(total / close) * 100, 2)
+
+
 @router.get("/portfolios/{portfolio_id}/valuation")
 def get_valuation(portfolio_id: uuid.UUID, repository: SimulatorRepository = Depends(get_simulator_repository)):
     _require_portfolio(repository, portfolio_id)
@@ -179,23 +193,37 @@ def get_valuation(portfolio_id: uuid.UUID, repository: SimulatorRepository = Dep
         tickers = sorted({row["ticker"] for row in repository.get_trades(str(portfolio_id))})
         facts = repository.latest_facts(FACT_CONCEPTS, ANNUAL_ONLY)
         closes = repository.latest_closes(sorted(set(facts) | set(tickers)))
+        dividends = repository.trailing_dividends(sorted(set(facts) | set(tickers)), date.today() - timedelta(days=365))
     except RuntimeError:
         raise HTTPException(status_code=503, detail="No se pudieron calcular las métricas") from None
-    peers = {ticker: ratios(facts[ticker], closes[ticker][1]) for ticker in facts if ticker in closes}
+
+    def dividend_yield(ticker: str) -> float | None:
+        if dividends is None or ticker not in closes:
+            return None
+        # A ticker with no dividend row in 12 months paid nothing: 0 %, not "no data".
+        return _dividend_yield(dividends.get(ticker, Decimal(0)), closes[ticker][1])
+
+    peers = {
+        ticker: {**ratios(facts[ticker], closes[ticker][1]), "dividend_yield": dividend_yield(ticker)}
+        for ticker in facts if ticker in closes
+    }
     medians = peer_medians(list(peers.values()))
+    yields = [value for peer in peers.values() if (value := peer["dividend_yield"]) is not None]
+    medians["dividend_yield"] = round(median(yields), 2) if yields else None
     items = []
     for ticker in tickers:
         if ticker not in peers:
-            items.append({"ticker": ticker, "available": False, "reason": NO_SEC_DATA})
+            items.append({"ticker": ticker, "available": False, "reason": NO_SEC_DATA,
+                          "dividend_yield": dividend_yield(ticker)})
             continue
         day, close = closes[ticker]
         items.append({
             "ticker": ticker, "available": True, "price": str(close), "price_date": day,
             "fiscal_year_end": facts[ticker].get("NetIncomeLoss", {}).get("period_end"),
-            "metrics": {**peers[ticker], "dividend_yield": None},
+            "metrics": peers[ticker], "dividend_yield": peers[ticker]["dividend_yield"],
         })
     return {"items": items, "medians": medians, "note": VALUATION_NOTE,
-            "dividend_note": "Rendimiento por dividendo: sin dato (aún no se descargan dividendos)."}
+            "dividend_note": DIVIDENDS_NOT_LOADED if dividends is None else DIVIDEND_NOTE}
 
 
 @router.post("/portfolios/{portfolio_id}/trades", status_code=201)

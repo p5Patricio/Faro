@@ -6,6 +6,8 @@ market caps, and asset identifier resolution.
 
 from __future__ import annotations
 
+from datetime import date
+from decimal import Decimal
 from typing import Any
 
 import pandas as pd
@@ -257,6 +259,22 @@ class MarketDataMixin(_RepositoryBase):
                 "VALUES (%s, clock_timestamp(), %s, %s, %s)",
                 (asset_id, market_cap, currency, source),
             )
+
+    def insert_dividends(
+        self, asset_id: str, dividends: list[tuple[date, Decimal]], currency: str, source: str
+    ) -> int:
+        """Append dividend rows (ex_date, amount per share); already stored ones are skipped.
+        Returns how many rows were new."""
+        if not dividends:
+            return 0
+        with self._cursor() as cur:
+            cur.executemany(
+                # clock_timestamp(), not now(): a correction inserted in the same transaction must sort newer.
+                "INSERT INTO asset_dividends (asset_id, ex_date, amount, currency, source, fetched_at) "
+                "VALUES (%s, %s, %s, %s, %s, clock_timestamp()) ON CONFLICT DO NOTHING",
+                [(asset_id, ex_date, amount, currency, source) for ex_date, amount in dividends],
+            )
+            return max(cur.rowcount, 0)
 
     def get_latest_market_caps(self, asset_ids: list[str]) -> dict[str, float]:
         """Latest stored market cap per asset, in ONE query (assets without a row

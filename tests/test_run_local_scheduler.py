@@ -136,7 +136,10 @@ def test_run_step_never_invokes_subprocess_with_shell_true(tmp_path: Path) -> No
         # The daily cycles also refresh the macro series, last (non-fatal).
         ("full", ["market_data", "inference", "paper_trading", "macro"]),
         # Only the weekly cycle also stores the heatmap's market caps, after macro (non-fatal).
-        ("full_retrain", ["market_data", "retraining", "inference", "paper_trading", "macro", "market_cap"]),
+        (
+            "full_retrain",
+            ["market_data", "retraining", "inference", "paper_trading", "macro", "market_cap", "dividends"],
+        ),
     ],
 )
 def test_steps_for_job_mirrors_retired_workflow_job_mode(job: str, expected_steps: list[str]) -> None:
