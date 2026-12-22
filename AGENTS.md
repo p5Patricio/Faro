@@ -285,6 +285,7 @@ advice. It prepares records and worksheets for the user's accountant.
 
 ## 12. Tests and checks
 
+- Types: `.venv/bin/mypy api` (CI runs it before the tests and stops there if it fails).
 - Backend: `pytest -q` (or in WSL: `.venv/bin/pytest -q`; a few files need `pypfopt`/`torch`/`transformers` to collect).
 - Frontend (in `ui/`): `npm run lint`, `npm test`, `npm run build`.
 - CI (`.github/workflows/ci.yml`) runs pytest after `python -m db.migrate`, then UI lint + build (no
