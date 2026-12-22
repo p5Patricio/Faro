@@ -140,3 +140,19 @@ class SimulatorRepository(LocalPostgresRepository):
             for row in cur.fetchall():
                 out.setdefault(row["ticker"], []).append((row["ex_date"], Decimal(row["amount"])))
             return out
+
+    def live_signals(self, tickers: list[str]) -> dict[str, list[tuple[date, str]]]:
+        """Ascending (UTC bar date, action) per ticker: the last prediction stored for each
+        bar, leaving out those written over a week later (a backfill already knew the future)."""
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT DISTINCT ON (a.ticker, day) a.ticker, (p.timestamp AT TIME ZONE 'UTC')::date AS day, "
+                "p.action FROM predictions p JOIN assets a ON a.id = p.asset_id "
+                "WHERE a.ticker = ANY(%s) AND p.created_at <= p.timestamp + interval '7 days' "
+                "ORDER BY a.ticker, day, p.created_at DESC",
+                (tickers,),
+            )
+            out: dict[str, list[tuple[date, str]]] = {}
+            for row in cur.fetchall():
+                out.setdefault(row["ticker"], []).append((row["day"], row["action"]))
+            return out
