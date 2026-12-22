@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../lib/apiError.ts';
+import { formatCents } from '../finance/lib/format.ts';
 
 export const INVESTMENTS_URL = `${API_BASE_URL}/investments`;
 
@@ -51,6 +52,31 @@ export interface Position {
   quantity: string;
   cost_basis_mxn_cents: number;
   average_cost_mxn_cents: string | null;
+  market?: PositionMarket;
+}
+
+/** Only `valued` positions carry a value; the others say why they do not. */
+export type PositionMarketStatus = 'valued' | 'no_price' | 'split_pending' | 'price_mismatch';
+
+export interface PositionMarket {
+  status: PositionMarketStatus;
+  ticker: string | null;
+  price_date: string | null;
+  value_mxn_cents: number | null;
+  gain_mxn_cents: number | null;
+  gain_pct: number | null;
+  suggested_split_factor: string | null;
+}
+
+/** Totals of the valued positions only: `cost_mxn_cents` excludes the rest. */
+export interface Valuation {
+  value_mxn_cents: number | null;
+  cost_mxn_cents: number;
+  gain_mxn_cents: number | null;
+  gain_pct: number | null;
+  as_of: string | null;
+  valued_count: number;
+  total_count: number;
 }
 
 export interface WorksheetSummaryRow {
@@ -113,6 +139,17 @@ export function formatQuantity(text: string): string {
   return digits ? `${grouped}.${digits}` : grouped;
 }
 
+/** "+$890.00 (+25.4%)": the sign carries the meaning, so color is never the only cue. */
+export function formatGain(cents: number, pct: number | null): string {
+  const sign = cents > 0 ? '+' : cents < 0 ? '−' : '';
+  const amount = `${sign}${formatCents(Math.abs(cents))}`;
+  return pct === null ? amount : `${amount} (${sign}${Math.abs(pct).toFixed(1)}%)`;
+}
+
+export function gainTone(cents: number): string {
+  return cents > 0 ? 'text-status-good' : cents < 0 ? 'text-status-critical' : 'text-ink-secondary';
+}
+
 /** The API's `detail` when it sent one (e.g. the missing-migration 503), else `fallback`. */
 export function errorDetail(error: unknown, fallback: string): string {
   return apiErrorDetail(error, fallback);
@@ -121,13 +158,14 @@ export function errorDetail(error: unknown, fallback: string): string {
 export async function fetchInvestments(year: number, signal?: AbortSignal) {
   const [accounts, positions, operations, worksheet] = await Promise.all([
     axios.get<InvestmentAccount[]>(`${INVESTMENTS_URL}/accounts`, { signal }),
-    axios.get<{ positions: Position[]; disclaimer: string }>(`${INVESTMENTS_URL}/positions`, { signal }),
+    axios.get<{ positions: Position[]; valuation?: Valuation | null; disclaimer: string }>(`${INVESTMENTS_URL}/positions`, { signal }),
     axios.get<InvestmentOperation[]>(`${INVESTMENTS_URL}/transactions`, { signal }),
     axios.get<Worksheet>(`${INVESTMENTS_URL}/worksheet`, { params: { year }, signal }),
   ]);
   return {
     accounts: accounts.data,
     positions: positions.data.positions,
+    valuation: positions.data.valuation ?? null,
     disclaimer: positions.data.disclaimer,
     operations: operations.data,
     worksheet: worksheet.data,

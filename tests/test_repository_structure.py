@@ -20,6 +20,7 @@ EXPECTED_PUBLIC_METHODS: set[str] = {
     "get_asset_id",
     "get_asset_identifiers",
     "get_assets",
+    "daily_closes",
     "get_backtests",
     "get_default_risk_profile",
     "get_features",

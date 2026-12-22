@@ -54,6 +54,15 @@ describe('HomePage', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('shows the market value of the investments when there is one, otherwise their cost', async () => {
+    const { positions } = fixtures()['/investments/positions'] as { positions: unknown[] };
+    const valuation = { value_mxn_cents: 990000, cost_mxn_cents: 900000, gain_mxn_cents: 90000, gain_pct: 10, as_of: '2026-12-18', valued_count: 1, total_count: 1 };
+    mockEndpoints({ '/investments/positions': { positions, valuation } });
+    renderHome();
+    expect(await screen.findByText(/\+\$900\.00 \(\+10\.0%\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/invertido \(costo\)/)).not.toBeInTheDocument();
+  });
+
   it('shows the AI briefing and news digest from public data', async () => {
     const output = (payload: unknown) => ({ data_sufficient: true, reason: null, model: 'gemini-x', generated_at: null, as_of: null, payload });
     mockEndpoints({
