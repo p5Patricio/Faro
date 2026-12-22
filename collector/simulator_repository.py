@@ -1,6 +1,6 @@
 """Repository for ``sim_portfolios`` / ``sim_trades``
-(``db/migrations/0022_simulator.sql``) plus the daily closes the simulator
-reads from ``prices``. Quantities and closes come back as ``Decimal``.
+(``db/migrations/0022_simulator.sql``) plus the prices, facts and dividends the
+simulator reads. Quantities and closes come back as ``Decimal``.
 """
 
 from __future__ import annotations
@@ -76,23 +76,6 @@ class SimulatorRepository(LocalPostgresRepository):
                 (trade_id, portfolio_id),
             )
             return cur.fetchone() is not None
-
-    def daily_closes(self, tickers: list[str]) -> dict[str, list[tuple[date, Decimal]]]:
-        """Ascending (UTC trading date, close) pairs per ticker; daily bars are
-        stored at 00:00 UTC of their trading day."""
-        series: dict[str, list[tuple[date, Decimal]]] = {ticker: [] for ticker in tickers}
-        if not tickers:
-            return series
-        with self._cursor() as cur:
-            cur.execute(
-                "SELECT a.ticker, (p.timestamp AT TIME ZONE 'UTC')::date AS day, p.close::text AS close "
-                "FROM prices p JOIN assets a ON a.id = p.asset_id "
-                "WHERE a.ticker = ANY(%s) AND p.close IS NOT NULL ORDER BY a.ticker, p.timestamp",
-                (tickers,),
-            )
-            for row in cur.fetchall():
-                series[row["ticker"]].append((row["day"], Decimal(row["close"])))
-        return series
 
     def latest_facts(self, concepts: tuple[str, ...], annual_only: tuple[str, ...]) -> dict[str, dict[str, Any]]:
         """Latest filed value per ticker and concept (annual rows only for

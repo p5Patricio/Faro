@@ -1,5 +1,5 @@
 import type { FinanceHistory, FinanceSummary } from '../finance/types.ts';
-import type { Position } from '../investments/api.ts';
+import type { Position, Valuation } from '../investments/api.ts';
 import type { MarketsOverviewResponse } from '../markets/types.ts';
 
 export interface ScheduledJob {
@@ -125,6 +125,7 @@ export type HomeFinanceSummaryResponse = Omit<FinanceSummary, 'history'> & {
 
 export interface HomePositionsResponse {
   positions: Position[];
+  valuation?: Valuation | null;
   disclaimer?: string;
   data_sufficient?: boolean;
   reason?: string | null;

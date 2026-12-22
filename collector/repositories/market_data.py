@@ -116,6 +116,27 @@ class MarketDataMixin(_RepositoryBase):
             rows = cur.fetchall()
         return pd.DataFrame(rows, columns=["asset_id", "timestamp", "close"])
 
+    def daily_closes(
+        self, tickers: list[str], *, since: date | None = None
+    ) -> dict[str, list[tuple[date, Decimal]]]:
+        """Ascending (UTC trading date, close) pairs per ticker; daily bars are
+        stored at 00:00 UTC of their trading day. ``since`` limits the history."""
+        series: dict[str, list[tuple[date, Decimal]]] = {ticker: [] for ticker in tickers}
+        if not tickers:
+            return series
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT a.ticker, (p.timestamp AT TIME ZONE 'UTC')::date AS day, p.close::text AS close "
+                "FROM prices p JOIN assets a ON a.id = p.asset_id "
+                "WHERE a.ticker = ANY(%(tickers)s) AND p.close IS NOT NULL "
+                "AND (%(since)s::date IS NULL OR p.timestamp >= %(since)s::date::timestamp AT TIME ZONE 'UTC') "
+                "ORDER BY a.ticker, p.timestamp",
+                {"tickers": tickers, "since": since},
+            )
+            for row in cur.fetchall():
+                series[row["ticker"]].append((row["day"], Decimal(row["close"])))
+        return series
+
     def get_features(
         self,
         asset_id: str,

@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import ActivityRibbon from '../../components/reactbits/ActivityRibbon.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
+import { formatGain, gainTone } from '../investments/api.ts';
 import { AiBriefPanel } from './AiBriefPanel.tsx';
 import { actionLabel } from '../../lib/actionLabel.ts';
 import { cn } from '../../lib/cn.ts';
@@ -104,6 +105,7 @@ export function HomePage() {
   const nextBill = outlook.dueThisWeek[0];
   const positionList = positions.data?.positions ?? [];
   const invested = positionList.reduce((sum, item) => sum + item.cost_basis_mxn_cents, 0);
+  const valuation = positions.data?.valuation;
   const signalsEmpty = signals.data && !signals.data.data_sufficient ? (signals.data.reason ?? 'Aún no hay señales disponibles.') : null;
   const newsItems = useMemo(() => {
     const seen = new Set<string>();
@@ -154,8 +156,20 @@ export function HomePage() {
           </p>
         </Tile>
         <Tile label="Inversiones" status={positions} empty={positionList.length === 0 ? 'Aún no registras inversiones.' : null}>
-          <p className="text-2xl font-semibold tabular-nums text-ink">{money(invested)}</p>
-          <p className="text-xs text-ink-secondary">invertido (costo) · <Link to="/dinero/inversiones" className="text-cobalt hover:underline">{positionList.length} posiciones</Link></p>
+          {valuation && valuation.value_mxn_cents !== null && valuation.gain_mxn_cents !== null ? (
+            <>
+              <p className="text-2xl font-semibold tabular-nums text-ink">{money(valuation.value_mxn_cents)}</p>
+              <p className={cn('text-xs tabular-nums', gainTone(valuation.gain_mxn_cents))}>{formatGain(valuation.gain_mxn_cents, valuation.gain_pct)}</p>
+              <p className="text-xs text-ink-secondary">
+                valor de <Link to="/dinero/inversiones" className="text-cobalt hover:underline">{valuation.valued_count === valuation.total_count ? `${valuation.total_count} posiciones` : `${valuation.valued_count} de ${valuation.total_count} posiciones`}</Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-2xl font-semibold tabular-nums text-ink">{money(invested)}</p>
+              <p className="text-xs text-ink-secondary">invertido (costo) · <Link to="/dinero/inversiones" className="text-cobalt hover:underline">{positionList.length} posiciones</Link></p>
+            </>
+          )}
         </Tile>
       </div>
 

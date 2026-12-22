@@ -170,8 +170,9 @@ const HEATMAP = [
 const POSITIONS = {
   disclaimer: 'Informativo: no es un cálculo de impuestos.',
   positions: [
-    { account_id: 'a1', account_name: 'GBM SIC', symbol: 'SPY', instrument_type: 'etf', quantity: '3', cost_basis_mxn_cents: 2_587_500, average_cost_mxn_cents: '862500.0000' },
+    { account_id: 'a1', account_name: 'GBM SIC', symbol: 'SPY', instrument_type: 'etf', quantity: '3', cost_basis_mxn_cents: 2_587_500, average_cost_mxn_cents: '862500.0000', market: { status: 'valued', ticker: 'SPY', price_date: '2026-12-18', value_mxn_cents: 2_700_000, gain_mxn_cents: 112_500, gain_pct: 4.35, suggested_split_factor: null } },
   ],
+  valuation: { value_mxn_cents: 2_700_000, cost_mxn_cents: 2_587_500, gain_mxn_cents: 112_500, gain_pct: 4.35, as_of: '2026-12-18', valued_count: 1, total_count: 1 },
 };
 
 /** Endpoint fixtures keyed by the URL suffix; longer keys are matched first. */

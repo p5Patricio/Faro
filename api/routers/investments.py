@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import csv
 import io
+import logging
 import uuid
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any, Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
@@ -26,10 +28,15 @@ from pydantic import BaseModel, Field
 from api.dependencies import get_repository
 from brain.finance.currency import BASE_CURRENCY, BIGINT_MAX, normalize_currency, resolve_fx_and_base
 from brain.investments.ledger import LedgerError, compute_ledger, yearly_worksheet
+from brain.investments.market_value import MAX_PRICE_AGE, ticker_candidates, value_positions
 from collector.investment_repository import InvestmentRepository
 from collector.local_repository import LocalPostgresRepository
 
 router = APIRouter()
+logger = logging.getLogger("faro.api")
+
+FX_TICKER = "MXN=X"
+MEXICO_TZ = ZoneInfo("America/Mexico_City")
 
 DISCLAIMER = (
     "Informativo: no es un cálculo de impuestos ni asesoría fiscal. Costos sin actualizar por INPC. "
@@ -174,19 +181,36 @@ def _ledger(repository: InvestmentRepository):
     except RuntimeError:
         raise HTTPException(status_code=503, detail="No se pudo leer el libro de inversiones") from None
     try:
-        return accounts, compute_ledger(transactions)
+        return accounts, transactions, compute_ledger(transactions)
     except LedgerError as error:
         # Only reachable if rows were edited outside the API.
         raise HTTPException(status_code=409, detail=str(error)) from None
 
 
+def _valued(
+    repository: InvestmentRepository, positions: list[dict[str, Any]], transactions: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Positions with their market value. Prices are an extra: if they cannot be
+    read, the ledger is still served at cost."""
+    today = datetime.now(tz=MEXICO_TZ).date()
+    tickers = {name for row in positions for name in ticker_candidates(row["symbol"], row["instrument_type"])}
+    closes: dict[str, Any] = {}
+    if tickers:
+        since = min(row["trade_date"] for row in transactions) - MAX_PRICE_AGE
+        try:
+            closes = repository.daily_closes([*sorted(tickers), FX_TICKER], since=since)
+        except RuntimeError as error:
+            logger.warning("investment positions served at cost, prices unavailable: %s", error)
+    return value_positions(positions, transactions, closes, closes.get(FX_TICKER, []), today=today)
+
+
 @router.get("/positions")
 def get_positions(repository: InvestmentRepository = Depends(get_investment_repository)):
-    accounts, result = _ledger(repository)
+    accounts, transactions, result = _ledger(repository)
     positions = [
         {**row, "account_name": accounts.get(row["account_id"], {}).get("name")} for row in result.positions
     ]
-    return {"positions": positions, "disclaimer": DISCLAIMER}
+    return {**_valued(repository, positions, transactions), "disclaimer": DISCLAIMER}
 
 
 _CSV_COLUMNS = (
@@ -245,7 +269,7 @@ def get_worksheet(
     """The year's papers for the accountant: every sale with its average cost,
     every dividend/distribution/interest with its withholding, and per-account
     totals by concept, all in MXN."""
-    accounts, result = _ledger(repository)
+    accounts, _, result = _ledger(repository)
     worksheet = yearly_worksheet(result, year)
     if format == "csv":
         return Response(

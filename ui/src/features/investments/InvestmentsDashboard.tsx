@@ -1,4 +1,4 @@
-import { cloneElement, useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { cloneElement, useEffect, useId, useRef, useState, type FormEvent, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconBriefcase, IconDownload, IconInfoCircle } from '@tabler/icons-react';
 import WarmTooltip from '../../components/reactbits/WarmTooltip.tsx';
@@ -12,6 +12,8 @@ import { parseApiError, useFieldErrors, type FieldErrors } from '../../lib/field
 import { queryKeys } from '../../lib/queryKeys.ts';
 import { formatCents, formatDateOnly, formatShortDate, parseDateValue, BASE_CURRENCY } from '../finance/lib/format.ts';
 import { ConstanciasPanel } from './ConstanciasPanel.tsx';
+import { PositionsPanel } from './PositionsPanel.tsx';
+import { SymbolLabel } from './SymbolLabel.tsx';
 import {
   CONCEPT_LABELS,
   INSTRUMENT_LABELS,
@@ -27,6 +29,7 @@ import {
   type InvestmentOperation,
   type OperationKind,
   type Position,
+  type Valuation,
   type Worksheet,
 } from './api.ts';
 
@@ -66,6 +69,7 @@ function formatLongEsMxDate(date: Date): string {
 interface LedgerData {
   accounts: InvestmentAccount[];
   positions: Position[];
+  valuation: Valuation | null;
   operations: InvestmentOperation[];
   worksheet: Worksheet;
   disclaimer: string;
@@ -75,6 +79,8 @@ export function InvestmentsDashboard({ now }: { now?: Date } = {}) {
   const operationSymbolRef = useRef<HTMLInputElement>(null);
   const accountNameRef = useRef<HTMLInputElement>(null);
   const [year, setYear] = useState(() => (now ?? new Date()).getFullYear());
+  // A split suggested by a position; a new key remounts the form with it filled in.
+  const [splitDraft, setSplitDraft] = useState<{ key: number; position: Position } | null>(null);
   const ledgerQuery = useQuery<LedgerData>({
     queryKey: queryKeys.investments.ledger(year),
     queryFn: ({ signal }) => fetchInvestments(year, signal),
@@ -84,6 +90,7 @@ export function InvestmentsDashboard({ now }: { now?: Date } = {}) {
     operationSymbolRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     operationSymbolRef.current?.focus();
   };
+  const recordSplit = (position: Position) => setSplitDraft((prev) => ({ key: (prev?.key ?? 0) + 1, position }));
   const focusAccountForm = () => {
     accountNameRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     accountNameRef.current?.focus();
@@ -140,7 +147,12 @@ export function InvestmentsDashboard({ now }: { now?: Date } = {}) {
         <IconInfoCircle aria-hidden="true" size={14} stroke={1.75} className="mt-0.5 shrink-0" />
         <span className="max-w-[90ch]">{data.disclaimer}</span>
       </p>
-      <PositionsPanel positions={data.positions} primaryAction={primaryAction} />
+      <PositionsPanel
+        positions={data.positions}
+        valuation={data.valuation}
+        primaryAction={primaryAction}
+        onRecordSplit={recordSplit}
+      />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start">
         <div className="space-y-4">
           <ConstanciasPanel year={year} />
@@ -149,7 +161,12 @@ export function InvestmentsDashboard({ now }: { now?: Date } = {}) {
         <div className="space-y-4">
           <Panel title="Registrar operación" icon={<IconBriefcase aria-hidden="true" size={16} stroke={1.75} />}>
             {hasAccounts ? (
-              <OperationForm accounts={data.accounts} symbolRef={operationSymbolRef} />
+              <OperationForm
+                key={splitDraft?.key ?? 0}
+                accounts={data.accounts}
+                symbolRef={operationSymbolRef}
+                splitOf={splitDraft?.position}
+              />
             ) : (
               <EmptyState
                 icon={<IconBriefcase aria-hidden="true" size={24} stroke={1.75} />}
@@ -170,69 +187,6 @@ export function InvestmentsDashboard({ now }: { now?: Date } = {}) {
         </div>
       </div>
     </div>
-  );
-}
-
-const REPORTO_HINT =
-  'Reporto: operación de muy corto plazo respaldada por valores (como Smart Cash) que genera intereses diarios.';
-
-function SymbolLabel({ symbol }: { symbol: string }) {
-  if (/reporto/i.test(symbol)) {
-    return <InfoLabel label={symbol} hint={REPORTO_HINT} />;
-  }
-  return <>{symbol}</>;
-}
-
-function PositionsPanel({ positions, primaryAction }: { positions: Position[]; primaryAction: ReactNode }) {
-  return (
-    <Panel title="Posiciones">
-      {positions.length === 0 ? (
-        <EmptyState
-          icon={<IconBriefcase aria-hidden="true" size={24} stroke={1.75} />}
-          title="Aún no hay posiciones"
-          hint="Registra tu primera compra para ver tus posiciones y su costo promedio en pesos."
-          action={primaryAction}
-        />
-      ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Posiciones con costo promedio en pesos</caption>
-            <thead className="text-left text-xs text-ink-muted">
-              <tr>
-                <th scope="col" className="py-2 pr-3 font-medium">Emisora</th>
-                <th scope="col" className="py-2 pr-3 font-medium">Cuenta</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">Títulos</th>
-                <th scope="col" className="py-2 pr-3 text-right font-medium">
-                  <InfoLabel
-                    label="Costo promedio"
-                    hint="Precio promedio pagado por cada título en esta cuenta, sumando comisiones e IVA en pesos."
-                  />
-                </th>
-                <th scope="col" className="py-2 text-right font-medium">Costo total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {positions.map((position) => (
-                <tr key={`${position.account_id}-${position.symbol}`} className="border-t border-hairline/50">
-                  <td className="py-2 pr-3">
-                    <span className="font-medium text-ink"><SymbolLabel symbol={position.symbol} /></span>
-                    <span className="block text-xs text-ink-muted">{INSTRUMENT_LABELS[position.instrument_type]}</span>
-                  </td>
-                  <td className="py-2 pr-3 text-ink-secondary">{position.account_name ?? <MissingValue />}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{formatQuantity(position.quantity)}</td>
-                  <td className="py-2 pr-3 text-right tabular-nums">
-                    {position.average_cost_mxn_cents === null
-                      ? <MissingValue />
-                      : formatCents(Math.round(Number(position.average_cost_mxn_cents)))}
-                  </td>
-                  <td className="py-2 text-right tabular-nums">{formatCents(position.cost_basis_mxn_cents)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </Panel>
   );
 }
 
@@ -303,9 +257,12 @@ const OPERATION_API_FIELDS = {
 function OperationForm({
   accounts,
   symbolRef,
+  splitOf,
 }: {
   accounts: InvestmentAccount[];
   symbolRef: RefObject<HTMLInputElement | null>;
+  /** Starts the form as a split of this position; the user supplies the date. */
+  splitOf?: Position;
 }) {
   const idPrefix = useId();
   const queryClient = useQueryClient();
@@ -315,12 +272,18 @@ function OperationForm({
       await queryClient.invalidateQueries({ queryKey: queryKeys.investments.all });
     },
   });
-  const [accountId, setAccountId] = useState(accounts[0].id);
-  const [kind, setKind] = useState<OperationKind>('buy');
-  const [instrumentType, setInstrumentType] = useState<InstrumentType>('accion_sic');
-  const [symbol, setSymbol] = useState('');
-  const [tradeDate, setTradeDate] = useState(() => formatDateOnly());
-  const [quantity, setQuantity] = useState('');
+  const [accountId, setAccountId] = useState(splitOf?.account_id ?? accounts[0].id);
+  const [kind, setKind] = useState<OperationKind>(splitOf ? 'split' : 'buy');
+  const [instrumentType, setInstrumentType] = useState<InstrumentType>(splitOf?.instrument_type ?? 'accion_sic');
+  const [symbol, setSymbol] = useState(splitOf?.symbol ?? '');
+  const [tradeDate, setTradeDate] = useState(() => (splitOf ? '' : formatDateOnly()));
+  const [quantity, setQuantity] = useState(splitOf?.market?.suggested_split_factor ?? '');
+  const dateRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!splitOf) return;
+    dateRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    dateRef.current?.focus();
+  }, [splitOf]);
   const [amount, setAmount] = useState('');
   const [fee, setFee] = useState('');
   const [withheld, setWithheld] = useState('');
@@ -423,7 +386,7 @@ function OperationForm({
         </select>
       ))}
       {field('date', 'Fecha de la operación', (
-        <input id={`${idPrefix}-date`} type="date" value={tradeDate} onChange={(e) => setTradeDate(e.target.value)} className={FIELD_CLASS} />
+        <input ref={dateRef} id={`${idPrefix}-date`} type="date" value={tradeDate} onChange={(e) => setTradeDate(e.target.value)} className={FIELD_CLASS} />
       ))}
       {needsQuantity
         ? field('quantity', kind === 'split' ? 'Factor del split' : 'Títulos', (

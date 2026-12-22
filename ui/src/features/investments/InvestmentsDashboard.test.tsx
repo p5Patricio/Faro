@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import axios from 'axios';
 import { renderWithQuery } from '../../test/renderWithQuery.tsx';
 import { InvestmentsDashboard } from './InvestmentsDashboard.tsx';
-import { decimalToCents, formatQuantity } from './api.ts';
+import { decimalToCents, formatGain, formatQuantity } from './api.ts';
 
 vi.mock('axios', () => ({
   default: {
@@ -61,6 +61,38 @@ describe('InvestmentsDashboard', () => {
     expect(screen.getByText(/8,625\.00/)).toBeInTheDocument();
     expect(screen.getByText('Ganancia o pérdida en ventas')).toBeInTheDocument();
     expect(screen.getByText('Informativo: no es un cálculo de impuestos.')).toBeInTheDocument();
+  });
+
+  it('shows what the positions are worth and prefills a split that was never recorded', async () => {
+    const base = { account_id: 'a1', account_name: 'GBM SIC', instrument_type: 'etf', average_cost_mxn_cents: null };
+    const market = { ticker: 'X', price_date: '2026-12-21', value_mxn_cents: null, gain_mxn_cents: null, gain_pct: null, suggested_split_factor: null };
+    const positions = {
+      disclaimer: 'x',
+      positions: [
+        { ...base, symbol: 'AAA', quantity: '2', cost_basis_mxn_cents: 351_000, market: { ...market, status: 'valued', value_mxn_cents: 440_000, gain_mxn_cents: 89_000, gain_pct: 25.36 } },
+        { ...base, symbol: 'BBB *', quantity: '3', cost_basis_mxn_cents: 525_000, market: { ...market, status: 'split_pending', suggested_split_factor: '4' } },
+      ],
+      valuation: { value_mxn_cents: 440_000, cost_mxn_cents: 351_000, gain_mxn_cents: 89_000, gain_pct: 25.36, as_of: '2026-12-21', valued_count: 1, total_count: 2 },
+    };
+    vi.mocked(axios.get).mockImplementation(async (url: string) => {
+      const key = url.split('/').pop() as string;
+      return { data: key === 'positions' ? positions : RESPONSES[key] };
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<InvestmentsDashboard />);
+
+    expect(await screen.findByText('Valen hoy')).toBeInTheDocument();
+    expect(screen.getAllByText('+$890.00 (+25.4%)')).toHaveLength(2);
+    expect(screen.getByText(/Suma 1 de 2 posiciones/)).toBeInTheDocument();
+    expect(screen.getByText('Revisa el split')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Registrar split' }));
+
+    expect(screen.getByLabelText('Emisora o símbolo')).toHaveValue('BBB *');
+    expect(screen.getByLabelText('Factor del split')).toHaveValue('4');
+    expect(screen.getByLabelText('Fecha de la operación')).toHaveValue('');
+    expect(screen.getByLabelText('Fecha de la operación')).toHaveFocus();
+    expect(axios.put).not.toHaveBeenCalled();
   });
 
   it('explains when the migration has not been applied', async () => {
@@ -139,6 +171,13 @@ describe('decimalToCents', () => {
     expect(decimalToCents('0.07')).toBe(7);
     expect(decimalToCents('1.234')).toBeNull();
     expect(decimalToCents('-5')).toBeNull();
+  });
+});
+
+describe('formatGain', () => {
+  it('signs the amount and the percentage', () => {
+    expect(formatGain(-12_345, -3.21)).toBe('−$123.45 (−3.2%)');
+    expect(formatGain(0, null)).toBe('$0.00');
   });
 });
 
