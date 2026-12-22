@@ -7,11 +7,13 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from api.dependencies import APP_CONFIG, close_pool, get_app_config, get_repository, init_pool
+from api.errors import validation_error_response
 from api.rate_limit import FixedWindowRateLimiter, client_key_for
 from api.routers.ai import router as ai_router
 from api.routers.backtests import router as backtests_router
@@ -48,6 +50,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Faro API", version="0.2.0", lifespan=lifespan)
+app.exception_handler(RequestValidationError)(validation_error_response)
 
 app.add_middleware(
     CORSMiddleware,
