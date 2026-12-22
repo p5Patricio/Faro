@@ -260,19 +260,36 @@ class MarketDataMixin(_RepositoryBase):
                 (asset_id, market_cap, currency, source),
             )
 
+    # Yahoo re-derives some amounts on every download (differences around 0.01 %); only a change
+    # above this relative size is a real correction worth a new row.
+    DIVIDEND_CORRECTION_TOLERANCE = Decimal("0.005")
+
     def insert_dividends(
         self, asset_id: str, dividends: list[tuple[date, Decimal]], currency: str, source: str
     ) -> int:
-        """Append dividend rows (ex_date, amount per share); already stored ones are skipped.
-        Returns how many rows were new."""
+        """Append dividend rows (ex_date, amount per share). An ex-date already stored with
+        (nearly) the same newest amount is skipped. Returns how many rows were new."""
         if not dividends:
             return 0
         with self._cursor() as cur:
+            cur.execute(
+                "SELECT DISTINCT ON (ex_date) ex_date, amount::text AS amount FROM asset_dividends "
+                "WHERE asset_id = %s ORDER BY ex_date, fetched_at DESC",
+                (asset_id,),
+            )
+            stored = {row["ex_date"]: Decimal(row["amount"]) for row in cur.fetchall()}
+            fresh = [
+                (ex_date, amount) for ex_date, amount in dividends
+                if ex_date not in stored
+                or abs(amount - stored[ex_date]) > stored[ex_date] * self.DIVIDEND_CORRECTION_TOLERANCE
+            ]
+            if not fresh:
+                return 0
             cur.executemany(
                 # clock_timestamp(), not now(): a correction inserted in the same transaction must sort newer.
                 "INSERT INTO asset_dividends (asset_id, ex_date, amount, currency, source, fetched_at) "
                 "VALUES (%s, %s, %s, %s, %s, clock_timestamp()) ON CONFLICT DO NOTHING",
-                [(asset_id, ex_date, amount, currency, source) for ex_date, amount in dividends],
+                [(asset_id, ex_date, amount, currency, source) for ex_date, amount in fresh],
             )
             return max(cur.rowcount, 0)
 

@@ -226,6 +226,7 @@ def test_valuation_dividend_yield_is_trailing_12_months_with_corrections(
     assert repository.insert_dividends(fibra, [(recent, Decimal("0.2")), (date.today() - timedelta(days=400),
                                                                           Decimal("9"))], "MXN", "test") == 2
     assert repository.insert_dividends(fibra, [(recent, Decimal("0.2"))], "MXN", "test") == 0  # re-fetch: no-op
+    assert repository.insert_dividends(fibra, [(recent, Decimal("0.20001"))], "MXN", "test") == 0  # Yahoo noise
     repository.insert_dividends(fibra, [(recent, Decimal("0.3"))], "MXN", "test")  # provider correction
     portfolio = client.post("/api/simulator/portfolios", json={"name": "Dividendos"}).json()
     url = f"/api/simulator/portfolios/{portfolio['id']}"
