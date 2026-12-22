@@ -415,7 +415,7 @@ function OperationForm({
         </select>
       ))}
       {field('symbol', 'Emisora o símbolo', (
-        <input ref={symbolRef} id={`${idPrefix}-symbol`} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="FUNO11, VOO, BTC" className={FIELD_CLASS} />
+        <input ref={symbolRef} id={`${idPrefix}-symbol`} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="FUNO11, SPY, BTC" className={FIELD_CLASS} />
       ))}
       {field('instrument', 'Tipo de instrumento', (
         <select id={`${idPrefix}-instrument`} value={instrumentType} onChange={(e) => setInstrumentType(e.target.value as InstrumentType)} className={FIELD_CLASS}>

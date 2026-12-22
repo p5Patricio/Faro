@@ -22,7 +22,7 @@ const RESPONSES: Record<string, unknown> = {
       {
         account_id: 'a1',
         account_name: 'GBM SIC',
-        symbol: 'VOO',
+        symbol: 'SPY',
         instrument_type: 'etf',
         quantity: '3',
         cost_basis_mxn_cents: 2_587_500,
@@ -57,7 +57,7 @@ describe('InvestmentsDashboard', () => {
 
     renderWithQuery(<InvestmentsDashboard />);
 
-    expect(await screen.findByText('VOO')).toBeInTheDocument();
+    expect(await screen.findByText('SPY')).toBeInTheDocument();
     expect(screen.getByText(/8,625\.00/)).toBeInTheDocument();
     expect(screen.getByText('Ganancia o pérdida en ventas')).toBeInTheDocument();
     expect(screen.getByText('Informativo: no es un cálculo de impuestos.')).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('InvestmentsDashboard', () => {
       account_id: 'a1',
       trade_date,
       kind: 'buy',
-      symbol: 'VOO',
+      symbol: 'SPY',
       instrument_type: 'etf',
       quantity: '1',
       amount_cents: 100_000,
@@ -122,13 +122,13 @@ describe('InvestmentsDashboard', () => {
 
     mockWithTx([makeTx('2026-11-18')]);
     const second = renderWithQuery(<InvestmentsDashboard now={now} />);
-    await screen.findByText('VOO');
+    await screen.findByText('SPY');
     expect(screen.queryByText(/Tu última operación registrada es del/)).not.toBeInTheDocument();
     second.unmount();
 
     mockWithTx([]);
     renderWithQuery(<InvestmentsDashboard now={now} />);
-    await screen.findByText('VOO');
+    await screen.findByText('SPY');
     expect(screen.queryByText(/Tu última operación registrada es del/)).not.toBeInTheDocument();
   });
 });
