@@ -10,7 +10,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app, get_repository
-from brain.botlab.engine import LabConfig, LabData, LabError, replay, run_lab, trading_days
+from brain.botlab.engine import LabConfig, LabData, LabError, replay, run_lab, trading_days, usable
 from brain.trading_costs import deposit_cost, market_for, order_cost
 from collector.local_repository import LocalPostgresRepository
 from collector.simulator_repository import SimulatorRepository
@@ -112,6 +112,10 @@ def test_impossible_runs_say_why() -> None:
         run_lab(_config("rebalance", "alpaca"), _data({"ZZ.MX": [1] * 80}), START)
 
 
+def test_closes_nobody_could_trade_at_are_dropped() -> None:
+    assert usable(_series([10, 0, -3, "NaN", 11])) == [(START, D(10)), (START + timedelta(days=4), D(11))]
+
+
 @pytest.fixture()
 def client(repository: LocalPostgresRepository) -> Iterator[TestClient]:
     app.dependency_overrides[get_repository] = lambda: repository
@@ -147,6 +151,8 @@ def test_api_compares_brokers_and_runs_a_bot(client: TestClient, repository: Loc
 
     unknown = client.post("/api/bot-lab/run", json={**body, "tickers": ["ZZNOPE"]})
     assert unknown.status_code == 422 and "ZZNOPE" in unknown.json()["detail"]
+    # A NUL byte used to reach the database and come back as "database unavailable".
+    assert client.post("/api/bot-lab/run", json={**body, "tickers": ["A\u0000B"]}).status_code == 422
     alone = client.post("/api/bot-lab/run", json={**body, "tickers": ["ZZLABA"], "strategy": "momentum"})
     assert alone.status_code == 422
 

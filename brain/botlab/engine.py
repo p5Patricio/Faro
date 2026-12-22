@@ -71,12 +71,17 @@ def _history(series: PriceSeries, day: date) -> list[Decimal]:
 
 
 def _market(tickers: list[str]) -> str:
-    markets = {market_for(ticker) for ticker in tickers}
-    if None in markets:
+    markets = [market for ticker in tickers if (market := market_for(ticker)) is not None]
+    if len(markets) != len(tickers):
         raise LabError("El laboratorio solo acepta activos de EE. UU., de la BMV (.MX) y cripto (-USD).")
-    if len(markets) != 1:
+    if len(set(markets)) != 1:
         raise LabError("Usa activos de un solo mercado por simulación: EE. UU., BMV o cripto.")
-    return markets.pop()
+    return markets[0]
+
+
+def usable(series: PriceSeries) -> PriceSeries:
+    """Drop closes no trade could happen at (zero, negative or not a number)."""
+    return [(day, close) for day, close in series if close.is_finite() and close > 0]
 
 
 def trading_days(strategy: str, data: LabData, start: date) -> list[date]:
@@ -185,7 +190,12 @@ def replay(config: LabConfig, data: LabData, days: list[date]) -> dict[str, Any]
         rate = Decimal(1) if market == "mx" else close_on(data.fx, day)
         if rate is None:
             raise LabError(f"No hay tipo de cambio guardado para el {day.isoformat()}.")
-        prices = {ticker: close_on(series, day) * rate for ticker, series in data.prices.items()}
+        prices = {}
+        for ticker, series in data.prices.items():
+            close = close_on(series, day)
+            if close is None:
+                raise LabError(f"No hay precio guardado de {ticker} para el {day.isoformat()}.")
+            prices[ticker] = close * rate
         while cursor < len(events) and events[cursor][0] <= day:
             _, ticker, amount = events[cursor]
             account.cash += account.shares.get(ticker, Decimal(0)) * amount * rate

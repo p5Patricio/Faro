@@ -9,13 +9,13 @@ from __future__ import annotations
 
 from datetime import date
 from decimal import Decimal
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from api.dependencies import get_repository
-from brain.botlab.engine import LabConfig, LabData, LabError, run_lab
+from brain.botlab.engine import LabConfig, LabData, LabError, run_lab, usable
 from brain.simulator.valuation import PriceSeries
 from brain.trading_costs import BROKERS, VERIFIED_ON, yearly_buying_cost
 from collector.local_repository import LocalPostgresRepository
@@ -36,7 +36,7 @@ COSTS_NOTE = (
     "Interactive Brokers puede sumar IVA. No incluye impuestos ni el diferencial entre compra y venta."
 )
 
-Ticker = Annotated[str, Field(min_length=1, max_length=32)]
+Ticker = Annotated[str, Field(min_length=1, max_length=32, pattern=r"^[A-Za-z0-9 .^=-]+$")]
 
 
 class RunPayload(BaseModel):
@@ -69,14 +69,14 @@ def compare_costs(
         raise HTTPException(status_code=503, detail="No hay tipo de cambio guardado para comparar costos.")
     fx_date, fx = latest
     amount = Decimal(amount_cents) / 100
-    items = []
+    items: list[dict[str, Any]] = []
     for broker in BROKERS.values():
         if market not in broker.markets:
             continue
         cost = yearly_buying_cost(broker.key, market, amount, purchases, fx)
         items.append({
             "broker": broker.key, "label": broker.label, "has_api": broker.has_api, "fees": broker.fees,
-            "residents": broker.residents, "sources": broker.sources, "yearly_cents": int(round(cost * 100)),
+            "residents": broker.residents, "sources": broker.sources, "yearly_cents": round(cost * 100),
             "pct": round(float(cost / (amount * purchases)) * 100, 2),
         })
     items.sort(key=lambda item: item["yearly_cents"])
@@ -93,7 +93,7 @@ def run(payload: RunPayload, repository: SimulatorRepository = Depends(get_lab_r
     config = LabConfig(strategy=payload.strategy, broker=payload.broker, frequency=payload.frequency,
                        capital=Decimal(payload.capital_cents) / 100)
     try:
-        closes = repository.daily_closes([*tickers, FX_TICKER])
+        closes = {key: usable(rows) for key, rows in repository.daily_closes([*tickers, FX_TICKER]).items()}
         fx: PriceSeries = closes.pop(FX_TICKER)
         missing = [ticker for ticker in tickers if not closes[ticker]]
         if missing:
