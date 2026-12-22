@@ -7,8 +7,10 @@ Pure functions, no database. The rules that keep a replay honest:
   currency conversion. Long only, no leverage: a bot can never spend more than its cash.
 - The result is always compared with buying the same tickers once and holding them.
 
-Money is ``Decimal`` MXN internally and integer cents in the output. Dividends are kept as
-cash, before taxes. Taxes are not simulated. Informational only: not a forecast or advice.
+- Every rule reinvests its dividends, so a bot never wins just because holding left them idle.
+
+Money is ``Decimal`` MXN internally and integer cents in the output. Dividends count before
+taxes. Taxes are not simulated. Informational only: not a forecast or advice.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ TREND_BARS = 200
 MOMENTUM_BARS = 126
 MIN_DAYS = 60
 REBALANCE_BAND = Decimal("0.01")
+MAX_REINVEST_FEE = Decimal("0.01")  # a dividend waits as cash while buying with it costs more than this
 STRATEGIES = ("trend", "momentum", "rebalance", "model")
 Signals = dict[str, list[tuple[date, str]]]  # ascending (date, BUY | SELL | HOLD)
 
@@ -144,6 +147,7 @@ class _Account:
         self.shares: dict[str, Decimal] = {}
         self.commission = self.slippage = self.deposit = Decimal(0)
         self.trades: list[dict[str, Any]] = []
+        self.dividends: dict[str, Decimal] = {}  # received and not reinvested yet; part of ``cash``
 
     def trade(self, side: str, ticker: str, day: date, amount: Decimal | None, price: Decimal,
               rate: Decimal) -> None:
@@ -172,6 +176,16 @@ class _Account:
         self.trades.append({"date": day.isoformat(), "ticker": ticker, "side": side,
                             "amount_cents": _cents(notional), "cost_cents": _cents(fee)})
 
+    def reinvest(self, day: date, prices: dict[str, Decimal], rate: Decimal) -> None:
+        """Buy more of each held ticker with the dividends it paid."""
+        for ticker, amount in sorted(self.dividends.items()):
+            if self.shares.get(ticker, Decimal(0)) <= 0:
+                del self.dividends[ticker]  # sold since: the money is ordinary cash now
+            elif self._fee("buy", amount, prices[ticker], rate) <= amount * MAX_REINVEST_FEE:
+                before = self.cash
+                self.trade("buy", ticker, day, amount, prices[ticker], rate)
+                self.dividends[ticker] -= before - self.cash
+
     def _fee(self, side: str, notional: Decimal, fill: Decimal, rate: Decimal) -> Decimal:
         return order_cost(self.config.broker, self.market, side, notional / rate, fill / rate) * rate
 
@@ -198,17 +212,19 @@ def replay(config: LabConfig, data: LabData, days: list[date]) -> dict[str, Any]
             prices[ticker] = close * rate
         while cursor < len(events) and events[cursor][0] <= day:
             _, ticker, amount = events[cursor]
-            account.cash += account.shares.get(ticker, Decimal(0)) * amount * rate
+            paid = account.shares.get(ticker, Decimal(0)) * amount * rate
+            if paid > 0:
+                account.cash += paid
+                account.dividends[ticker] = account.dividends.get(ticker, Decimal(0)) + paid
             cursor += 1
         if previous is None:
             account.deposit = deposit_cost(config.broker, market, config.capital / rate) * rate
             account.cash -= account.deposit
-        decides = previous is None or (
-            config.strategy == "model"
-            or (config.strategy != "hold" and _period(day, config.frequency) != _period(previous, config.frequency))
-        )
-        if decides:
+        new_period = previous is None or _period(day, config.frequency) != _period(previous, config.frequency)
+        if previous is None or config.strategy == "model" or (new_period and config.strategy != "hold"):
             _decide(account, data, day, prices, rate, weight)
+        if new_period and config.strategy != "rebalance":  # rebalancing already puts all the cash to work
+            account.reinvest(day, prices, rate)
         equity.append(account.cash + sum(qty * prices[ticker] for ticker, qty in account.shares.items()))
         previous = day
     return {"equity": equity, "trades": account.trades, "commission": account.commission,

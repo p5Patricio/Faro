@@ -27,9 +27,10 @@ FX_TICKER = "MXN=X"
 _UNAVAILABLE = "Base de datos no disponible para el laboratorio de bots"
 DISCLAIMER = (
     "Simulación informativa con precios de cierre reales; no envía órdenes ni es una recomendación. Incluye "
-    "comisiones, deslizamiento supuesto de 0.05% por orden y dividendos antes de impuestos. No incluye impuestos, "
-    "el costo de retirar el dinero ni el diferencial cambiario de GBM, que no encontramos publicado. Elegir hoy "
-    "activos que ya sabes que subieron mejora cualquier resultado."
+    "comisiones, deslizamiento supuesto de 0.05% por orden y dividendos antes de impuestos, que se reinvierten "
+    "cuando la comisión no pasa de 1%. No incluye impuestos, el costo de retirar el dinero ni el diferencial "
+    "cambiario de GBM, que no encontramos publicado. Elegir hoy activos que ya sabes que subieron mejora "
+    "cualquier resultado."
 )
 COSTS_NOTE = (
     "Costo anual de depositar pesos y comprar cada vez, con las tarifas publicadas del primer nivel de volumen. "
