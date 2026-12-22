@@ -23,6 +23,7 @@ export interface SimPoint {
   date: string;
   value_cents: number;
   invested_cents: number;
+  dividends_cents: number;
   '^GSPC': number;
   '^MXX': number;
 }
@@ -38,6 +39,7 @@ export interface SimDetail {
     invested_cents: number;
     gain_cents: number;
     gain_pct: number | null;
+    dividends_cents: number;
     benchmarks: { '^GSPC': number; '^MXX': number };
   } | null;
   disclaimer: string;

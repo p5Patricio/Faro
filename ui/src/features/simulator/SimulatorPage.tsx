@@ -110,13 +110,14 @@ function TradeForm({ portfolioId }: { portfolioId: string }) {
   );
 }
 
-function Tile({ label, value, tone }: { label: string; value: string; tone?: 'good' | 'bad' }) {
+function Tile({ label, value, tone, hint }: { label: string; value: string; tone?: 'good' | 'bad'; hint?: string }) {
   return (
     <div className="rounded-lg border border-hairline/70 bg-surface p-4">
       <p className="text-xs text-ink-secondary">{label}</p>
       <p className={cn('mt-1 text-xl font-semibold tabular-nums', tone === 'good' ? 'text-status-good' : tone === 'bad' ? 'text-status-critical' : 'text-ink')}>
         {value}
       </p>
+      {hint ? <p className="mt-0.5 text-[11px] text-ink-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -151,7 +152,11 @@ function PortfolioDetail({ data, onDeleted }: { data: SimDetail; onDeleted: () =
     <div className="space-y-4">
       {summary ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Tile label={`Vale hoy (${formatShortDate(summary.as_of)})`} value={money(summary.value_cents)} />
+          <Tile
+            label={`Vale hoy (${formatShortDate(summary.as_of)})`}
+            value={money(summary.value_cents)}
+            hint={summary.dividends_cents > 0 ? `Incluye ${money(summary.dividends_cents)} de dividendos en efectivo` : undefined}
+          />
           <Tile label="Dinero que pusiste" value={money(summary.invested_cents)} />
           <Tile
             label="Ganancia o pérdida"

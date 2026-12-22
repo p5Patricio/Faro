@@ -5,6 +5,10 @@ date (or the last close before it), converted to MXN with the ``MXN=X`` close
 of that day. The same cash flows are replayed into benchmark indices so the
 portfolio can be compared with "the same money in the S&P 500 / IPC".
 
+Cash dividends are paid on shares held before each ex-dividend date, converted
+to MXN with that day's ``MXN=X`` close, and kept as cash (not reinvested). They
+count in the portfolio value; the benchmarks are price indices without them.
+
 Money is ``Decimal`` internally and integer MXN cents in the output.
 Informational only: nothing here is a forecast or advice.
 """
@@ -79,6 +83,7 @@ def simulate(
     prices: dict[str, PriceSeries],
     fx: PriceSeries,
     benchmarks: dict[str, PriceSeries],
+    dividends: dict[str, PriceSeries] | None = None,
 ) -> dict[str, Any]:
     """Replay ``trades`` day by day from the first trade to the last price.
 
@@ -98,6 +103,12 @@ def simulate(
     holdings: dict[str, Decimal] = {}
     bench_units = {name: Decimal(0) for name in benchmarks}
     invested = Decimal(0)
+    cash_dividends = Decimal(0)
+    events = sorted(
+        (ex_date, ticker, amount) for ticker, rows in (dividends or {}).items() for ex_date, amount in rows
+        if ex_date > ordered[0].trade_date
+    )
+    event_cursor = 0
     cursor = 0
     series: list[dict[str, Any]] = []
 
@@ -122,15 +133,34 @@ def simulate(
             if bench_price:
                 bench_units[name] = max(Decimal(0), bench_units[name] - cash / bench_price)
 
+    def pay_dividend(ex_date: date, ticker: str, amount: Decimal) -> None:
+        nonlocal cash_dividends
+        held = holdings.get(ticker, Decimal(0))
+        if held <= 0:
+            return
+        if currency_for(ticker) == "MXN":
+            cash_dividends += held * amount
+        elif (rate := close_on(fx, ex_date)) is not None:
+            cash_dividends += held * amount * rate
+
     for day in days:
+        # Entitlement: shares owned before the ex-date, i.e. trades dated strictly before it.
+        while event_cursor < len(events) and events[event_cursor][0] <= day:
+            ex_date, ticker, amount = events[event_cursor]
+            while cursor < len(ordered) and ordered[cursor].trade_date < ex_date:
+                apply(ordered[cursor])
+                cursor += 1
+            pay_dividend(ex_date, ticker, amount)
+            event_cursor += 1
         while cursor < len(ordered) and ordered[cursor].trade_date <= day:
             apply(ordered[cursor])
             cursor += 1
-        value = sum(
+        value = cash_dividends + sum(
             (qty * (pricer.mxn(ticker, day) or Decimal(0)) for ticker, qty in holdings.items()), Decimal(0)
         )
         row: dict[str, Any] = {
-            "date": day.isoformat(), "value_cents": _cents(value), "invested_cents": _cents(invested)
+            "date": day.isoformat(), "value_cents": _cents(value), "invested_cents": _cents(invested),
+            "dividends_cents": _cents(cash_dividends),
         }
         for name, units in bench_units.items():
             row[name] = _cents(units * (pricer.mxn(name, day) or Decimal(0)))
@@ -155,6 +185,7 @@ def simulate(
             "invested_cents": last["invested_cents"],
             "gain_cents": gain,
             "gain_pct": round(gain / last["invested_cents"] * 100, 2) if last["invested_cents"] > 0 else None,
+            "dividends_cents": last["dividends_cents"],
             "benchmarks": {name: last[name] for name in benchmarks},
         }
     return {"positions": positions, "series": series, "summary": summary}
