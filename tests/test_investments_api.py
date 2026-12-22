@@ -21,7 +21,7 @@ def client(repository: LocalPostgresRepository) -> Iterator[TestClient]:
 
 
 def _operation(account_id: str, **fields) -> dict:
-    return {"client_id": str(uuid.uuid4()), "account_id": account_id, "symbol": "voo",
+    return {"client_id": str(uuid.uuid4()), "account_id": account_id, "symbol": "spy",
             "instrument_type": "etf", "currency": "USD", "fx_rate_to_mxn": "17.25",
             "fx_rate_date": "2026-01-05", "fx_source": "banxico_fix", **fields}
 
@@ -41,7 +41,7 @@ def test_runtime_scenario_buy_sell_dividend_and_yearly_worksheet(client: TestCli
     assert client.put("/api/investments/transactions", json=dividend).status_code == 200
 
     positions = client.get("/api/investments/positions").json()["positions"]
-    assert positions == [{"account_id": account["id"], "account_name": "GBM SIC", "symbol": "VOO",
+    assert positions == [{"account_id": account["id"], "account_name": "GBM SIC", "symbol": "SPY",
                           "instrument_type": "etf", "quantity": "3", "cost_basis_mxn_cents": 2_587_500,
                           "average_cost_mxn_cents": "862500.0000"}]
 
@@ -49,7 +49,7 @@ def test_runtime_scenario_buy_sell_dividend_and_yearly_worksheet(client: TestCli
     assert worksheet["sales"][0]["gain_mxn_cents"] == 1_080_000 - 862_500
     csv_text = client.get("/api/investments/worksheet", params={"year": 2026, "format": "csv"}).text
     assert (
-        "venta,2026-03-02,GBM SIC,GBM,VOO,etf,venta,1,USD,18.00000000,"
+        "venta,2026-03-02,GBM SIC,GBM,SPY,etf,venta,1,USD,18.00000000,"
         "2026-03-01,10800.00,8625.00,2175.00"
     ) in csv_text
     assert "resumen,,GBM SIC,GBM,,,dividend,,MXN,,,180.00,,,18.00" in csv_text

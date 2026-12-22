@@ -170,7 +170,7 @@ const HEATMAP = [
 const POSITIONS = {
   disclaimer: 'Informativo: no es un cálculo de impuestos.',
   positions: [
-    { account_id: 'a1', account_name: 'GBM SIC', symbol: 'VOO', instrument_type: 'etf', quantity: '3', cost_basis_mxn_cents: 2_587_500, average_cost_mxn_cents: '862500.0000' },
+    { account_id: 'a1', account_name: 'GBM SIC', symbol: 'SPY', instrument_type: 'etf', quantity: '3', cost_basis_mxn_cents: 2_587_500, average_cost_mxn_cents: '862500.0000' },
   ],
 };
 
@@ -236,7 +236,7 @@ const PAGES: Array<[string, () => ReactElement, () => Promise<unknown>]> = [
   ['Macro', () => <MacroOverview />, () => screen.findByText('Inflación anual México (INPC)')],
   ['Mapa de calor', () => <HeatmapDashboard />, () => screen.findByRole('group', { name: /Mapa de calor del mercado/ })],
   ['Finanzas', () => <FinanceDashboard />, () => screen.findByRole('tablist')],
-  ['Inversiones', () => <InvestmentsDashboard />, () => screen.findByText('VOO')],
+  ['Inversiones', () => <InvestmentsDashboard />, () => screen.findByText('SPY')],
   ['Telegram', () => <TelegramPage />, () => screen.findByText('MSFT cambió a BUY')],
 ];
 

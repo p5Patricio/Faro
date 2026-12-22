@@ -28,7 +28,7 @@ function fixtures(): Record<string, unknown> {
       bill('b3', 'Gas', '2026-12-22', 30000, 'paid'),
       bill('b4', 'Seguro', '2027-01-15', 120000),
     ],
-    '/investments/positions': { positions: [{ account_id: 'a', account_name: null, symbol: 'VOO', instrument_type: 'etf', quantity: '1', cost_basis_mxn_cents: 900000, average_cost_mxn_cents: null }] },
+    '/investments/positions': { positions: [{ account_id: 'a', account_name: null, symbol: 'SPY', instrument_type: 'etf', quantity: '1', cost_basis_mxn_cents: 900000, average_cost_mxn_cents: null }] },
     '/dashboard/signals': { as_of: '', data_sufficient: true, reason: null, promising: [{ ticker: 'MSFT', name: 'Microsoft', asset_class: 'equity', signal: 'BUY', confidence: 0.8, expected_return: null, predicted_at: null }], discard: [], crypto: [] },
     '/news': { as_of: '', data_sufficient: true, reason: null, configured: true, sentiment_summary: {}, items: [{ ticker: 'MSFT', headline: 'Resultados superan expectativas', source: null, url: null, published_at: null, sentiment_score: 1, sentiment_label: 'positive' }] },
   };

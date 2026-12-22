@@ -29,7 +29,7 @@ Diseño (fase 3) para que Faro guarde lo necesario para **conciliar contra las c
 | `account_id` | `uuid` FK | |
 | `trade_date` | `date` | fecha de la operación (no de liquidación) |
 | `kind` | `text` | `buy`, `sell`, `dividend`, `fibra_distribution` (resultado fiscal), `capital_return` (reembolso de capital), `interest`, `fee`, `split` |
-| `symbol` | `text` | `FUNO11`, `AAPL`, `VOO`, `BTC`, `CETES28`… |
+| `symbol` | `text` | `FUNO11`, `AAPL`, `SPY`, `BTC`, `CETES28`… |
 | `instrument_type` | `text` | `accion_mx`, `accion_sic`, `etf`, `fibra`, `fondo`, `deuda`, `cripto`, `otro` |
 | `quantity` | `numeric(28,10)` | títulos (compra/venta), factor (split: 10 = 10 por 1) |
 | `price` | `numeric(28,10)` | precio unitario en moneda nativa (compra/venta) |
