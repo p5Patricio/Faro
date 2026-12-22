@@ -15,6 +15,7 @@ from api.dependencies import APP_CONFIG, close_pool, get_app_config, get_reposit
 from api.rate_limit import FixedWindowRateLimiter, client_key_for
 from api.routers.ai import router as ai_router
 from api.routers.backtests import router as backtests_router
+from api.routers.bot_lab import router as bot_lab_router
 from api.routers.cfdi import router as cfdi_router
 from api.routers.dashboard import router as dashboard_router
 from api.routers.finance import router as finance_router
@@ -89,6 +90,7 @@ app.include_router(markets_router, prefix="/api")
 app.include_router(macro_router, prefix="/api")
 app.include_router(investments_router, prefix="/api/investments")
 app.include_router(simulator_router, prefix="/api/simulator")
+app.include_router(bot_lab_router, prefix="/api/bot-lab")
 app.include_router(cfdi_router, prefix="/api/finance/cfdi")
 app.include_router(retentions_router, prefix="/api/investments/retentions")
 app.include_router(dashboard_router, prefix="/api")
