@@ -66,7 +66,8 @@ def test_jobs_have_a_time_limit_and_services_start_at_logon_without_one() -> Non
 
 
 def _run(tmp_path: Path, call: str) -> subprocess.Popen:
-    code = f"import sys; from pathlib import Path; from ops import windows_tasks as wt; logs = Path({str(tmp_path)!r}); {call}"
+    setup = "import sys; from pathlib import Path; from ops import windows_tasks as wt"
+    code = f"{setup}; logs = Path({str(tmp_path)!r}); {call}"
     return subprocess.Popen([sys.executable, "-c", code], cwd=wt.REPO_ROOT)
 
 
@@ -76,7 +77,8 @@ def _log(tmp_path: Path) -> str:
 
 @windows_only
 def test_a_failing_step_does_not_stop_the_chain_but_is_reported(tmp_path: Path) -> None:
-    steps = "[[wt.python_exe(), '-c', 'import sys; print(\"señal\"); sys.exit(3)'], [wt.python_exe(), '-c', 'print(\"second\")']]"
+    first = "[wt.python_exe(), '-c', 'import sys; print(\"señal\"); sys.exit(3)']"
+    steps = f"[{first}, [wt.python_exe(), '-c', 'print(\"second\")']]"
     assert _run(tmp_path, f"sys.exit(wt.run_job('faro-x', {steps}, 60, logs_dir=logs))").wait(60) == 3
     assert "señal" in _log(tmp_path) and "second" in _log(tmp_path)
 
@@ -95,7 +97,8 @@ def _assert_silent(beat: Path) -> None:
 def test_time_limit_ends_the_job_and_its_children(tmp_path: Path) -> None:
     beat = tmp_path / "beat"
     child = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {HEARTBEAT.format(beat=str(beat))!r}])"
-    assert _run(tmp_path, f"sys.exit(wt.run_job('faro-x', [[wt.python_exe(), '-c', {child!r}]], 3, logs_dir=logs))").wait(60) == 124
+    call = f"sys.exit(wt.run_job('faro-x', [[wt.python_exe(), '-c', {child!r}]], 3, logs_dir=logs))"
+    assert _run(tmp_path, call).wait(60) == 124
     _assert_silent(beat)
     assert "time limit" in _log(tmp_path)
 
@@ -103,7 +106,8 @@ def test_time_limit_ends_the_job_and_its_children(tmp_path: Path) -> None:
 @windows_only
 def test_ending_the_task_process_stops_its_service(tmp_path: Path) -> None:
     beat = tmp_path / "beat"
-    process = _run(tmp_path, f"wt.run_service('faro-x', [], [wt.python_exe(), '-c', {HEARTBEAT.format(beat=str(beat))!r}], logs_dir=logs)")
+    server = f"[wt.python_exe(), '-c', {HEARTBEAT.format(beat=str(beat))!r}]"
+    process = _run(tmp_path, f"wt.run_service('faro-x', [], {server}, logs_dir=logs)")
     deadline = time.monotonic() + 30
     while not beat.exists() and time.monotonic() < deadline:
         time.sleep(0.05)
@@ -136,4 +140,23 @@ def test_a_log_open_in_another_program_does_not_stop_the_job(tmp_path: Path) -> 
     log = tmp_path / "faro-x.log"
     log.write_text("o" * (wt.MAX_LOG_BYTES + 1), encoding="utf-8")
     with log.open(encoding="utf-8"):
-        assert _run(tmp_path, "sys.exit(wt.run_job('faro-x', [[wt.python_exe(), '-c', 'print(1)']], 60, logs_dir=logs))").wait(60) == 0
+        call = "sys.exit(wt.run_job('faro-x', [[wt.python_exe(), '-c', 'print(1)']], 60, logs_dir=logs))"
+        assert _run(tmp_path, call).wait(60) == 0
+
+
+@windows_only
+def test_a_command_that_cannot_start_is_logged_as_a_failure(tmp_path: Path) -> None:
+    call = "sys.exit(wt.run_job('faro-x', [['C:/missing/node.exe']], 60, logs_dir=logs))"
+    assert _run(tmp_path, call).wait(60) == 127
+    assert "C:/missing/node.exe" in _log(tmp_path)
+
+
+@windows_only
+def test_an_unexpected_error_reaches_the_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken(*args, **kwargs):
+        raise RuntimeError("synthetic")
+
+    monkeypatch.setattr(wt, "LOGS_DIR", tmp_path)
+    monkeypatch.setattr(wt, "run_job", broken)
+    assert wt.main(["run", "faro-backup"]) == 1
+    assert "RuntimeError: synthetic" in (tmp_path / "faro-backup.log").read_text(encoding="utf-8")

@@ -139,6 +139,9 @@ def test_windows_finds_the_tools_outside_the_path_and_refuses_a_linux_folder(
     assert backup_db.main(["--dest", str(tmp_path / "out")]) == 0
     assert (calls["pg_dump"], calls["gpg"]) == (str(pg_dump), str(gpg))
 
+    monkeypatch.setattr(Path, "mkdir", lambda self, **kw: None)
+    assert backup_db.main(["--dest", r"\\nas\backups\faro"]) == 0
+
     with pytest.raises(SystemExit):
         backup_db.main(["--dest", "/mnt/c/Respaldos/Faro"])
     assert "Linux" in capsys.readouterr().err

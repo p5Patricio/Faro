@@ -22,7 +22,8 @@ Start-ScheduledTask -TaskPath \Faro\ -TaskName faro-api
 ```
 
 - **Time limits**: every job has one; when it passes, the job and all its processes end with code 124.
-- **Logs**: `logs/<task>.log`, rotated to `.log.1` above 2 MB.
+- **Logs**: `logs/<task>.log`. A log above 2 MB becomes `.log.1` the next time its task starts. If another
+  program locks the log, that run writes `logs/<task>.<pid>.log` instead.
 - **Missed runs** happen once the computer is on and the user is signed in.
 - **Backups**: `pg_dump` and `gpg` are found under `C:\Program Files` (PostgreSQL and Git) when they are
   not on the PATH. `FARO_BACKUP_DIR` must be a Windows folder; a `/mnt/c/...` value is refused.

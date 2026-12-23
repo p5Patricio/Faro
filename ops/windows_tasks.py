@@ -21,6 +21,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import traceback
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -36,6 +37,7 @@ SITE_DIR = REPO_ROOT / "ops" / "windows_site"
 TASK_FOLDER = "\\Faro\\"
 MAX_LOG_BYTES = 2_000_000
 TIME_LIMIT_EXIT_CODE = 124
+NOT_STARTED_EXIT_CODE = 127
 _MAX_RESTART_DELAY_SECONDS = 60
 _STABLE_SECONDS = 300
 
@@ -190,10 +192,14 @@ def _execute(argv: Argv, log: IO[str], cwd: Path = REPO_ROOT, timeout: float | N
     """Run one command without a window. When ``timeout`` passes, end this whole
     process tree, this process included, with ``TIME_LIMIT_EXIT_CODE``."""
     job = _own_job_object()
-    process = subprocess.Popen(
-        argv, cwd=cwd, env=child_environment(), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
-        creationflags=subprocess.CREATE_NO_WINDOW,
-    )
+    try:
+        process = subprocess.Popen(
+            argv, cwd=cwd, env=child_environment(), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
+            creationflags=subprocess.CREATE_NO_WINDOW,
+        )
+    except OSError as error:
+        _note(log, f"cannot start {argv[0]}: {error}")
+        return NOT_STARTED_EXIT_CODE
     use_full_speed(int(process._handle))  # Node has no sitecustomize
     try:
         return process.wait(timeout)
@@ -350,7 +356,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     if os.name != "nt":
         parser.error("this command needs Windows; in Linux use ops/linux/install_systemd.sh")
     if args.command == "run":
-        return run(args.name)
+        try:
+            return run(args.name)
+        except Exception:
+            # pythonw has no stderr: without this the reason would be lost.
+            with _open_log(args.name, LOGS_DIR) as log:
+                _note(log, traceback.format_exc())
+            return 1
     if args.command == "register":
         register(dry_run=args.dry_run)
     else:

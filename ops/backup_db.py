@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -232,7 +233,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.dest is None:
         parser.error("--dest or FARO_BACKUP_DIR is required")
-    if os.name == "nt" and args.dest.as_posix().startswith("/"):
+    if os.name == "nt" and re.match("/(?!/)", args.dest.as_posix()):  # //server/share is fine
         # Windows would silently create C:\mnt\c\... instead.
         parser.error(f"{args.dest.as_posix()} is a Linux folder; set FARO_BACKUP_DIR to a Windows one")
     if args.keep < 1:
