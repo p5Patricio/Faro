@@ -225,6 +225,22 @@ export function HomePage() {
                 <SignalRow key={`${item.signal}-${item.ticker}`} item={item} />
               ))}
             </ul>
+            {signals.data?.revoked?.length ? (
+              <details className="mt-3 border-t border-hairline/60 pt-3 text-xs text-ink-secondary">
+                <summary className="cursor-pointer">
+                  {signals.data.revoked.length === 1
+                    ? '1 señal oculta por no superar al S&P 500'
+                    : `${signals.data.revoked.length} señales ocultas por no superar al S&P 500`}
+                </summary>
+                <ul className="mt-2 space-y-1">
+                  {signals.data.revoked.map((item) => (
+                    <li key={item.ticker}>
+                      {item.ticker}: {item.mean_excess_pct.toLocaleString('es-MX')} puntos contra el índice en {item.calls} señales
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </State>
         </Panel>
         <Panel title="Noticias que importan" actions={<Link to="/mercados" className="text-xs font-medium text-cobalt hover:underline">Ver más</Link>}>

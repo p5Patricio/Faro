@@ -24,13 +24,13 @@ def get_dashboard_signals(
     limit: int = Query(default=5, ge=1, le=50),
     repository: DashboardRepository | None = Depends(get_dashboard_repository),
 ):
-    rows = run_db(
+    rows, licenses = run_db(
         repository,
         endpoint="get_dashboard_signals",
         subject="las señales de predicción",
-        action=lambda repo: repo.get_latest_predictions(),
+        action=lambda repo: (repo.get_latest_predictions(), repo.get_signal_licenses()),
     )
-    return build_signals_response(rows, limit=limit, now=datetime.now(tz=UTC))
+    return build_signals_response(rows, licenses, limit=limit, now=datetime.now(tz=UTC))
 
 
 @router.get("/dashboard/crypto")

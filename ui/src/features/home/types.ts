@@ -26,6 +26,15 @@ export interface DashboardSignalItem {
   confidence: number | null;
   expected_return: number | null;
   predicted_at: string | null;
+  license?: 'active' | 'trial' | 'revoked';
+}
+
+/** A ticker hidden because its past signals did not beat the S&P 500. */
+export interface RevokedSignal {
+  ticker: string;
+  name: string;
+  calls: number;
+  mean_excess_pct: number;
 }
 
 export interface DashboardSignalsResponse {
@@ -35,6 +44,7 @@ export interface DashboardSignalsResponse {
   promising: DashboardSignalItem[];
   discard: DashboardSignalItem[];
   crypto: DashboardSignalItem[];
+  revoked?: RevokedSignal[];
 }
 
 export interface CryptoSummaryItem {

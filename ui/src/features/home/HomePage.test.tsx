@@ -29,7 +29,7 @@ function fixtures(): Record<string, unknown> {
       bill('b4', 'Seguro', '2027-01-15', 120000),
     ],
     '/investments/positions': { positions: [{ account_id: 'a', account_name: null, symbol: 'SPY', instrument_type: 'etf', quantity: '1', cost_basis_mxn_cents: 900000, average_cost_mxn_cents: null }] },
-    '/dashboard/signals': { as_of: '', data_sufficient: true, reason: null, promising: [{ ticker: 'MSFT', name: 'Microsoft', asset_class: 'equity', signal: 'BUY', confidence: 0.8, expected_return: null, predicted_at: null }], discard: [], crypto: [] },
+    '/dashboard/signals': { as_of: '', data_sufficient: true, reason: null, promising: [{ ticker: 'MSFT', name: 'Microsoft', asset_class: 'equity', signal: 'BUY', confidence: 0.8, expected_return: null, predicted_at: null }], discard: [], crypto: [], revoked: [{ ticker: 'INTC', name: 'Intel', calls: 6, mean_excess_pct: -1.5 }] },
     '/news': { as_of: '', data_sufficient: true, reason: null, configured: true, sentiment_summary: {}, items: [{ ticker: 'MSFT', headline: 'Resultados superan expectativas', source: null, url: null, published_at: null, sentiment_score: 1, sentiment_label: 'positive' }] },
   };
 }
@@ -162,6 +162,13 @@ describe('HomePage', () => {
         expect.objectContaining({ params: expect.objectContaining({ month: '2026-11' }) }),
       ),
     );
+  });
+  it('says which signals are hidden for not beating the index', async () => {
+    mockEndpoints();
+    renderHome();
+
+    expect(await screen.findByText('1 señal oculta por no superar al S&P 500')).toBeInTheDocument();
+    expect(screen.getByText(/INTC: -1.5 puntos contra el índice en 6 señales/)).toBeInTheDocument();
   });
   it('shows signals and news only in the personal space', async () => {
     window.localStorage.setItem(SPACE_STORAGE_KEY, 'familia');
