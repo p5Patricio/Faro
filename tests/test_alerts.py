@@ -14,8 +14,9 @@ def _feedback(evaluated: int, accuracy: float | None = None, mean_return: float 
     return SimpleNamespace(
         summary={
             "evaluated_predictions": evaluated,
-            "accuracy": accuracy,
-            "mean_outcome_return": mean_return,
+            "directional_predictions": evaluated,
+            "directional_accuracy": accuracy,
+            "mean_signal_return": mean_return,
         }
     )
 

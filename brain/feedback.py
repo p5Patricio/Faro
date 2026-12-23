@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import pandas as pd
 
+DIRECTIONAL_ACTIONS = ("BUY", "SELL")
+
 
 @dataclass(frozen=True)
 class FeedbackReport:
@@ -18,9 +20,11 @@ def analyze_prediction_feedback(feedback: pd.DataFrame) -> FeedbackReport:
         return FeedbackReport(
             summary={
                 "evaluated_predictions": 0,
+                "abstentions": 0,
                 "accuracy": None,
                 "mean_outcome_return": None,
                 "total_outcome_return": None,
+                **_directional_summary(pd.DataFrame()),
             },
             by_action=[],
             by_confidence_bucket=[],
@@ -45,6 +49,8 @@ def analyze_prediction_feedback(feedback: pd.DataFrame) -> FeedbackReport:
         "mean_confidence": _nullable_float(evaluated["confidence"].mean()),
         "mean_outcome_return": _nullable_float(evaluated["outcome_return"].mean()),
         "total_outcome_return": _nullable_float(evaluated["outcome_return"].sum()),
+        "abstentions": int((~evaluated["predicted_action"].isin(DIRECTIONAL_ACTIONS)).sum()),
+        **_directional_summary(evaluated[evaluated["predicted_action"].isin(DIRECTIONAL_ACTIONS)]),
     }
 
     by_action = _group_metrics(evaluated, "predicted_action")
@@ -56,6 +62,34 @@ def analyze_prediction_feedback(feedback: pd.DataFrame) -> FeedbackReport:
         by_action=by_action,
         by_confidence_bucket=by_confidence_bucket,
     )
+
+
+def _directional_summary(calls: pd.DataFrame) -> dict:
+    """Quality of the BUY/SELL calls only.
+
+    HOLD is what the model answers below its confidence threshold, so counting
+    it as a missed call says nothing about the signals actually shown.
+    ``outcome_return`` is always the long side: a SELL earns its opposite.
+    ``calibration_gap`` is mean confidence minus accuracy (positive means
+    overconfident); ``brier_score`` is 0 for perfect and 0.25 for a coin flip.
+    """
+    if calls.empty:
+        return {
+            "directional_predictions": 0,
+            "directional_accuracy": None,
+            "mean_signal_return": None,
+            "brier_score": None,
+            "calibration_gap": None,
+        }
+    correct = calls["is_correct"].astype(float)
+    signal_return = calls["outcome_return"].where(calls["predicted_action"] == "BUY", -calls["outcome_return"])
+    return {
+        "directional_predictions": int(len(calls)),
+        "directional_accuracy": float(correct.mean()),
+        "mean_signal_return": _nullable_float(signal_return.mean()),
+        "brier_score": _nullable_float(((calls["confidence"] - correct) ** 2).mean()),
+        "calibration_gap": _nullable_float((calls["confidence"] - correct).mean()),
+    }
 
 
 def _group_metrics(df: pd.DataFrame, column: str) -> list[dict]:

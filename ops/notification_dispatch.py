@@ -323,9 +323,9 @@ def _model_degradation_events(rule: dict[str, Any], repository: Any, *, now: dat
         summary = analyze_prediction_feedback(group).summary
         event = evaluate_model_degradation(
             model_name=model_name,
-            accuracy=summary.get("accuracy"),
-            mean_outcome_return=summary.get("mean_outcome_return"),
-            evaluated=summary.get("evaluated_predictions", 0),
+            accuracy=summary.get("directional_accuracy"),
+            mean_outcome_return=summary.get("mean_signal_return"),
+            evaluated=summary.get("directional_predictions", 0),
             now=now,
             min_feedback_samples=int(params.get("min_feedback_samples", DEFAULT_MIN_FEEDBACK_SAMPLES)),
             min_accuracy=float(params.get("min_accuracy", DEFAULT_MIN_ACCURACY)),

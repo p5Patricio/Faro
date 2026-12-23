@@ -663,14 +663,14 @@ def test_operational_alerts_endpoint_returns_ok_when_thresholds_pass() -> None:
                 "actual_label": ["BUY", "SELL", "HOLD"],
                 "is_correct": [True, True, True],
                 "confidence": [0.8, 0.7, 0.6],
-                "outcome_return": [0.03, 0.01, 0.0],
+                "outcome_return": [0.03, -0.01, 0.0],
             }
         ),
     )
     override_repository(repository)
     client = TestClient(app)
 
-    response = client.get("/api/alerts/AAPL?min_feedback_samples=3&min_accuracy=0.5")
+    response = client.get("/api/alerts/AAPL?min_feedback_samples=2&min_accuracy=0.5")
 
     clear_overrides()
     assert response.status_code == 200
@@ -707,7 +707,7 @@ def test_operational_alerts_endpoint_reports_stale_prices_and_low_accuracy() -> 
                 "actual_label": ["SELL", "HOLD", "BUY", "BUY"],
                 "is_correct": [False, False, False, False],
                 "confidence": [0.8, 0.7, 0.6, 0.65],
-                "outcome_return": [-0.03, -0.02, -0.01, -0.04],
+                "outcome_return": [-0.03, -0.02, 0.01, 0.04],
             }
         ),
     )

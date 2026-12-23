@@ -118,13 +118,7 @@ def main() -> None:
         "scopes": scopes,
         "selection": {
             "drawdown_penalty": args.drawdown_penalty,
-            "criteria": {
-                "min_total_return": promotion_criteria.min_total_return,
-                "min_profit_factor": promotion_criteria.min_profit_factor,
-                "max_drawdown_floor": promotion_criteria.max_drawdown_floor,
-                "min_active_trades": promotion_criteria.min_active_trades,
-                "require_positive_edge_vs_no_trade": promotion_criteria.require_positive_edge_vs_no_trade,
-            },
+            "criteria": promotion_criteria.as_dict(),
         },
         "available_dataset_count": len(datasets),
         "skipped_assets": skipped_assets,

@@ -159,6 +159,22 @@ export const METRIC_COPY = {
     label: 'Rendimiento acumulado',
     hint: 'Suma de los resultados observados en todas las predicciones evaluadas.',
   },
+  signalAccuracy: {
+    label: 'Acierto de las señales',
+    hint: 'De las veces que el modelo dijo comprar o vender, en qué porcentaje acertó. No cuenta las veces que prefirió esperar.',
+  },
+  confidenceGap: {
+    label: 'Exceso de confianza',
+    hint: 'Confianza promedio menos acierto real. Si es positivo, el modelo se cree más seguro de lo que es.',
+  },
+  signalReturn: {
+    label: 'Resultado por señal',
+    hint: 'Ganancia o pérdida promedio de seguir cada señal, antes de comisiones. En una venta gana si el precio baja.',
+  },
+  abstentions: {
+    label: 'Veces que esperó',
+    hint: 'Predicciones sin confianza suficiente para comprar o vender. No cuentan como error.',
+  },
   modelType: {
     label: 'Tipo de modelo',
     hint: 'Algoritmo estadístico que analiza el historial para generar la señal informativa.',

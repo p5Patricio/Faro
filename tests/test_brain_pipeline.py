@@ -113,6 +113,27 @@ def test_triple_barrier_labels_include_exit_metadata() -> None:
     assert labels["label"].isna().sum() == 4
 
 
+@pytest.mark.parametrize(
+    ("bar", "label", "outcome"),
+    [
+        ({"open": 100.0, "high": 104.0, "low": 98.0}, SELL, -0.015),  # both touched, order unknown: assume the stop
+        ({"open": 103.5, "high": 104.0, "low": 98.0}, BUY, 0.03),  # opened above the target
+        ({"open": 100.0, "high": 104.0, "low": 99.5}, BUY, 0.03),
+        ({"open": 100.0, "high": 101.0, "low": 98.0}, SELL, -0.015),
+    ],
+)
+def test_triple_barrier_resolves_a_bar_that_touches_both_barriers(bar: dict, label: str, outcome: float) -> None:
+    flat = {"open": 100.0, "high": 100.0, "low": 100.0, "close": 100.0, "volume": 1.0}
+    prices = [
+        {"timestamp": f"2026-01-0{day}", **flat, **(bar if day == 2 else {})}
+        for day in (1, 2)
+    ]
+
+    row = triple_barrier_labels(prices, horizon=1, profit_take=0.03, stop_loss=0.015).iloc[0]
+
+    assert (row["label"], row["outcome_return"]) == (label, outcome)
+
+
 def test_build_supervised_dataset_has_training_columns() -> None:
     dataset = build_supervised_dataset(
         make_prices(100),
@@ -265,6 +286,26 @@ def test_analyze_prediction_feedback_summarizes_errors_and_returns() -> None:
     assert np.isclose(report.summary["total_outcome_return"], 0.02)
     assert {row["predicted_action"] for row in report.by_action} == {"BUY", "SELL", "HOLD"}
     assert report.by_confidence_bucket
+
+
+def test_feedback_does_not_count_abstentions_as_errors() -> None:
+    feedback = pd.DataFrame(
+        {
+            "predicted_action": ["BUY", "SELL", "HOLD", "HOLD"],
+            "actual_label": ["SELL", "SELL", "SELL", "BUY"],
+            "is_correct": [False, True, False, False],
+            "confidence": [0.8, 0.6, 0.4, 0.4],
+            "outcome_return": [-0.015, -0.015, -0.015, 0.03],
+        }
+    )
+
+    summary = analyze_prediction_feedback(feedback).summary
+
+    assert (summary["directional_predictions"], summary["abstentions"]) == (2, 2)
+    assert summary["directional_accuracy"] == 0.5
+    assert summary["mean_signal_return"] == 0.0  # the good SELL offsets the bad BUY
+    assert summary["brier_score"] == pytest.approx((0.8**2 + 0.4**2) / 2)
+    assert summary["calibration_gap"] == pytest.approx(0.2)
 
 
 def test_analyze_prediction_feedback_handles_empty_data() -> None:
@@ -559,7 +600,7 @@ def test_candidate_selection_scores_return_after_risk() -> None:
             "win_rate": 0.55,
             "exposure": 0.40,
         },
-        "baselines": {"no_trade": {"total_return": 0.0}},
+        "baselines": {"no_trade": {"total_return": 0.0}, "buy_and_hold": {"total_return": 0.05}},
     }
     fragile = {
         "scope": "local",
@@ -574,7 +615,7 @@ def test_candidate_selection_scores_return_after_risk() -> None:
             "win_rate": 0.52,
             "exposure": 0.40,
         },
-        "baselines": {"no_trade": {"total_return": 0.0}},
+        "baselines": {"no_trade": {"total_return": 0.0}, "buy_and_hold": {"total_return": 0.05}},
     }
 
     assert score_candidate(strong) > score_candidate(fragile)
@@ -600,7 +641,7 @@ def test_candidate_selection_fails_when_sample_is_too_small() -> None:
             "win_rate": 0.80,
             "exposure": 0.10,
         },
-        "baselines": {"no_trade": {"total_return": 0.0}},
+        "baselines": {"no_trade": {"total_return": 0.0}, "buy_and_hold": {"total_return": 0.05}},
     }
 
     promotion = evaluate_promotion(summary, PromotionCriteria(min_active_trades=20))
@@ -623,12 +664,31 @@ def test_candidate_selection_allows_positive_no_loss_candidate() -> None:
             "win_rate": 1.0,
             "exposure": 0.20,
         },
-        "baselines": {"no_trade": {"total_return": 0.0}},
+        "baselines": {"no_trade": {"total_return": 0.0}, "buy_and_hold": {"total_return": 0.05}},
     }
 
     promotion = evaluate_promotion(summary, PromotionCriteria(min_active_trades=20))
 
     assert promotion["status"] == "pass"
+
+
+@pytest.mark.parametrize(
+    ("baselines", "failure"),
+    [
+        ({"buy_and_hold": {"total_return": 0.12}}, "does_not_beat_buy_and_hold"),
+        ({"no_trade": {"total_return": 0.0}}, "buy_and_hold_baseline_missing"),
+    ],
+)
+def test_promotion_requires_beating_buy_and_hold(baselines: dict, failure: str) -> None:
+    summary = {
+        "model": {"total_return": 0.08, "max_drawdown": -0.02, "profit_factor": 1.5, "active_trade_count": 30},
+        "baselines": baselines,
+    }
+
+    promotion = evaluate_promotion(summary, PromotionCriteria())
+
+    assert promotion["status"] == "fail"
+    assert promotion["failed"] == [failure]
 
 
 def test_run_candidate_matrix_compares_scopes_and_thresholds() -> None:

@@ -46,6 +46,10 @@ def triple_barrier_labels(
 
     This first implementation models a long candidate. A stop-loss touch is
     labeled SELL because the model should avoid or exit that opportunity.
+
+    A daily bar does not say which barrier was touched first. When one bar
+    touches both, the stop is assumed (the conservative reading), unless the bar
+    opened at or above the target, which proves the target came first.
     """
     if horizon < 1:
         raise ValueError("horizon must be at least 1")
@@ -77,15 +81,16 @@ def triple_barrier_labels(
         outcome_return = pd.NA
 
         for _, future in window.iterrows():
+            opened_above = future["open"] >= upper
+            if future["low"] <= lower and not opened_above:
+                label = SELL
+                exit_timestamp = future["timestamp"]
+                outcome_return = -stop_loss
+                break
             if future["high"] >= upper:
                 label = BUY
                 exit_timestamp = future["timestamp"]
                 outcome_return = profit_take
-                break
-            if future["low"] <= lower:
-                label = SELL
-                exit_timestamp = future["timestamp"]
-                outcome_return = -stop_loss
                 break
 
         if pd.isna(exit_timestamp):
