@@ -145,7 +145,12 @@ export function PositionsPanel({
                       <td className="py-2 pr-3 text-right tabular-nums">{formatCents(position.cost_basis_mxn_cents)}</td>
                       {market?.status === 'valued' && market.value_mxn_cents !== null && gain !== null ? (
                         <>
-                          <td className="py-2 pr-3 text-right tabular-nums text-ink">{formatCents(market.value_mxn_cents)}</td>
+                          <td className="py-2 pr-3 text-right tabular-nums text-ink">
+                            {formatCents(market.value_mxn_cents)}
+                            {market.ticker === null && market.price_date ? (
+                              <span className="block text-xs text-ink-muted">Tu precio del {formatShortDate(market.price_date)}</span>
+                            ) : null}
+                          </td>
                           <td className={cn('py-2 text-right tabular-nums', gainTone(gain))}>{formatGain(gain, market.gain_pct)}</td>
                         </>
                       ) : (
