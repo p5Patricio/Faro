@@ -7,7 +7,7 @@ import { apiErrorDetail } from '../../lib/apiError.ts';
 import { queryKeys } from '../../lib/queryKeys.ts';
 import { formatShortDate } from '../finance/lib/format.ts';
 import { getCosts, type Market } from './api.ts';
-import { BODY, FIELD, HEAD, LABEL, money } from './styles.ts';
+import { BODY, FIELD, HEAD, LABEL, money } from '../../lib/formStyles.ts';
 
 /** Yearly cost of depositing pesos and buying at each broker, cheapest first. */
 export function BrokerCosts() {

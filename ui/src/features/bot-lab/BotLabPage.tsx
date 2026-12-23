@@ -7,7 +7,7 @@ import { formatDateOnly } from '../finance/lib/format.ts';
 import { runBot, type BrokerKey, type RunRequest, type Strategy } from './api.ts';
 import { BotRunResult } from './BotRunResult.tsx';
 import { BrokerCosts } from './BrokerCosts.tsx';
-import { FIELD, LABEL } from './styles.ts';
+import { FIELD, LABEL } from '../../lib/formStyles.ts';
 
 const STRATEGIES: Record<Strategy, { label: string; rule: string }> = {
   trend: { label: 'Tendencia', rule: 'Tiene cada activo solo mientras cotiza arriba de su promedio de 200 días.' },

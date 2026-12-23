@@ -1,7 +1,7 @@
 import { Panel } from '../../components/ui/Panel.tsx';
 import type { RunResult } from './api.ts';
 import { EquityChart } from './EquityChart.tsx';
-import { BODY, HEAD, formatDay, money, percent } from './styles.ts';
+import { BODY, HEAD, formatDay, money, percent } from '../../lib/formStyles.ts';
 
 const VERDICT: Record<RunResult['verdict'], string> = {
   consistent: 'Le ganó a comprar y mantener en las dos mitades del periodo. Es una buena señal, no una garantía.',
