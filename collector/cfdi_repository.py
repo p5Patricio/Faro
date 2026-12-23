@@ -22,17 +22,25 @@ class CfdiRepository(LocalPostgresRepository):
         return self.relation_exists("cfdi_documents")
 
     def insert_document(self, document: dict[str, Any]) -> bool:
-        """Insert once per UUID; returns False when it was already imported."""
+        """Insert once per UUID; returns False when it was already imported.
+
+        Invoices stored before quantities were kept get their lines completed when
+        the same file is imported again (same UUID and total)."""
         values = [Jsonb(document[c]) if c == "concepts" else document.get(c) for c in _COLUMNS]
         query = sql.SQL(
-            "INSERT INTO cfdi_documents ({cols}) VALUES ({placeholders}) ON CONFLICT (uuid) DO NOTHING"
+            "INSERT INTO cfdi_documents ({cols}) VALUES ({placeholders}) ON CONFLICT (uuid) "
+            "DO UPDATE SET concepts = EXCLUDED.concepts "
+            "WHERE cfdi_documents.total_cents = EXCLUDED.total_cents "
+            "AND jsonb_path_exists(cfdi_documents.concepts, '$[*] ? (!exists(@.cantidad))') "
+            "RETURNING (xmax = 0) AS created"
         ).format(
             cols=sql.SQL(", ").join(sql.Identifier(c) for c in _COLUMNS),
             placeholders=sql.SQL(", ").join(sql.Placeholder() for _ in _COLUMNS),
         )
         with self._cursor() as cur:
             cur.execute(query, values)
-            return cur.rowcount == 1
+            row = cur.fetchone()
+            return bool(row and row["created"])
 
     def get_documents(self, year: int) -> list[dict[str, Any]]:
         with self._cursor() as cur:

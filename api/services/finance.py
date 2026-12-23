@@ -121,6 +121,20 @@ def trailing_months(month: str, *, count: int) -> list[str]:
     return list(reversed(months))
 
 
+def trailing_baseline(
+    repository: LocalPostgresRepository, categories: list[dict[str, Any]], target_month: str, space: str
+) -> dict[str, Any]:
+    """Average income and spending over the completed months before ``target_month``."""
+    return compute_trailing_baseline(
+        [
+            compute_monthly_summary(
+                repository.get_finance_transactions(month=month, limit=10_000, space=space), categories
+            )
+            for month in trailing_months(target_month, count=TRAILING_MONTHS_CONSIDERED)
+        ]
+    )
+
+
 def build_finance_summary(
     repository: LocalPostgresRepository,
     *,
@@ -143,15 +157,7 @@ def build_finance_summary(
     # month that meets the coverage rule counts (decision D2); the rest
     # are skipped, not averaged in as zeros, and their unconverted rows
     # are still reported through `history`.
-    baseline = compute_trailing_baseline(
-        [
-            compute_monthly_summary(
-                repository.get_finance_transactions(month=trailing_month, limit=10_000, space=space),
-                categories,
-            )
-            for trailing_month in trailing_months(target_month, count=TRAILING_MONTHS_CONSIDERED)
-        ]
-    )
+    baseline = trailing_baseline(repository, categories, target_month, space)
     history_sufficient = baseline["months_used"] > 0
 
     snapshots = repository.get_finance_net_worth_snapshots(limit=1, space=space)
