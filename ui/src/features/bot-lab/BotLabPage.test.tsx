@@ -62,6 +62,12 @@ describe('BotLabPage', () => {
     expect(screen.getByText(/^Resultado del .*2026 al .*2026$/)).toBeInTheDocument();
   });
 
+  it('fills the tickers from an example', async () => {
+    renderWithQuery(<BotLabPage />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'FIBRAS' }));
+    expect((screen.getByLabelText(/Claves separadas/) as HTMLInputElement).value).toMatch(/^FUNO11\.MX, /);
+  });
+
   it('shows why the server refused a run', async () => {
     vi.mocked(axios.post).mockRejectedValue({ isAxiosError: true, response: { data: { detail: 'No hay precios guardados de ZZUS.' } } });
     renderWithQuery(<BotLabPage />);

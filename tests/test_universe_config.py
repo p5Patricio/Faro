@@ -6,8 +6,10 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from brain.trading_costs import market_for
 from collector.main import AssetCollectionConfig, expand_universe_document, load_asset_configs, run_collection
 from collector.providers import HistoricalPriceRequest
+from collector.run_market_data_job import merge_asset_configs
 from collector.universe import (
     PRICE_ONLY_ASSET_CLASSES,
     UniverseDocument,
@@ -286,3 +288,27 @@ def test_etf_and_fibra_members_expand_to_price_only_classes() -> None:
 
     assert classes == {"ZZET": "etf", "ZZFIB11.MX": "fibra"}
     assert set(classes.values()) <= PRICE_ONLY_ASSET_CLASSES
+
+
+def test_etf_and_fibra_catalog_is_price_only_and_usable_by_the_bot_lab() -> None:
+    doc = load_universe_document(UNIVERSE_PATH.parent / "universe.etf_fibra.json")
+    tickers = [member["ticker"] for member in doc.members]
+
+    assert len(tickers) == len(set(tickers))
+    assert {member["asset_class"] for member in doc.members} == {"etf", "fibra"} <= PRICE_ONLY_ASSET_CLASSES
+    assert {market_for(ticker) for ticker in tickers} == {"us", "mx"}
+
+
+def test_a_ticker_in_two_files_is_collected_once_and_the_first_file_wins(tmp_path: Path) -> None:
+    paths = []
+    for name, tickers in (("core", ["ZZA"]), ("public", ["ZZB", "ZZC"]), ("private", ["zzb", "ZZD"])):
+        path = tmp_path / f"{name}.json"
+        path.write_text(json.dumps([
+            {"provider": "fake", "ticker": ticker, "asset_ticker": ticker, "name": name, "asset_class": "etf"}
+            for ticker in tickers]), encoding="utf-8")
+        paths.append(str(path))
+
+    merged = merge_asset_configs(paths[0], paths[1:])
+
+    assert [(config.asset_ticker, config.name) for config in merged] == [
+        ("ZZA", "core"), ("ZZB", "public"), ("ZZC", "public"), ("ZZD", "private")]

@@ -7,7 +7,7 @@ from pathlib import Path
 import psycopg
 
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
-from collector.main import apply_date_overrides, load_asset_configs
+from collector.main import AssetCollectionConfig, apply_date_overrides, load_asset_configs
 from collector.market_data_job import run_market_data_job
 
 
@@ -47,9 +47,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    configs = load_asset_configs(args.assets_file)
-    for markets_file in args.markets_file or []:
-        configs = [*configs, *load_asset_configs(markets_file)]
+    configs = merge_asset_configs(args.assets_file, args.markets_file or [])
     assets = apply_date_overrides(configs, start=args.start, end=args.end)
     with psycopg.connect(LocalPostgresConfig.from_env().dsn, autocommit=True) as connection:
         repository = LocalPostgresRepository(connection=connection)
@@ -78,6 +76,16 @@ def main() -> None:
         out.write_text(json.dumps(payload, indent=2, default=str), encoding="utf-8")
     else:
         print(json.dumps(payload, indent=2, default=str))
+
+
+def merge_asset_configs(assets_file: str | None, markets_files: list[str]) -> list[AssetCollectionConfig]:
+    """Every file's assets, each ticker once: the first file that names it wins, so a fund in
+    both the public catalog and a private list is not downloaded twice."""
+    merged: dict[str, AssetCollectionConfig] = {}
+    for path in [assets_file, *markets_files]:
+        for config in load_asset_configs(path):
+            merged.setdefault(config.asset_ticker.upper(), config)
+    return list(merged.values())
 
 
 def parse_csv(raw: str) -> list[str]:

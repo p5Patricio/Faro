@@ -95,12 +95,17 @@ def test_rebalance_sells_the_winner_to_buy_the_loser() -> None:
     assert [(t["ticker"], t["side"]) for t in trades[2:4]] == [("AA.MX", "sell"), ("BB.MX", "buy")]
 
 
-def test_dividends_only_go_to_shares_held_before_the_ex_date() -> None:
+def test_dividends_go_to_shares_held_before_the_ex_date_and_are_reinvested_next_period() -> None:
     dividends = {"ZZ.MX": [(START, D(50)), (START + timedelta(days=5), D(2))]}
     data = _data({"ZZ.MX": [300] * 80}, dividends)
     run = replay(_config(), data, trading_days("hold", data, START))
     assert run["equity"][5] - run["equity"][4] == 332 * 2
-    assert run["equity"][-1] == run["equity"][5]
+    # 664 MXN buy 2 more shares on February 1st; at a flat price only the commission is lost.
+    assert (run["trades"][-1]["date"], run["trades"][-1]["amount_cents"]) == ("2025-02-01", 60_000)
+    assert run["equity"][-1] == run["equity"][5] - D(600) * D("0.0029")
+
+    pricey = replay(_config("hold", "ibkr"), data, trading_days("hold", data, START))
+    assert len(pricey["trades"]) == 1  # a 60 MXN minimum on 664 MXN is not worth paying
 
 
 def test_impossible_runs_say_why() -> None:

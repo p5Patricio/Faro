@@ -130,6 +130,8 @@ def build_market_data_argv(
         # Price-only heatmap stocks (asset classes stock_mx / stock_ca): never materialized.
         "--markets-file", "config/universe.mx.json",
         "--markets-file", "config/universe.ca.json",
+        # General ETF / FIBRA catalog for simulations, also price-only.
+        "--markets-file", "config/universe.etf_fibra.json",
         "--feature-sets", ns.feature_sets,
         "--out", str(reports_dir / "market_data_job.json"),
     ]

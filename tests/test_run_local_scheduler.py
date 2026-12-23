@@ -317,6 +317,7 @@ def test_market_data_argv_collects_the_price_only_heatmap_universes(tmp_path: Pa
         "config/universe.markets.json",
         "config/universe.mx.json",
         "config/universe.ca.json",
+        "config/universe.etf_fibra.json",
     ]
 
 

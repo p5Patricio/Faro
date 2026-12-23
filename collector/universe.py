@@ -16,7 +16,7 @@ MARKET_ASSET_CLASSES = frozenset({"index", "fx", "commodity", "yield"})
 # target, so the daily job skips their materialization and consensus and the
 # ticker picker hides them. The markets overview keeps using
 # MARKET_ASSET_CLASSES, so these stocks never show up there. The ETFs and
-# FIBRAs in config/universe.funds.json are price-only too (simulations and
+# FIBRAs in config/universe.etf_fibra.json are price-only too (simulations and
 # position values).
 PRICE_ONLY_ASSET_CLASSES = MARKET_ASSET_CLASSES | frozenset({"stock_mx", "stock_ca", "etf", "fibra"})
 
