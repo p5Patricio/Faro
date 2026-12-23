@@ -82,6 +82,7 @@ export const queryKeys = {
     cfdi: (year: number) => ['finance', 'cfdi', year] as const,
   },
   personalInflation: () => ['finance', 'personal-inflation'] as const,
+  taxCalendar: () => ['finance', 'tax-calendar'] as const,
   journal: {
     all: ['journal'] as const,
   },

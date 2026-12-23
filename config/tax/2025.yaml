@@ -16,7 +16,11 @@
 #   UMA: https://www.inegi.org.mx/temas/uma/ ; vigencia: LDVUMA art. 5
 #        https://www.diputados.gob.mx/LeyesBiblio/pdf/LDVUMA_301216.pdf
 #
-# Lo carga brain/tax/params.py (cuando exista); los valores con status distinto de
+# Revisión 2026-12-23: la LISR publicada ya incluye la reforma DOF 13-11-2026. Según sus notas de reforma,
+# esa reforma no toca los artículos 91, 106, 129, 135, 140, 142, 150, 151, 185, 187 ni 188, citados aquí;
+# sí toca el 113-E (RESICO): "resico_tope_ingresos" debe releerse antes de usarse en 2027.
+#
+# Lo carga brain/finance/tax_config.py; los valores con status distinto de
 # 'verificado' deben mostrarse en la UI como "no verificado".
 
 year: 2025

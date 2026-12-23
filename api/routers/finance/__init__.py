@@ -21,6 +21,7 @@ from api.routers.finance.insights import router as insights_router
 from api.routers.finance.net_worth import router as net_worth_router
 from api.routers.finance.recurring_bills import router as recurring_bills_router
 from api.routers.finance.summary import router as summary_router
+from api.routers.finance.taxes import router as taxes_router
 from api.routers.finance.transactions import router as transactions_router
 from api.schemas import (
     FinanceBudgetPayload,
@@ -48,6 +49,7 @@ router.include_router(goals_router)
 router.include_router(summary_router)
 router.include_router(categorization_router)
 router.include_router(insights_router)
+router.include_router(taxes_router)
 
 __all__ = [
     "FinanceBudgetPayload",

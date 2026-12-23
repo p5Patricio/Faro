@@ -20,6 +20,8 @@ PyPortfolioOpt==1.6.0
 google-genai==3.6.1
 # Safely parse SAT XML documents (forbid DTDs and entity expansion).
 defusedxml==0.7.1
+# Read the tax parameters and calendar in config/tax (brain/finance/tax_config.py).
+PyYAML==6.0.5
 # Read BBVA bank-statement PDFs (brain/finance/statements, ops/import_bank_statement.py).
 pdfplumber==0.11.11
 
