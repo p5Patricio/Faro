@@ -4,7 +4,7 @@
 [project]
 name = "faro"
 version = "0.1.0"
-description = "Personal finance and market-intelligence app for one user in Mexico (runs in WSL)."
+description = "Personal finance and market-intelligence app for one user in Mexico (runs on native Windows or WSL)."
 requires-python = ">=3.14"
 
 [tool.pytest.ini_options]
@@ -30,3 +30,5 @@ python_version = "3.14"
 ignore_missing_imports = true
 check_untyped_defs = false
 warn_unused_ignores = true
+# The app runs on native Windows; CI checks the same platform from Linux.
+platform = "win32"

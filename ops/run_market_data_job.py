@@ -8,7 +8,7 @@ import psycopg
 
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
 from collector.main import AssetCollectionConfig, apply_date_overrides, load_asset_configs
-from collector.market_data_job import run_market_data_job
+from ops.market_data_job import run_market_data_job
 
 
 def parse_args() -> argparse.Namespace:

@@ -9,7 +9,6 @@ import pytest
 from brain.trading_costs import market_for
 from collector.main import AssetCollectionConfig, expand_universe_document, load_asset_configs, run_collection
 from collector.providers import HistoricalPriceRequest
-from collector.run_market_data_job import merge_asset_configs
 from collector.universe import (
     PRICE_ONLY_ASSET_CLASSES,
     UniverseDocument,
@@ -17,6 +16,7 @@ from collector.universe import (
     universe_disclosure,
     universe_report_block,
 )
+from ops.run_market_data_job import merge_asset_configs
 
 UNIVERSE_PATH = Path(__file__).resolve().parent.parent / "config" / "universe.sp100.json"
 

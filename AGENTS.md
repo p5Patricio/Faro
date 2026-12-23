@@ -102,7 +102,7 @@ advice. It prepares records and worksheets for the user's accountant.
 | Ops (WSL / Linux) | `ops/linux/` | WSL (Ubuntu-24.04) runtime: `setup_wsl.sh` (idempotent bootstrap for Python 3.14, PostgreSQL 18 on 5433, Node 24, `git`, `gh`, `.venv`, `ui/`), `prepare_transfer.sh` (verified transfer bundle), systemd user units in `ops/linux/systemd/` (`faro-api.service` on 47318, `faro-ui.service` on 47319, and 6 timers: `faro-daily-cycle`, `faro-weekly-retrain`, `faro-fundamentals`, `faro-news`, `faro-finance-bot`, `faro-backup`); `install_systemd.sh` (`--status`, `--remove`); `weekly_retrain_all.sh`; `wsl-keepalive.vbs` in Windows Startup folder boots WSL at logon. |
 | Frontend | `ui/src/app/AppShell.tsx` + pages in `ui/src/features/` | Full-width responsive app shell with sidebar menu (`StaggeredMenu`), URL routes, light and dark themes with `SquishSwitch` and circular transition, `SlicedWaves` background, Tabler icons (`@tabler/icons-react`) with `WarmTooltip`. Pages: Home dashboard (`features/home/HomePage.tsx` with SplitText greeting, Magic Bento, Counter, summary cards), Telegram bot page (`features/telegram/TelegramPage.tsx`), Mercados (`features/markets-detail/MarketsPage.tsx`), Panorama (`features/markets/MarketsOverview.tsx`), Macro (`features/macro/MacroOverview.tsx`), Mapa de calor (`features/heatmap/HeatmapDashboard.tsx`), Finanzas (`features/finance/FinanceDashboard.tsx`), Inversiones (`features/investments/InvestmentsDashboard.tsx`), Bots (`features/bot-lab/BotLabPage.tsx`, `/mercados/bots`). Charts: Rosen Charts across all standard charts (`ui/src/components/charts/`), restyled TradingView candlesticks with custom tooltip; ECharts removed. |
 | Frontend | `ui/src/lib/apiBase.ts` | Single source of `API_BASE_URL` (`VITE_API_BASE_URL`, default `http://localhost:8000/api`). |
-| Docs | `docs/` | `ROADMAP.md` (blocks B1–B27), `audit/` (30 findings), `research/analisis-de-brechas.md`, `sat/` (Mexico tax research, `verificacion-2026-10.md` = verified parameters + accountant questions), `MIGRACION-NUEVA-PC.md`, `env.template`. `odd/tasks/*.md` = per-feature plans and progress logs. Older root docs (`HANDOFF.md`, `ESTADO_PROYECTO.md`, `PLAN_*`, `INVESTIGACION_*`) are historical. |
+| Docs | `docs/` | `ROADMAP.md` (blocks B1–B27), `audit/` (30 findings), `research/analisis-de-brechas.md`, `sat/` (Mexico tax research, `verificacion-2026-10.md` = verified parameters + accountant questions), `MIGRACION-NUEVA-PC.md`, `env.template`. `odd/tasks/*.md` = per-feature plans and progress logs. Historical docs live in `docs/archive/`. |
 
 ## 5. Running it locally
 
@@ -272,8 +272,6 @@ Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `
 
 ## 11. Improvement proposals not implemented
 
-- Run the UI tests in CI: `.github/workflows/ci.yml` only runs `npm run lint` and `npm run build`, so
-  Vitest regressions (172 tests) are never caught before merge.
 - Fix Dependabot **#9** (npm bump, fails CI) before merging; review #10 (Actions) and #11 (Python deps).
 - Align CI with local PostgreSQL (CI runs 16, the machine runs 18; `pg_dump` 18 dumps cannot be restored
   by `pg_restore` 16).
@@ -287,11 +285,11 @@ Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `
 
 ## 12. Tests and checks
 
-- Types: `.venv/bin/mypy api` (CI runs it before the tests and stops there if it fails).
+- Types: `.venv/bin/mypy api brain collector ops db` (CI runs it before the tests and stops there if it fails).
 - Backend: `pytest -q` (or in WSL: `.venv/bin/pytest -q`; a few files need `pypfopt`/`torch`/`transformers` to collect).
 - Frontend (in `ui/`): `npm run lint`, `npm test`, `npm run build`.
-- CI (`.github/workflows/ci.yml`) runs pytest after `python -m db.migrate`, then UI lint + build (no
-  Vitest), on push and pull requests: run `npm test` locally before opening a UI PR.
+- CI (`.github/workflows/ci.yml`) runs pytest after `python -m db.migrate`, then UI lint, Vitest and build,
+  on push and pull requests.
 - Real-app checks after a change: in WSL, check units with `ops/linux/install_systemd.sh --status` or
   restart with `systemctl --user restart faro-api faro-ui`; open `http://127.0.0.1:47319`;
   `GET http://localhost:47318/api/health`.

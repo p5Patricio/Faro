@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 import psycopg
 
@@ -87,7 +88,7 @@ def main() -> None:
             datasets.append(item)
 
     scopes = parse_scopes(args.scopes)
-    results = []
+    results: list[dict[str, Any]] = []
     for scope in scopes:
         result = run_scoped_walk_forward_backtest(
             datasets,

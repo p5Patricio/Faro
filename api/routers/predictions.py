@@ -10,14 +10,14 @@ from api.dependencies import get_repository
 from api.errors import database_unavailable, log_repo_error
 from api.services.alerts import build_operational_alerts, format_operational_alerts
 from api.services.predictions import format_feedback_report, format_prediction_history_row
-from brain.feedback import analyze_prediction_feedback
-from collector.local_repository import LocalPostgresRepository
-from ops.notification_rules import (
+from brain.alert_thresholds import (
     DEFAULT_MAX_PRICE_AGE_HOURS,
     DEFAULT_MIN_ACCURACY,
     DEFAULT_MIN_FEEDBACK_SAMPLES,
     DEFAULT_MIN_MEAN_OUTCOME_RETURN,
 )
+from brain.feedback import analyze_prediction_feedback
+from collector.local_repository import LocalPostgresRepository
 
 router = APIRouter()
 

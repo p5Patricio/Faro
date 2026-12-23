@@ -10,9 +10,9 @@ from collector.main import (
     load_asset_configs,
     run_collection,
 )
-from collector.market_data_job import filter_assets, run_market_data_job
 from collector.providers import HistoricalPriceRequest
 from collector.providers.base import AnalystConsensus
+from ops.market_data_job import filter_assets, run_market_data_job
 
 
 class FakeProvider:

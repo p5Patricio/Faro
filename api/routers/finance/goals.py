@@ -7,7 +7,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from api.dependencies import get_repository
 from api.routers.finance.common import get_space, require_repository
 from api.schemas import FinanceGoalPayload
-from api.services.finance import FinanceValidationError, require_base_currency
+from api.services.finance import require_base_currency
+from brain.finance.transactions import FinanceValidationError
 from collector.local_repository import LocalPostgresRecordNotFound, LocalPostgresRepository
 
 router = APIRouter()

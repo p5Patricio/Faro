@@ -33,6 +33,7 @@ from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from db.migrate import resolve_dsn
+from db.query import scalar, split_password
 
 MD5_ROW_LIMIT = 200_000  # bigger tables are compared by row count only
 
@@ -56,21 +57,22 @@ def build_manifest(connection: psycopg.Connection) -> dict:
     tables: dict[str, dict] = {}
     for name in names:
         source = sql.SQL(" FROM {} transfer_row").format(sql.Identifier(name))
-        rows = connection.execute(sql.SQL("SELECT count(*)") + source).fetchone()[0]
+        rows = scalar(connection, sql.SQL("SELECT count(*)") + source)
         digest = None
         if rows <= MD5_ROW_LIMIT:  # hash each row first so wide rows never pile up in one string
-            digest = connection.execute(
+            digest = scalar(
+                connection,
                 sql.SQL("SELECT md5(coalesce(string_agg(md5(transfer_row::text), '' "
-                        "ORDER BY md5(transfer_row::text) COLLATE \"C\"), ''))") + source
-            ).fetchone()[0]
+                        "ORDER BY md5(transfer_row::text) COLLATE \"C\"), ''))") + source,
+            )
         tables[name] = {"rows": rows, "md5": digest}
     migrations: list[str] = []
-    if connection.execute("SELECT to_regclass('schema_migrations') IS NOT NULL").fetchone()[0]:
+    if scalar(connection, "SELECT to_regclass('schema_migrations') IS NOT NULL"):
         migrations = [row[0] for row in connection.execute("SELECT version FROM schema_migrations ORDER BY 1")]
     return {
         "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
-        "server_version": connection.execute("SHOW server_version").fetchone()[0],
-        "database": connection.execute("SELECT current_database()").fetchone()[0],
+        "server_version": scalar(connection, "SHOW server_version"),
+        "database": scalar(connection, "SELECT current_database()"),
         "migrations": migrations,
         "extensions": [row[0] for row in connection.execute("SELECT extname FROM pg_extension ORDER BY 1")],
         "tables": tables,
@@ -106,14 +108,13 @@ def verify(dsn: str, manifest_path: Path) -> int:
 
 def pg_restore_command(dsn: str, dump: Path, pg_restore: str = "pg_restore") -> tuple[list[str], dict[str, str]]:
     """The ``pg_restore`` argv and extra environment (password in ``PGPASSWORD``)."""
-    params = conninfo_to_dict(dsn)
-    password = params.pop("password", None)
+    params, env = split_password(conninfo_to_dict(dsn))
     argv = [pg_restore, "--no-owner", "--exit-on-error", f"--dbname={make_conninfo(**params)}", str(dump)]
-    return argv, {"PGPASSWORD": password} if password else {}
+    return argv, env
 
 
 def _public_tables(connection: psycopg.Connection) -> int:
-    return connection.execute("SELECT count(*) FROM pg_tables WHERE schemaname = 'public'").fetchone()[0]
+    return scalar(connection, "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
 
 
 def restore(
@@ -121,7 +122,7 @@ def restore(
     connect: Connect = psycopg.connect, runner: Runner = subprocess.run,
 ) -> dict:
     """Create the target database when missing, refuse a non-empty one, then load the dump."""
-    params = conninfo_to_dict(dsn)
+    params: dict = dict(conninfo_to_dict(dsn))
     report: dict = {"database": params["dbname"]}
     with connect(make_conninfo(**{**params, "dbname": "postgres"}), autocommit=True) as admin:
         if not admin.execute("SELECT 1 FROM pg_database WHERE datname = %s", (params["dbname"],)).fetchone():

@@ -1,9 +1,8 @@
-"""Notification policy: canonical thresholds, dedupe-key recipes, and the
+"""Notification policy: seeded parameters, dedupe-key recipes, and the
 four pure rule evaluators for the Telegram notification system.
 
-Stdlib only -- this module imports nothing else from this project, so
-`api/main.py` (FastAPI) and `brain/inference_job.py` (a CLI job) can both
-depend on it without pulling the other's import graph along.
+Pure: no I/O. The threshold defaults live in `brain/alert_thresholds.py`,
+shared with the API's operational alerts.
 
 rule_type naming (`job_failure`, `signal_transition`, `model_degradation`,
 `stale_data`) matches the operational-notifications spec's Four-Trigger Rule
@@ -16,22 +15,16 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import Any
 
+from brain.alert_thresholds import (
+    DEFAULT_MAX_PRICE_AGE_HOURS,
+    DEFAULT_MIN_ACCURACY,
+    DEFAULT_MIN_FEEDBACK_SAMPLES,
+    DEFAULT_MIN_MEAN_OUTCOME_RETURN,
+)
 from brain.market_time import price_age_hours
 
-# -- Shared threshold defaults (Req: Degradation Thresholds Share One Default Source) --
-#
-# The dashboard's `api/main.py:get_operational_alerts` Query defaults and the
-# `model_degradation`/`stale_data` seeded rule params in
-# `db/migrations/0007_notifications.sql` both originate here. A drift test in
-# `tests/test_notification_rules.py` parses the migration's jsonb literals
-# and asserts equality with SEEDED_RULE_PARAMS below, so the two can never
-# silently diverge.
-
-DEFAULT_MAX_PRICE_AGE_HOURS = 72.0
-DEFAULT_MIN_FEEDBACK_SAMPLES = 20
-DEFAULT_MIN_ACCURACY = 0.45
-DEFAULT_MIN_MEAN_OUTCOME_RETURN = 0.0
-
+# The seeded rule params in `db/migrations/0007_notifications.sql` must equal these;
+# a drift test in `tests/test_notification_rules.py` compares both.
 SEEDED_RULE_PARAMS: dict[str, dict[str, Any]] = {
     "job_failure": {"min_failed": 1},
     "signal_transition": {"min_confidence": 0.55, "actions": ["BUY", "SELL"]},

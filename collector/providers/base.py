@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 import pandas as pd
 
@@ -48,6 +48,14 @@ class PriceProvider(Protocol):
 
     def fetch_prices(self, request: HistoricalPriceRequest) -> pd.DataFrame:
         """Return historical OHLCV data using STANDARD_PRICE_COLUMNS."""
+
+
+@runtime_checkable
+class AnalystConsensusProvider(Protocol):
+    """Providers that also publish analyst ratings and price targets."""
+
+    def fetch_analyst_consensus(self, ticker: str) -> AnalystConsensus:
+        """Return the current consensus or raise when the provider has none."""
 
 
 def normalize_price_frame(

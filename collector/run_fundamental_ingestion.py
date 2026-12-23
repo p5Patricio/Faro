@@ -105,7 +105,7 @@ def run_fundamental_ingestion(
         targets = targets[:limit]
 
     rows_written_total = 0
-    failed_ciks: list[dict[str, str]] = []
+    failed_ciks: list[dict[str, Any]] = []
     assets_with_no_facts: list[str] = []
     assets_processed = 0
     max_filed_date_seen: str | None = None

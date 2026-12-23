@@ -96,6 +96,8 @@ def run_latest_inference_job(
         }
         try:
             ticker = target_ticker_for_model_run(model_run)
+            if ticker is None:
+                raise ValueError("model_run_missing_target_ticker")
             artifact_uri = model_run.get("artifact_uri")
             if not artifact_uri:
                 raise ValueError("model_run_missing_artifact_uri")

@@ -8,6 +8,7 @@ from brain.materialize_dataset import MaterializationConfig, materialize_asset_d
 from collector.local_repository import LocalPostgresRepository
 from collector.main import AssetCollectionConfig, ProviderFactory, collect_asset
 from collector.providers import get_provider
+from collector.providers.base import AnalystConsensusProvider
 from collector.universe import PRICE_ONLY_ASSET_CLASSES
 
 
@@ -78,6 +79,8 @@ def run_market_data_job(
         for asset in model_assets:
             try:
                 provider = provider_factory(asset.provider)
+                if not isinstance(provider, AnalystConsensusProvider):
+                    raise TypeError(f"{asset.provider} does not publish analyst consensus")
                 consensus = provider.fetch_analyst_consensus(asset.ticker)
                 asset_id = repository.get_or_create_asset(
                     ticker=asset.asset_ticker,
@@ -103,7 +106,7 @@ def run_market_data_job(
         for ticker in tickers_to_materialize:
             for feature_set in feature_sets or ["technical_v1"]:
                 try:
-                    result = materialize_asset_dataset(
+                    materialized = materialize_asset_dataset(
                         repository,
                         MaterializationConfig(
                             ticker=ticker,
@@ -118,7 +121,7 @@ def run_market_data_job(
                             batch_size=batch_size,
                         ),
                     )
-                    materialization_results.append(asdict(result))
+                    materialization_results.append(asdict(materialized))
                 except Exception as error:
                     errors.append(
                         {

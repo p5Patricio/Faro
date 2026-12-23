@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+from typing import Any
 
 import psycopg
 from dotenv import load_dotenv
@@ -51,7 +52,7 @@ def main() -> None:
     args = parse_args()
     tickers = json.loads((REPO_ROOT / args.targets_file).read_text(encoding="utf-8"))
 
-    results = []
+    results: list[dict[str, Any]] = []
     errors = []
     with psycopg.connect(LocalPostgresConfig.from_env().dsn, autocommit=True) as connection:
         repository = LocalPostgresRepository(connection=connection)

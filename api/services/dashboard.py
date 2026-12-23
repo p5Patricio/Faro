@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from pathlib import Path
 from typing import Any, Literal
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
@@ -40,7 +41,7 @@ class ScheduledJobSpec:
 #   - telegram_bot_sync     -> max(coalesce(finished_at, started_at)) on finance_sync_batches (source='telegram')
 #   - daily_analysis        -> max(llm_outputs.created_at) where kind='daily_analysis'
 #   - news_digest           -> max(llm_outputs.created_at) where kind='news_digest'
-#   - daily_backup          -> None (ops/backup_db.py writes only to local disk, not Postgres)
+#   - daily_backup          -> newest file in FARO_BACKUP_DIR (`last_backup_at`), never from Postgres
 SCHEDULED_JOBS: tuple[ScheduledJobSpec, ...] = (
     ScheduledJobSpec("daily_cycle", "Ciclo diario", "Todos los días a las 06:20", "daily", hour=6, minute=20),
     ScheduledJobSpec(
@@ -358,6 +359,20 @@ def build_news_response(
         "items": items,
         "sentiment_summary": sentiment_summary,
     }
+
+
+def last_backup_at(folder: str | None) -> datetime | None:
+    """When the newest finished backup in ``folder`` was written; None when there is
+    none or the folder cannot be read."""
+    if not folder:
+        return None
+    try:
+        times = [
+            path.stat().st_mtime for path in Path(folder).glob("faro-*") if path.is_dir() or path.suffix == ".gpg"
+        ]
+    except OSError:
+        return None
+    return datetime.fromtimestamp(max(times), tz=MEXICO_TZ) if times else None
 
 
 def build_system_jobs_response(last_runs: dict[str, datetime | None], *, now: datetime) -> dict[str, Any]:

@@ -14,6 +14,7 @@ from api.services.dashboard import (
     build_system_jobs_response,
     build_telegram_status_response,
     format_notification_rule,
+    last_backup_at,
 )
 from collector.dashboard_repository import DashboardRepository
 
@@ -31,6 +32,7 @@ def get_system_jobs(
         subject="el historial de tareas programadas",
         action=lambda repo: repo.get_job_last_runs(),
     )
+    last_runs["daily_backup"] = last_backup_at(os.getenv("FARO_BACKUP_DIR"))
     return build_system_jobs_response(last_runs, now=now)
 
 
