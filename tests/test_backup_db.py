@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import shutil
 import subprocess
 import tarfile
@@ -116,3 +117,28 @@ def test_prune_counts_encrypted_archives_with_folders(tmp_path: Path) -> None:
     removed = prune(tmp_path, keep=1)
 
     assert [path.name for path in removed] == ["faro-20261001-210000", "faro-20261002-210000.tar.gpg"]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="needs Windows")
+def test_windows_finds_the_tools_outside_the_path_and_refuses_a_linux_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    calls = {}
+    monkeypatch.setattr(backup_db, "load_dotenv", lambda: None)
+    monkeypatch.setattr(backup_db, "resolve_dsn", lambda: "postgresql://u@localhost/x")
+    monkeypatch.setattr(backup_db, "run_backup", lambda dsn, dest, **kw: calls.update(kw) or {"status": "ok"})
+    monkeypatch.setattr(backup_db.shutil, "which", lambda name: None)
+    pg_dump = tmp_path / "PostgreSQL" / "18" / "bin" / "pg_dump.exe"
+    gpg = tmp_path / "Git" / "usr" / "bin" / "gpg.exe"
+    for tool in (tmp_path / "PostgreSQL" / "9" / "bin" / "pg_dump.exe", pg_dump, gpg):
+        tool.parent.mkdir(parents=True)
+        tool.touch()
+    monkeypatch.setenv("ProgramFiles", str(tmp_path))
+    monkeypatch.delenv("PG_DUMP_PATH", raising=False)
+
+    assert backup_db.main(["--dest", str(tmp_path / "out")]) == 0
+    assert (calls["pg_dump"], calls["gpg"]) == (str(pg_dump), str(gpg))
+
+    with pytest.raises(SystemExit):
+        backup_db.main(["--dest", "/mnt/c/Respaldos/Faro"])
+    assert "Linux" in capsys.readouterr().err
