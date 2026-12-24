@@ -16,6 +16,24 @@ MAX_MERCHANTS = 60
 MIN_MERCHANT_LENGTH = 3
 UNSURE = "no_se"
 
+# What belongs in each seeded category. With the bare names the model sent a car
+# parts shop to "Gastos Personales". A category without a hint uses its name.
+HINTS = {
+    "vivienda": "renta, hipoteca, predial, muebles y reparaciones de casa",
+    "alimentacion": "supermercado, tiendita, mercado",
+    "transporte": "gasolina, casetas, taxi, camión, taller, refacciones",
+    "servicios": "luz, agua, gas, internet, celular",
+    "salud": "farmacia, médicos, laboratorio, dentista",
+    "educacion-hijos": "colegiaturas, útiles, cursos",
+    "gastos-personales": "peluquería, cosméticos, regalos, gimnasio",
+    "entretenimiento": "restaurantes, bares, cine, streaming, videojuegos, viajes",
+    "ropa": "ropa y calzado",
+    "ahorro-inversion": "traspasos a casa de bolsa, CETES, ahorro",
+    "efectivo": "retiros de cajero",
+    "transferencias-personas": "SPEI o transferencia a una persona",
+    "pago-tarjeta": "pago de tarjeta de crédito",
+}
+
 
 def group_merchants(rows: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """One entry per merchant and kind, the most repeated first."""
@@ -47,7 +65,9 @@ def build_prompt(
     prompt = (
         f"Clasifica cada {noun} de un estado de cuenta bancario mexicano en una categoría. "
         f"Si el nombre no alcanza para saberlo, usa {UNSURE}.\nCategorías:\n"
-        + "\n".join(f"- {slug}: {name}" for slug, name in options.items())
+        + "\n".join(
+            f"- {slug}: {name}" + (f" ({HINTS[slug]})" if slug in HINTS else "") for slug, name in options.items()
+        )
         + "\n\nMovimientos:\n"
         + "\n".join(f"{number}. {group['merchant']}" for number, group in enumerate(batch, start=1))
     )
