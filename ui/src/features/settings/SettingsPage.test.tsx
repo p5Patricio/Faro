@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import axios from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderWithQuery } from '../../test/renderWithQuery.tsx';
@@ -28,6 +29,9 @@ function mockApi(overrides: { ai?: unknown; jobs?: unknown } = {}) {
         data: overrides.jobs ?? { as_of: '', timezone: 'UTC', data_sufficient: true, reason: null, jobs: [] },
       });
     }
+    if (url.includes('/ai/local-news')) {
+      return Promise.resolve({ data: { pending: 12, job: null, local_ai: { ready: true, reasons: [], model: 'm' } } });
+    }
     return Promise.resolve({ data: TELEGRAM });
   });
 }
@@ -55,6 +59,17 @@ describe('SettingsPage', () => {
 
     expect(await screen.findByText('12 de 50 hoy')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Uso diario de gemini-3.8-flash' })).toHaveAttribute('aria-valuenow', '12');
+  });
+
+  it('offers the local backup for pending headlines and runs it only with the button', async () => {
+    mockApi();
+    vi.mocked(axios.post).mockResolvedValue({ data: {} });
+    renderWithQuery(<SettingsPage />);
+
+    expect(await screen.findByText('Hay 12 titulares pendientes.')).toBeInTheDocument();
+    expect(axios.post).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: 'Clasificar titulares' }));
+    expect(vi.mocked(axios.post).mock.calls[0][0]).toContain('/ai/local-news');
   });
 
   it('degrades to a clear message when AI status is unavailable', async () => {

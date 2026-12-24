@@ -177,3 +177,26 @@ def test_suggestions_change_nothing_until_the_user_confirms(
     client.put("/api/finance/category-rules?space=familia", json=rule)
     assert _category_of(db_connection, tx) == food
     assert client.get(url).json()["job"]["suggestions"] == []
+
+
+def test_pending_headlines_are_scored_locally_without_touching_the_scored_ones(
+    ollama: FakeOllama, client: TestClient, db_connection: psycopg.Connection
+) -> None:
+    db_connection.execute("DELETE FROM news_headlines")
+    db_connection.execute(
+        "WITH a AS (INSERT INTO assets (ticker, name, asset_class) VALUES ('ZZLOC', 'Z', 'stock') RETURNING id) "
+        "INSERT INTO news_headlines (asset_id, source, headline, published_at, sentiment_label, sentiment_score) "
+        "SELECT a.id, 's', h, now() - n * interval '1 hour', l, p FROM a, (VALUES "
+        "('Newest', 1, NULL, NULL::float), ('Skipped', 2, NULL, NULL), ('Scored', 3, 'positive', 0.9)) v(h, n, l, p)"
+    )
+    ollama.answer = {"titulares": [{"n": 1, "tono": "negative"}, {"n": 7, "tono": "positive"}]}
+    assert client.get("/api/ai/local-news").json()["pending"] == 2
+    assert client.post("/api/ai/local-news").status_code == 202
+    local_ai.RUNNER.wait(10)
+
+    stored = "SELECT headline, sentiment_label, sentiment_score::float FROM news_headlines"
+    assert set(db_connection.execute(stored).fetchall()) == {
+        ("Newest", "negative", -0.5), ("Skipped", None, None), ("Scored", "positive", 0.9),
+    }
+    body = client.get("/api/ai/local-news").json()
+    assert (body["pending"], body["job"]["status"], body["job"]["released"]) == (1, "done", True)

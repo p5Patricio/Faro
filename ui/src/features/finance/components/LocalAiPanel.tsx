@@ -1,24 +1,14 @@
 import { useState } from 'react';
 import { IconCpu } from '@tabler/icons-react';
+import { LocalAiControls } from '../../../components/LocalAiControls.tsx';
 import { Panel } from '../../../components/ui/Panel.tsx';
 import { apiErrorDetail } from '../../../lib/apiError.ts';
 import { BUTTON } from '../../../lib/formStyles.ts';
 import { usePutCategoryRuleMutation } from '../hooks/useFinanceApi.ts';
-import { useCategorySuggestions, type CategorySuggestion, type SuggestionJob } from '../lib/localAi.ts';
+import { useCategorySuggestions, type CategorySuggestion } from '../lib/localAi.ts';
 import type { FinanceCategory } from '../types.ts';
 
 const keyOf = (item: CategorySuggestion) => `${item.kind}:${item.merchant}`;
-
-function outcome(job: SuggestionJob): string {
-  const result = {
-    running: '',
-    done: 'La IA terminó.',
-    canceled: 'Detuviste la clasificación.',
-    failed: job.error ?? 'La IA local falló.',
-  }[job.status];
-  const memory = job.released ? 'La memoria ya quedó libre.' : 'No se pudo confirmar que la memoria quedó libre: revisa Ollama.';
-  return job.released === null ? result : `${result} ${memory}`;
-}
 
 interface RowProps {
   item: CategorySuggestion;
@@ -60,54 +50,29 @@ function SuggestionRow({ item, categories, saving, onConfirm, onDismiss }: RowPr
  * with the button and saves nothing until the user confirms each merchant.
  */
 export function LocalAiPanel({ month, categories }: { month: string; categories: FinanceCategory[] }) {
-  const { state, start, cancel } = useCategorySuggestions(month);
+  const task = useCategorySuggestions(month);
   const rule = usePutCategoryRuleMutation();
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(new Set());
-  if (!state) return null;
+  if (!task.state) return null;
 
-  const { job, local_ai: localAi } = state;
-  const running = job?.status === 'running';
+  const { job, pending } = task.state;
   const suggestions = (job?.suggestions ?? []).filter((item) => !dismissed.has(keyOf(item)));
-  if (state.pending === 0 && !running) return null;
-  const error = rule.error ?? start.error;
+  if (pending === 0 && job?.status !== 'running') return null;
 
   return (
     <Panel title="Clasificar con IA local" icon={<IconCpu aria-hidden="true" size={16} stroke={1.75} className="text-cobalt" />}>
       <div className="space-y-3 text-sm text-ink-secondary">
         <p>
-          {state.pending === 1 ? 'Hay 1 comercio' : `Hay ${state.pending} comercios`} sin categoría este mes. La IA corre en tu
+          {pending === 1 ? 'Hay 1 comercio' : `Hay ${pending} comercios`} sin categoría este mes. La IA corre en tu
           computadora: tus datos no salen de aquí.
         </p>
 
-        {running ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <p role="status">
-              {job.done === 0 ? 'Cargando el modelo. Puede tardar un minuto.' : `Clasificados ${job.done} de ${job.total}.`}
-            </p>
-            <button type="button" className={BUTTON} disabled={cancel.isPending || cancel.isSuccess} onClick={() => cancel.mutate()}>
-              {cancel.isSuccess ? 'Deteniendo…' : 'Detener'}
-            </button>
-          </div>
-        ) : (
-          <>
-            {job ? <p role="status">{outcome(job)}</p> : null}
-            <button
-              type="button"
-              className={BUTTON}
-              disabled={!localAi?.ready || start.isPending}
-              onClick={() => {
-                cancel.reset();
-                setDismissed(new Set());
-                start.mutate();
-              }}
-            >
-              {job ? 'Volver a clasificar' : 'Clasificar con IA local'}
-            </button>
-            {localAi && !localAi.ready ? (
-              <ul className="space-y-1">{localAi.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-            ) : null}
-          </>
-        )}
+        <LocalAiControls
+          task={task}
+          label="Clasificar con IA local"
+          againLabel="Volver a clasificar"
+          onStart={() => setDismissed(new Set())}
+        />
 
         {suggestions.length > 0 ? (
           <>
@@ -127,7 +92,7 @@ export function LocalAiPanel({ month, categories }: { month: string; categories:
           </>
         ) : null}
 
-        {error ? <p role="alert" className="text-status-critical">{apiErrorDetail(error, 'No se pudo completar la acción. Inténtalo de nuevo.')}</p> : null}
+        {rule.error ? <p role="alert" className="text-status-critical">{apiErrorDetail(rule.error, 'No se pudo guardar la categoría. Inténtalo de nuevo.')}</p> : null}
       </div>
     </Panel>
   );

@@ -6,6 +6,7 @@ import { API_BASE_URL } from '../../lib/apiBase.ts';
 import { apiErrorDetail } from '../../lib/apiError.ts';
 import { queryKeys } from '../../lib/queryKeys.ts';
 import type { SystemJobsResponse } from '../home/types.ts';
+import { LocalNewsSection } from './LocalNewsSection.tsx';
 import { TelegramSettings } from '../telegram/TelegramPage.tsx';
 
 interface AiModelUsage {
@@ -129,6 +130,7 @@ export function SettingsPage() {
       <h1 className="font-display text-2xl font-semibold text-ink">Ajustes</h1>
       <TelegramSettings embedded />
       <AiUsageSection />
+      <LocalNewsSection />
       <ScheduledJobsSection />
     </div>
   );
