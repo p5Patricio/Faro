@@ -83,6 +83,15 @@ class FinanceCategorizationMixin(_RepositoryBase):
             row = cur.fetchone()
             return int(row["n"]) if row else 0
 
+    def list_uncategorized(self, space: str, month: str) -> list[dict[str, Any]]:
+        """Kind and merchant of the month's uncategorized income/expense rows."""
+        query = sql.SQL("SELECT t.kind, t.merchant FROM finance_transactions t WHERE {where}").format(
+            where=sql.SQL(" AND ").join(self._uncategorized_conditions(month))
+        )
+        with self._cursor() as cur:
+            cur.execute(query, [space, f"{month}-01", f"{month}-01"])
+            return cur.fetchall()
+
     def apply_category_rules(self, space: str = DEFAULT_SPACE_SLUG, month: str | None = None) -> dict[str, int]:
         """Categorize the uncategorized income/expense rows of ``space`` (and
         ``month``) that a rule matches. Never touches a row that already has a

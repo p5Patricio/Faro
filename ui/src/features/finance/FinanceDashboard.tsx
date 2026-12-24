@@ -26,6 +26,7 @@ import { NetWorthPanel } from './components/NetWorthPanel.tsx';
 import { RecurringBillsPanel } from './components/RecurringBillsPanel.tsx';
 import { GoalsPanel } from './components/GoalsPanel.tsx';
 import { InvestableSurplusPanel } from './components/InvestableSurplusPanel.tsx';
+import { LocalAiPanel } from './components/LocalAiPanel.tsx';
 import { TransactionsPanel } from './components/TransactionsPanel.tsx';
 import { TransactionForm } from './components/TransactionForm.tsx';
 import { CfdiPanel } from './components/CfdiPanel.tsx';
@@ -267,15 +268,18 @@ export function FinanceDashboard() {
     sectionContent = <InflationPanel />;
   } else {
     sectionContent = (
-      <TransactionsPanel
-        transactions={filteredTransactions}
-        categories={categories.data}
-        accounts={accounts.data}
-        loading={transactions.loading}
-        error={transactions.error}
-        onChanged={noopRefresh}
-        onAddTransaction={openNewTransaction}
-      />
+      <div className="space-y-5">
+        <LocalAiPanel key={month} month={month} categories={categories.data} />
+        <TransactionsPanel
+          transactions={filteredTransactions}
+          categories={categories.data}
+          accounts={accounts.data}
+          loading={transactions.loading}
+          error={transactions.error}
+          onChanged={noopRefresh}
+          onAddTransaction={openNewTransaction}
+        />
+      </div>
     );
   }
 
