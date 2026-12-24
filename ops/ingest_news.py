@@ -6,7 +6,7 @@ and `NewsRepository.upsert_news_headlines` (idempotent on the natural key,
 leaving existing `sentiment_score`/`sentiment_label` untouched).
 
 After ingestion, scores still-unscored headlines (`sentiment_label IS NULL`)
-newest-first via Gemini Decision 1 (`brain/llm/sentiment.py`), capped by
+newest-first via Gemini Decision 2 (`brain/llm/sentiment.py`), capped by
 `--score-limit` (default 1,500) unless `--no-score` is set. Missing
 `GEMINI_API_KEY` or an exhausted daily budget skips scoring gracefully without
 failing ingestion; the weekly `ops/materialize_sentiment_batch.py` FinBERT job
@@ -141,7 +141,7 @@ def score_unscored_news(
     score_limit: int = DEFAULT_SCORE_LIMIT,
     no_score: bool = False,
 ) -> dict[str, Any]:
-    """Score newest-first NULL-sentiment headlines with Gemini Decision 1."""
+    """Score newest-first NULL-sentiment headlines with Gemini Decision 2."""
     if no_score:
         return {"scoring": "skipped", "scoring_reason": "disabled via --no-score", "scored": 0}
     if score_limit <= 0:

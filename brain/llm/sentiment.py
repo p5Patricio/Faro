@@ -1,26 +1,29 @@
-"""Batch headline sentiment scoring using Gemini Decision 1.
+"""Batch headline sentiment scoring using Gemini Decision 2.
 
 Public headlines only (spec S2/S3). Uses ``GeminiClient.decide`` against
-``gemini-decision-1`` with 3-way choice criteria (``negative``, ``neutral``,
+``gemini-decision-2`` with 3-way choice criteria (``negative``, ``neutral``,
 ``positive``) and computes a continuous polarity score in ``[-1, 1]``:
 
     ``sentiment_score = P(positive) - P(negative)``
 
 Rate-limit & request-size budget (Google AI Studio free tier for
-``gemini-decision-1``: 200 RPM, 50,000 TPM, 10,000 RPD, 262,144 input tokens /
+``gemini-decision-2``: 200 RPM, 50,000 TPM, 10,000 RPD, 262,144 input tokens /
 1,000 questions per request):
-    - Per-request cap: ``<= 400`` questions and ``<= 35,000`` estimated tokens
-      (``ceil(words * 1.3) + 45`` tokens per headline/question).
+    - Per-request cap: ``<= 400`` questions and ``<= 22,000`` estimated tokens, so
+      two requests fit in one minute. The estimate is ``ceil(words * 1.6) + 115``
+      per headline, measured on 2026-12-24 (5,541 tokens for 40 headlines). The
+      earlier guess of 45 let one request of 400 headlines use 56,000 tokens,
+      above the per-minute limit by itself.
     - Rolling-minute TPM pacer: keeps estimated tokens across any 60-second
       window at or below ``45,000``, sleeping between chunks when needed.
     - RPM and RPD are enforced inside ``GeminiClient.decide``, which also
-      records the scorer model (``gemini-decision-1``) in ``llm_calls``
+      records the scorer model (``gemini-decision-2``) in ``llm_calls``
       (``news_headlines`` has no dedicated scorer column in migration 0011).
 
 ML feature note (``sentiment_v1``):
     ``brain/sentiment_factors.py`` (FinBERT) collapses 3-class softmax scores to
     ``+confidence`` (Positive), ``-confidence`` (Negative), or ``0.0``
-    (Neutral). Gemini Decision 1's ``P(positive) - P(negative)`` uses the same
+    (Neutral). Gemini Decision 2's ``P(positive) - P(negative)`` uses the same
     ``[-1, 1]`` range, but can be non-zero even when ``choice`` is ``"neutral"``
     (e.g. ``P(pos)=0.25, P(neg)=0.10 -> +0.15``). Both paths share
     ``news_headlines`` with fill-only-NULL semantics; ``sentiment_v1`` feature
@@ -38,14 +41,14 @@ from typing import Any
 
 import pandas as pd
 
-DEFAULT_DECISIONS_MODEL = "gemini-decision-1"
+DEFAULT_DECISIONS_MODEL = "gemini-decision-2"
 SENTIMENT_CALL_KIND = "headline_sentiment"
 
 MAX_QUESTIONS_PER_REQUEST = 400
-MAX_ESTIMATED_TOKENS_PER_REQUEST = 35_000
+MAX_ESTIMATED_TOKENS_PER_REQUEST = 22_000
 MAX_ESTIMATED_TOKENS_PER_MINUTE = 45_000
-TOKENS_PER_WORD_ESTIMATE = 1.3
-TOKENS_PER_QUESTION_OVERHEAD = 45
+TOKENS_PER_WORD_ESTIMATE = 1.6
+TOKENS_PER_QUESTION_OVERHEAD = 115
 ROLLING_WINDOW_SECONDS = 60.0
 
 VALID_SENTIMENT_LABELS = frozenset({"negative", "neutral", "positive"})
@@ -117,7 +120,7 @@ def format_headline_line(row: HeadlineRow) -> str:
 
 
 def estimate_headline_tokens(row: HeadlineRow) -> int:
-    """Estimate input + question tokens for one headline (~1.3/word + 45)."""
+    """Estimate input + question tokens for one headline (~1.6/word + 115)."""
     line = format_headline_line(row)
     word_count = len(line.split())
     return math.ceil(word_count * TOKENS_PER_WORD_ESTIMATE) + TOKENS_PER_QUESTION_OVERHEAD
@@ -164,7 +167,7 @@ def _read_attr_or_key(obj: Any, name: str, default: Any = None) -> Any:
 
 
 def parse_decision_answer(answer: Any) -> tuple[str, float]:
-    """Extract ``(sentiment_label, sentiment_score)`` from a Decision 1 answer.
+    """Extract ``(sentiment_label, sentiment_score)`` from a Decision answer.
 
     ``sentiment_score = P(positive) - P(negative)``, clamped to ``[-1.0, 1.0]``.
     Falls back to ``choice`` + ``confidence`` if ``probabilities`` is absent.
@@ -293,7 +296,7 @@ def score_headlines(
     sleeper: Callable[[float], None] | None = None,
     on_chunk: Callable[[list[dict[str, Any]]], Any] | None = None,
 ) -> list[dict[str, Any]]:
-    """Score unscored headlines ``(id, ticker, headline)`` via Gemini Decision 1.
+    """Score unscored headlines ``(id, ticker, headline)`` via Gemini Decision 2.
 
     Returns a list of ``{"id": int, "sentiment_score": float, "sentiment_label": str}``
     dicts ready for ``NewsRepository.update_sentiment_scores``.

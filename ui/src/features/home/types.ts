@@ -158,8 +158,19 @@ export interface DigestNotableItem {
   why_es: string;
 }
 
+export interface DigestSectorNote {
+  sector_es: string;
+  sentiment: DigestTheme['sentiment'];
+  note_es: string;
+  headline: string;
+  tickers: string[];
+}
+
+/** `overall_sentiment` and `sectors` are missing in digests stored before 2026-12-24. */
 export interface NewsDigestPayload {
   summary_es: string;
+  overall_sentiment?: DigestTheme['sentiment'];
+  sectors?: DigestSectorNote[];
   themes: DigestTheme[];
   notable: DigestNotableItem[];
 }
@@ -195,7 +206,15 @@ export interface DailyAnalysisWatchItem {
   why_es: string;
 }
 
+export interface DailyAnalysisSectorView {
+  sector_es: string;
+  sentiment: DigestTheme['sentiment'];
+  view_es: string;
+}
+
+/** `sectors` is missing in analyses stored before 2026-12-24. */
 export interface DailyAnalysisPayload {
+  sectors?: DailyAnalysisSectorView[];
   headline_es: string;
   briefing_es: string;
   promising: DailyAnalysisPromisingItem[];

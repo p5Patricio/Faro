@@ -1,9 +1,13 @@
-"""Periodic news digest powered by Gemini 3.8 Flash (spec S4, public data only).
+"""Periodic news digest powered by Gemini 3.5 Flash-Lite (public data only).
 
 Reads recent headlines from ``news_headlines`` (last 2 hours, falling back to
 24 hours when fewer than 5 headlines exist, capped at 300), sends ONE
-structured-JSON prompt to ``gemini-3.8-flash``, and persists the validated
+structured-JSON prompt to the ``digest`` model, and persists the validated
 digest in ``llm_outputs`` under ``kind="news_digest"``.
+
+Headlines are numbered and the model cites them by number, so every sector note
+and notable item stored here points at a real headline: an unknown number is
+dropped instead of being shown.
 """
 
 from __future__ import annotations
@@ -19,7 +23,7 @@ from brain.llm.repository import LlmRepository
 from collector.local_repository import LocalPostgresRepository
 
 DIGEST_KIND = "news_digest"
-DIGEST_PROMPT_VERSION = "digest-v1"
+DIGEST_PROMPT_VERSION = "digest-v2"
 DIGEST_ROLE = "digest"
 
 DEFAULT_PRIMARY_WINDOW_HOURS = 2
@@ -28,22 +32,94 @@ DEFAULT_MIN_PRIMARY_HEADLINES = 5
 DEFAULT_MAX_HEADLINES = 300
 
 
+MAX_NOTABLE = 5
+MAX_SECTORS = 8
+
+Sentiment = Literal["positive", "neutral", "negative", "mixed"]
+
+
 class DigestTheme(BaseModel):
     title_es: str
     tickers: list[str] = Field(default_factory=list)
-    sentiment: Literal["positive", "neutral", "negative", "mixed"]
+    sentiment: Sentiment
 
 
-class DigestNotableItem(BaseModel):
-    ticker: str
-    headline: str
+class SectorDraft(BaseModel):
+    sector_es: str
+    sentiment: Sentiment
+    note_es: str
+    headline_number: int
+    tickers: list[str] = Field(default_factory=list)
+
+
+class NotableDraft(BaseModel):
+    headline_number: int
     why_es: str
 
 
-class NewsDigestPayload(BaseModel):
+class NewsDigestDraft(BaseModel):
+    """What the model answers; ``resolve_draft`` turns it into the stored payload."""
+
     summary_es: str
+    overall_sentiment: Sentiment
     themes: list[DigestTheme] = Field(default_factory=list)
-    notable: list[DigestNotableItem] = Field(default_factory=list, max_length=5)
+    sectors: list[SectorDraft] = Field(default_factory=list)
+    notable: list[NotableDraft] = Field(default_factory=list)
+
+
+def group_headlines(rows: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Merge the same headline published for several tickers, keeping the order."""
+    grouped: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        headline = str(row.get("headline") or "").strip()
+        if not headline:
+            continue
+        item = grouped.setdefault(
+            headline.casefold(),
+            {
+                "headline": headline,
+                "tickers": [],
+                "source": str(row.get("source") or "").strip(),
+                "sentiment": str(row.get("sentiment_label") or "").strip().lower(),
+            },
+        )
+        ticker = str(row.get("ticker") or "").strip().upper()
+        if ticker and ticker not in item["tickers"]:
+            item["tickers"].append(ticker)
+    return list(grouped.values())
+
+
+def resolve_draft(draft: NewsDigestDraft, headlines: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Replace headline numbers with the real headlines and drop unknown numbers.
+    Tickers of a sector note are limited to the ones that appear in the news."""
+    known = {ticker for item in headlines for ticker in item["tickers"]}
+
+    def cited(number: int) -> Mapping[str, Any] | None:
+        return headlines[number - 1] if 1 <= number <= len(headlines) else None
+
+    sectors = [
+        {
+            "sector_es": note.sector_es,
+            "sentiment": note.sentiment,
+            "note_es": note.note_es,
+            "headline": source["headline"],
+            "tickers": [t for t in (raw.strip().upper() for raw in note.tickers) if t in known],
+        }
+        for note in draft.sectors
+        if (source := cited(note.headline_number)) is not None
+    ]
+    notable = [
+        {"ticker": ", ".join(source["tickers"][:3]), "headline": source["headline"], "why_es": item.why_es}
+        for item in draft.notable
+        if (source := cited(item.headline_number)) is not None
+    ]
+    return {
+        "summary_es": draft.summary_es,
+        "overall_sentiment": draft.overall_sentiment,
+        "themes": [theme.model_dump(mode="json") for theme in draft.themes],
+        "sectors": sectors[:MAX_SECTORS],
+        "notable": notable[:MAX_NOTABLE],
+    }
 
 
 def round_window_end_to_hour(window_end: datetime) -> datetime:
@@ -107,22 +183,16 @@ def build_digest_prompt(
     window_hours: int,
     as_of: datetime,
 ) -> str:
-    """Build a single prompt summarizing public headlines in neutral Mexican Spanish."""
+    """Build a single prompt from ``group_headlines`` output, in neutral Mexican Spanish."""
     lines: list[str] = []
-    for item in headlines:
-        ticker = str(item.get("ticker") or "").strip().upper()
-        headline = str(item.get("headline") or "").strip()
-        if not headline:
-            continue
+    for number, item in enumerate(headlines, start=1):
         meta: list[str] = []
-        source = str(item.get("source") or "").strip()
-        if source:
-            meta.append(f"fuente: {source}")
-        sentiment = str(item.get("sentiment_label") or "").strip().lower()
-        if sentiment:
-            meta.append(f"sentimiento: {sentiment}")
+        if item["source"]:
+            meta.append(f"fuente: {item['source']}")
+        if item["sentiment"]:
+            meta.append(f"sentimiento: {item['sentiment']}")
         suffix = f" ({', '.join(meta)})" if meta else ""
-        lines.append(f"- [{ticker}] {headline}{suffix}")
+        lines.append(f"{number}. [{', '.join(item['tickers'])}] {item['headline']}{suffix}")
 
     headline_block = "\n".join(lines)
     return (
@@ -133,9 +203,13 @@ def build_digest_prompt(
         "- Usa únicamente los titulares proporcionados; no inventes hechos, cifras ni emisoras.\n"
         "- Devuelve JSON válido que cumpla exactamente el esquema:\n"
         "  * summary_es: resumen claro en 3 a 5 oraciones.\n"
+        "  * overall_sentiment: tono general del conjunto (positive | neutral | negative | mixed).\n"
         "  * themes: lista de temas principales con title_es, tickers[] y sentiment "
         "(positive | neutral | negative | mixed).\n"
-        "  * notable: máximo 5 titulares destacados con ticker, headline y why_es.\n\n"
+        f"  * sectors: máximo {MAX_SECTORS} sectores con noticias relevantes. En cada uno: sector_es, "
+        "sentiment, note_es (una oración que explica cómo podría afectar la noticia al sector, en "
+        "condicional), headline_number (número del titular en que se basa) y tickers mencionados.\n"
+        f"  * notable: máximo {MAX_NOTABLE} titulares destacados con headline_number y why_es.\n\n"
         f"Corte (UTC): {as_of.isoformat()} | Ventana: últimas {window_hours} horas | "
         f"Total de titulares: {len(lines)}\n\n"
         f"Titulares:\n{headline_block}\n"
@@ -228,9 +302,10 @@ def generate_news_digest(
             window_hours=window_hours,
         )
 
-    prompt = build_digest_prompt(headlines, window_hours=window_hours, as_of=as_of)
+    grouped = group_headlines(headlines)
+    prompt = build_digest_prompt(grouped, window_hours=window_hours, as_of=as_of)
     try:
-        result = client.generate_json(model, prompt, NewsDigestPayload, kind=DIGEST_KIND)
+        result = client.generate_json(model, prompt, NewsDigestDraft, kind=DIGEST_KIND)
     except GeminiNotConfigured:
         return _skip_result(
             reason="not_configured",
@@ -254,7 +329,7 @@ def generate_news_digest(
         as_of=as_of,
         model=model,
         prompt_version=DIGEST_PROMPT_VERSION,
-        payload=result.model_dump(mode="json"),
+        payload=resolve_draft(result, grouped),
     )
     return {
         "status": "ok",

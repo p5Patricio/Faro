@@ -70,12 +70,16 @@ def _sample_digest_json() -> str:
                 "El tono general permanece moderadamente positivo."
             ),
             "themes": [{"title_es": "Resultados tecnológicos", "tickers": ["AAPL", "MSFT"], "sentiment": "positive"}],
+            "overall_sentiment": "positive",
+            "sectors": [
+                {"sector_es": "Tecnología", "sentiment": "positive", "note_es": "Podría impulsar al sector.",
+                 "headline_number": 1, "tickers": ["aapl", "ZZZZ"]},
+                {"sector_es": "Inventado", "sentiment": "negative", "note_es": "Sin titular.",
+                 "headline_number": 99, "tickers": []},
+            ],
             "notable": [
-                {
-                    "ticker": "AAPL",
-                    "headline": "Apple supera ingresos esperados",
-                    "why_es": "Refuerza el impulso del sector tecnológico.",
-                }
+                {"headline_number": 1, "why_es": "Refuerza el impulso del sector tecnológico."},
+                {"headline_number": 0, "why_es": "Sin titular."},
             ],
         },
         ensure_ascii=False,
@@ -100,11 +104,13 @@ def test_news_digest_fallback_window_idempotency_and_skip_paths(
 
     # 2 headlines in 2h (<5) triggers 24h fallback and includes source + sentiment in prompt
     aapl = _insert_asset(db_connection, "AAPL", "Apple", "stock")
+    msft = _insert_asset(db_connection, "MSFT", "Microsoft", "stock")
     db_connection.execute(
         "INSERT INTO news_headlines (asset_id, source, headline, published_at, sentiment_label) VALUES "
         "(%s, 'Reuters', 'Apple supera ingresos esperados', %s, 'positive'), "
+        "(%s, 'Reuters', 'Apple supera ingresos esperados', %s, 'positive'), "
         "(%s, 'Bloomberg', 'Demanda estable en servicios', %s, NULL)",
-        (aapl, now - timedelta(minutes=30), aapl, now - timedelta(hours=8)),
+        (aapl, now - timedelta(minutes=30), msft, now - timedelta(minutes=31), aapl, now - timedelta(hours=8)),
     )
     sdk = _FakeSdk([_sample_digest_json()])
     client = GeminiClient(config=GeminiConfig(api_key="test-key"), repository=llm_repo, sdk_client=sdk)
@@ -112,11 +118,22 @@ def test_news_digest_fallback_window_idempotency_and_skip_paths(
     first = generate_news_digest(repository, llm_repo, client, now=now)
     assert first["status"] == "ok"
     assert first["window_hours"] == 24
-    assert first["headlines_count"] == 2
+    assert first["headlines_count"] == 3
     assert first["as_of"] == round_window_end_to_hour(now).isoformat()
     prompt_text = sdk.calls[0]["input"]
     assert "Reuters" in prompt_text and "sentimiento: positive" in prompt_text
     assert "Demanda estable en servicios" in prompt_text
+    # One headline published for two tickers is sent once, and every stored note
+    # cites a real headline: the invented numbers (99 and 0) are dropped.
+    assert prompt_text.count("Apple supera ingresos esperados") == 1 and "1. [AAPL, MSFT]" in prompt_text
+    stored = llm_repo.get_latest_output(DIGEST_KIND)["payload"]
+    assert stored["overall_sentiment"] == "positive"
+    assert [(s["sector_es"], s["headline"], s["tickers"]) for s in stored["sectors"]] == [
+        ("Tecnología", "Apple supera ingresos esperados", ["AAPL"])
+    ]
+    assert [(n["ticker"], n["headline"]) for n in stored["notable"]] == [
+        ("AAPL, MSFT", "Apple supera ingresos esperados")
+    ]
 
     # Re-run within the same rounded hour -> skipped without calling Gemini again
     second = generate_news_digest(repository, llm_repo, client, now=now + timedelta(minutes=25))
@@ -126,7 +143,7 @@ def test_news_digest_fallback_window_idempotency_and_skip_paths(
     # Budget exhausted on a new hour window -> skipped gracefully
     tight_cfg = GeminiConfig(
         api_key="test-key",
-        models=(ModelSpec("digest", "gemini-3.8-flash", daily_budget=1, rpm=5),),
+        models=(ModelSpec("digest", "gemini-3.5-flash-lite", daily_budget=1, rpm=5),),
     )
     tight_client = GeminiClient(config=tight_cfg, repository=llm_repo, sdk_client=_FakeSdk([_sample_digest_json()]))
     budget_res = generate_news_digest(repository, llm_repo, tight_client, now=now + timedelta(hours=2))

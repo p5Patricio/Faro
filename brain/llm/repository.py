@@ -87,6 +87,22 @@ class LlmRepository(LocalPostgresRepository):
             row = self._require_row(cur, "INSERT INTO llm_calls")
         return str(row["id"])
 
+    def finish_call(
+        self,
+        call_id: str,
+        *,
+        status: str,
+        input_tokens: int | None = None,
+        output_tokens: int | None = None,
+        error: str | None = None,
+    ) -> None:
+        """Write the outcome of a call whose row was inserted before the request."""
+        with self._cursor() as cur:
+            cur.execute(
+                "UPDATE llm_calls SET status = %s, input_tokens = %s, output_tokens = %s, error = %s WHERE id = %s",
+                (status, input_tokens, output_tokens, error, call_id),
+            )
+
     def insert_output(
         self,
         *,
