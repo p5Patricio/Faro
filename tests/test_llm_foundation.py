@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import threading
 from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from types import SimpleNamespace
 from typing import Any
 
@@ -145,14 +148,14 @@ def test_budget_guard_stops_at_budget_and_records_skipped_budget(
     assert llm_repo.count_calls_today("gemini-3.8-flash") == 1
 
 
-def test_retries_once_on_429_and_records_sanitized_error_on_failure(
+def test_retries_once_on_503_and_records_sanitized_error_on_failure(
     llm_repo: LlmRepository, db_connection: psycopg.Connection
 ) -> None:
     secret = "fake-secret-token-999"
     sleeps: list[float] = []
     sdk = _FakeSdk(
         interaction_results=[
-            _FakeHttpError("rate limited", 429),
+            _FakeHttpError("high demand", 503),
             _ok_interaction('{"headline": "Recovered", "score": 5}', 80, 20),
             _FakeHttpError(f"upstream failed with {secret}", 503),
             _FakeHttpError(f"upstream failed again with {secret}", 503),
@@ -176,8 +179,9 @@ def test_retries_once_on_429_and_records_sanitized_error_on_failure(
     assert sleeps == [0.5, 0.5]
 
     rows = db_connection.execute("SELECT status, error FROM llm_calls ORDER BY called_at, id").fetchall()
-    assert rows[0] == ("ok", None)
-    assert rows[1][0] == "error" and secret not in (rows[1][1] or "")
+    # Every request has its own row, the failed ones that were retried included.
+    assert [r[0] for r in rows] == ["error", "ok", "error", "error"]
+    assert all(secret not in (r[1] or "") for r in rows)
 
 
 def test_decide_embed_and_output_restatement(llm_repo: LlmRepository) -> None:
@@ -251,9 +255,9 @@ def test_ai_status_shape_never_exposes_key_and_degrades_before_migration(
     secret = "AIza-fake-never-expose-12345"
     monkeypatch.setenv("GEMINI_API_KEY", secret)
     llm_repo.insert_call(
-        model="gemini-4-hydrogen", kind="daily_analysis", status="ok", input_tokens=10, output_tokens=5
+        model="gemini-helium", kind="daily_analysis", status="ok", input_tokens=10, output_tokens=5
     )
-    llm_repo.insert_call(model="gemini-4-hydrogen", kind="daily_analysis", status="skipped_budget")
+    llm_repo.insert_call(model="gemini-helium", kind="daily_analysis", status="skipped_budget")
 
     response = api_client.get("/api/ai/status")
     assert response.status_code == 200
@@ -262,10 +266,10 @@ def test_ai_status_shape_never_exposes_key_and_degrades_before_migration(
     assert body["configured"] is True
     assert body["window_timezone"] == BUDGET_TIMEZONE
     by_role = {item["role"]: item for item in body["models"]}
-    assert set(by_role) == {"analysis", "digest", "decisions", "embedding"}
+    assert set(by_role) == {"analysis", "analysis_2", "analysis_3", "digest", "decisions", "embedding"}
     assert by_role["analysis"] == {
         "role": "analysis",
-        "model": "gemini-4-hydrogen",
+        "model": "gemini-helium",
         "used_today": 1,
         "budget": 15,
         "rpm": 5,
@@ -280,22 +284,67 @@ def test_ai_status_shape_never_exposes_key_and_degrades_before_migration(
     assert "0019" in missing.json()["detail"]
 
 
-def test_default_retries_wait_10_30_90_seconds_on_high_demand(llm_repo: LlmRepository) -> None:
-    sleeps: list[float] = []
-    sdk = _FakeSdk(
-        interaction_results=[
-            _FakeHttpError("high demand", 503),
-            _FakeHttpError("high demand", 503),
-            _FakeHttpError("high demand", 503),
-            _ok_interaction('{"headline": "Third retry", "score": 1}'),
-        ]
-    )
-    client = GeminiClient(
-        config=GeminiConfig(api_key="test-key"), repository=llm_repo, sdk_client=sdk, sleeper=sleeps.append
-    )
+_QUESTION = {"type": "choice", "instructions": "Tone?", "criteria": {"good": "Good news.", "bad": "Bad news."}}
 
-    result = client.generate_json("gemini-4-hydrogen", "Prompt", _DigestSample, "analysis")
 
-    assert result.headline == "Third retry"
-    assert sleeps == [10.0, 30.0, 90.0]
-    assert llm_repo.count_calls_today("gemini-4-hydrogen") == 1
+@contextmanager
+def _http_server(status: int) -> Iterator[tuple[str, list[str]]]:
+    """A local server that answers every request with ``status`` and lists them."""
+    seen: list[str] = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:
+            self.rfile.read(int(self.headers.get("content-length") or 0))
+            seen.append(self.path)
+            body = b'{"error": {"message": "refused", "code": 1}}'
+            self.send_response(status)
+            self.send_header("content-type", "application/json")
+            self.send_header("content-length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args: Any) -> None:
+            pass
+
+    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}", seen
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+@pytest.mark.parametrize(("status", "expected_requests"), [(503, 3), (429, 1)])
+def test_real_sdk_sends_exactly_the_requests_that_are_counted(
+    llm_repo: LlmRepository, monkeypatch: pytest.MonkeyPatch, status: int, expected_requests: int
+) -> None:
+    """The SDK used to retry 5 times inside each of our 4 attempts: 20 requests
+    for one digest, none of them counted. A 429 is never retried."""
+    calls = {
+        "gemini-helium": lambda c: c.generate_json("gemini-helium", "hi", _DigestSample, "analysis"),
+        "gemini-decision-2": lambda c: c.decide("gemini-decision-2", "hi", {"q": _QUESTION}, "sentiment"),
+        "gemini-embedding-2": lambda c: c.embed(["hi"], "embed"),
+    }
+    with _http_server(status) as (url, seen):
+        monkeypatch.setenv("GOOGLE_GEMINI_BASE_URL", url)
+        client = GeminiClient(config=GeminiConfig(api_key="fake"), repository=llm_repo, sleeper=lambda _s: None)
+        for model, call in calls.items():
+            seen.clear()
+            with pytest.raises(GeminiCallFailed):
+                call(client)
+            assert len(seen) == expected_requests, model
+            assert llm_repo.count_calls_today(model) == expected_requests, model
+
+
+def test_retries_stop_at_the_budget_and_a_killed_job_leaves_its_request_counted(llm_repo: LlmRepository) -> None:
+    config = GeminiConfig(api_key="test-key", models=(ModelSpec("digest", "m", daily_budget=2, rpm=0),))
+    sdk = _FakeSdk(interaction_results=[_FakeHttpError("busy", 503)] * 2 + [KeyboardInterrupt()])
+    client = GeminiClient(config=config, repository=llm_repo, sdk_client=sdk, sleeper=lambda _s: None)
+    with pytest.raises(BudgetExceeded):
+        client.generate_json("m", "hi", _DigestSample, "digest")
+    assert len(sdk.interaction_calls) == 2
+
+    with pytest.raises(KeyboardInterrupt):
+        client.generate_json("other", "hi", _DigestSample, "digest")
+    assert llm_repo.count_calls_today("other") == 1

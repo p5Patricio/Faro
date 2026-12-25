@@ -11,6 +11,43 @@ function Generated({ at, model }: { at: string | null; model: string | null }) {
   return <p className="text-[11px] text-ink-muted">Generado {formatRelativeTimeEs(at)}{model ? ` · ${model}` : ''}</p>;
 }
 
+const SENTIMENT: Record<string, { label: string; className: string }> = {
+  positive: { label: 'Positivo', className: 'text-status-good' },
+  negative: { label: 'Negativo', className: 'text-status-critical' },
+  neutral: { label: 'Neutral', className: 'text-ink-muted' },
+  mixed: { label: 'Mixto', className: 'text-ink-secondary' },
+};
+
+function SentimentLabel({ value }: { value: string }) {
+  const known = SENTIMENT[value];
+  return known ? <span className={`text-xs font-medium ${known.className}`}>{known.label}</span> : null;
+}
+
+interface SectorItem {
+  sector: string;
+  sentiment: string;
+  note: string;
+  headline?: string;
+}
+
+function SectorList({ title, items }: { title: string; items: SectorItem[] }) {
+  if (items.length === 0) return null;
+  return (
+    <details className="text-sm text-ink-secondary">
+      <summary className="focus-ring cursor-pointer font-medium text-ink">{title} ({items.length})</summary>
+      <ul className="mt-1.5 space-y-2">
+        {items.map((item) => (
+          <li key={`${item.sector}-${item.note}`}>
+            <span className="font-medium text-ink">{item.sector}</span> <SentimentLabel value={item.sentiment} />
+            <p>{item.note}</p>
+            {item.headline ? <p className="text-[11px] text-ink-muted">Titular: {item.headline}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function sideText(label: string, side: AiScoreSide): string {
   if (side.evaluated === 0) return '';
   const excess = side.avg_excess_pct === null ? '' : `, ${side.avg_excess_pct >= 0 ? '+' : ''}${side.avg_excess_pct.toFixed(1)} % vs S&P 500`;
@@ -64,12 +101,19 @@ export function AiBriefPanel() {
                   ))}
                 </ul>
               ) : null}
+              <SectorList
+                title="Lectura por sector"
+                items={(a.sectors ?? []).map((s) => ({ sector: s.sector_es, sentiment: s.sentiment, note: s.view_es }))}
+              />
               <Generated at={analysis.data?.generated_at ?? null} model={analysis.data?.model ?? null} />
             </section>
           ) : null}
           {d ? (
             <section aria-label="Resumen de noticias" className="space-y-1.5 border-t border-hairline/50 pt-3">
               <h3 className="text-xs font-medium uppercase tracking-wide text-ink-muted">Resumen de noticias</h3>
+              {d.overall_sentiment ? (
+                <p className="text-sm text-ink-secondary">Tono general: <SentimentLabel value={d.overall_sentiment} /></p>
+              ) : null}
               <p className="text-sm text-ink-secondary">{d.summary_es}</p>
               {d.themes.length > 0 ? (
                 <ul className="flex flex-wrap gap-1.5">
@@ -78,6 +122,10 @@ export function AiBriefPanel() {
                   ))}
                 </ul>
               ) : null}
+              <SectorList
+                title="Qué puede afectar a cada sector"
+                items={(d.sectors ?? []).map((s) => ({ sector: s.sector_es, sentiment: s.sentiment, note: s.note_es, headline: s.headline }))}
+              />
               <Generated at={digest.data?.generated_at ?? null} model={digest.data?.model ?? null} />
             </section>
           ) : null}

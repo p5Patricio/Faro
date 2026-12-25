@@ -56,7 +56,7 @@ function AiUsageSection() {
             {data.models.map((model) => {
               const pct = model.budget > 0 ? Math.min(100, (model.used_today / model.budget) * 100) : 0;
               return (
-                <li key={model.model}>
+                <li key={model.role}>
                   <div className="flex items-baseline justify-between gap-3 text-sm">
                     <span className="font-medium text-ink">{model.model}</span>
                     <span className="tabular-nums text-ink-secondary">

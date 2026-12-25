@@ -1,8 +1,10 @@
-"""Daily public-data market analysis powered by Gemini 4 Hydrogen (specs S5, S2).
+"""Daily public-data market analysis written by the heavy Gemini models.
+
+Models are tried in order: Helium, Hydrogen, 3.8 Flash (``ANALYSIS_ROLES``).
 
 Privacy invariant (spec S2):
     Inputs come exclusively from PUBLIC tables (``predictions``, ``assets``,
-    ``prices``, ``macro_observations``, and the public ``news_digest`` row in
+    ``prices``, ``macro_observations``, and the public ``news_digest`` rows in
     ``llm_outputs``). This module NEVER queries personal tables
     (``finance_*``, ``investment_*``, ``cfdi_*``, ``retention_*``).
 """
@@ -11,10 +13,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -32,12 +34,14 @@ from collector.macro_repository import MacroRepository
 from collector.universe import MARKET_ASSET_CLASSES, load_universe_document
 
 DAILY_ANALYSIS_KIND = "daily_analysis"
-DAILY_ANALYSIS_PROMPT_VERSION = "analysis-v1"
+DAILY_ANALYSIS_PROMPT_VERSION = "analysis-v2"
 DAILY_ANALYSIS_ROLE = "analysis"
 
 MEXICO_TZ = ZoneInfo("America/Mexico_City")
 MARKETS_UNIVERSE_FILE = Path(__file__).resolve().parents[2] / "config" / "universe.markets.json"
 DEFAULT_SIGNALS_LIMIT = 5
+DIGEST_LOOKBACK = timedelta(hours=26)
+MAX_DIGESTS = 9  # one day of digests, one every two hours
 _PCT_QUANT = Decimal("0.01")
 
 _MARKET_GROUPS: tuple[tuple[str, str], ...] = (
@@ -71,9 +75,16 @@ class WatchItem(BaseModel):
     why_es: str
 
 
+class SectorView(BaseModel):
+    sector_es: str
+    sentiment: Literal["positive", "neutral", "negative", "mixed"]
+    view_es: str
+
+
 class DailyAnalysisPayload(BaseModel):
     headline_es: str
     briefing_es: str
+    sectors: list[SectorView] = Field(default_factory=list)
     promising: list[PromisingPick] = Field(default_factory=list)
     discard: list[DiscardPick] = Field(default_factory=list)
     macro_view_es: str
@@ -215,18 +226,17 @@ def _collect_macro(macro_repo: MacroRepository) -> dict[str, Any]:
     return {"sections": sections, "real_rate": real_rate}
 
 
-def _collect_latest_news_digest(llm_repo: LlmRepository) -> dict[str, Any] | None:
+def _collect_news_digests(llm_repo: LlmRepository) -> list[dict[str, Any]]:
+    """The last day of digests, newest first: the analysis reads what happened
+    since the previous one instead of only the last two hours of news."""
     if not llm_repo.tables_exist():
-        return None
-    row = llm_repo.get_latest_output(DIGEST_KIND)
-    if row is None:
-        return None
-    return {
-        "as_of": row["as_of"].isoformat(),
-        "generated_at": row["created_at"].isoformat(),
-        "model": row["model"],
-        "payload": row["payload"],
-    }
+        return []
+    rows = llm_repo.list_outputs(DIGEST_KIND, limit=MAX_DIGESTS)
+    return [
+        {"as_of": row["as_of"].isoformat(), "payload": row["payload"]}
+        for row in rows
+        if rows[0]["as_of"] - row["as_of"] <= DIGEST_LOOKBACK
+    ]
 
 
 def collect_public_analysis_inputs(
@@ -246,7 +256,7 @@ def collect_public_analysis_inputs(
         "crypto": _collect_crypto(dashboard_repo),
         "markets": _collect_markets_overview(repository),
         "macro": _collect_macro(macro_repo),
-        "news_digest": _collect_latest_news_digest(llm_repo),
+        "news_digests": _collect_news_digests(llm_repo),
     }
 
 
@@ -257,12 +267,12 @@ def _has_any_public_data(inputs: Mapping[str, Any]) -> bool:
     has_markets = bool(inputs.get("markets"))
     macro = inputs.get("macro") or {}
     has_macro = bool(macro.get("sections"))
-    has_digest = inputs.get("news_digest") is not None
+    has_digest = bool(inputs.get("news_digests"))
     return any((has_signals, has_crypto, has_markets, has_macro, has_digest))
 
 
 def build_daily_analysis_prompt(inputs: Mapping[str, Any]) -> str:
-    """Build the Gemini 4 Hydrogen prompt from public-only market data."""
+    """Build the analysis prompt from public-only market data."""
     serialized = json.dumps(inputs, ensure_ascii=False, indent=2)
     return (
         "Eres un analista cuantitativo y macroeconómico que prepara un reporte diario "
@@ -279,6 +289,10 @@ def build_daily_analysis_prompt(inputs: Mapping[str, Any]) -> str:
         "- Devuelve JSON válido que cumpla el esquema:\n"
         "  * headline_es: titular breve del panorama del día.\n"
         "  * briefing_es: 1 a 2 párrafos claros con el panorama general.\n"
+        "  * sectors: hasta 6 sectores con noticias o movimientos relevantes, con sector_es, sentiment "
+        "(positive | neutral | negative | mixed) y view_es (qué pasó y cómo podría afectar al sector, "
+        "en condicional). Cruza los resúmenes de noticias del último día con precios y señales, y di "
+        "cuando se contradigan.\n"
         "  * promising: emisoras con señal BUY del modelo, con ticker, thesis_es, risks_es, "
         "model_signal y model_confidence.\n"
         "  * discard: emisoras con señal SELL del modelo, con ticker, reason_es, model_signal "
@@ -357,30 +371,29 @@ def generate_daily_analysis(
         return _skip_result(reason="no_public_data", model=model, as_of_date=today_mx)
 
     prompt = build_daily_analysis_prompt(inputs)
-    # Fallback: the analysis model (gemini-4-hydrogen) can answer 503 "high
-    # demand" for a while; then the digest model writes the analysis and the
-    # output row records which model actually produced it.
-    fallback_model = client.config.spec_for_role("digest").model
-    candidates = [model] + ([fallback_model] if fallback_model != model else [])
+    # Every model here has 20 free requests a day and gets up to 3 of them (at
+    # most 30 minutes for the whole chain) before the next one takes over. The
+    # stored row says which one answered.
+    candidates = client.config.analysis_models()
     result = None
-    for index, candidate in enumerate(candidates):
+    failure: GeminiCallFailed | None = None
+    for candidate in candidates:
         try:
-            is_last = index == len(candidates) - 1
             result = client.generate_json(
-                candidate, prompt, DailyAnalysisPayload, kind=DAILY_ANALYSIS_KIND,
-                max_retries=None if is_last else 1,
+                candidate, prompt, DailyAnalysisPayload, kind=DAILY_ANALYSIS_KIND
             )
             model = candidate
             break
         except GeminiNotConfigured:
             return _skip_result(reason="not_configured", model=model, as_of_date=today_mx)
         except BudgetExceeded:
-            if index == len(candidates) - 1:
-                return _skip_result(reason="budget_exceeded", model=candidate, as_of_date=today_mx)
-        except GeminiCallFailed:
-            if index == len(candidates) - 1:
-                raise
-    assert result is not None
+            continue
+        except GeminiCallFailed as exc:
+            failure = exc
+    if result is None:
+        if failure is not None:
+            raise failure
+        return _skip_result(reason="budget_exceeded", model=candidates[-1], as_of_date=today_mx)
 
     output_id = llm_repo.insert_output(
         kind=DAILY_ANALYSIS_KIND,

@@ -17,20 +17,21 @@ from zoneinfo import ZoneInfo
 BUDGET_TIMEZONE = "America/Los_Angeles"
 _BUDGET_TZ = ZoneInfo(BUDGET_TIMEZONE)
 
-DEFAULT_MODEL_ANALYSIS = "gemini-4-hydrogen"
-DEFAULT_MODEL_DIGEST = "gemini-3.8-flash"
-DEFAULT_MODEL_DECISIONS = "gemini-decision-1"
-DEFAULT_MODEL_EMBEDDING = "gemini-embedding-2"
+# Free-tier limits of this project, read in AI Studio on 2026-12-24 (requests per
+# day): Helium, Hydrogen and 3.8 Flash 20 each, 3.5 Flash-Lite 500, Decision 2
+# 10,000. The heavy models only write the daily analysis, in this order.
+ANALYSIS_ROLES = ("analysis", "analysis_2", "analysis_3")
 
-DEFAULT_BUDGET_ANALYSIS = 15
-DEFAULT_BUDGET_DIGEST = 15
-DEFAULT_BUDGET_DECISIONS = 5000
-DEFAULT_BUDGET_EMBEDDING = 1000
-
-DEFAULT_RPM_ANALYSIS = 5
-DEFAULT_RPM_DIGEST = 5
-DEFAULT_RPM_DECISIONS = 200
-DEFAULT_RPM_EMBEDDING = 100
+# role -> (model, daily budget, requests per minute). Each value can be overridden
+# with GEMINI_MODEL_<ROLE>, GEMINI_BUDGET_<ROLE> and GEMINI_RPM_<ROLE>.
+MODEL_DEFAULTS: dict[str, tuple[str, int, int]] = {
+    "analysis": ("gemini-helium", 15, 5),
+    "analysis_2": ("gemini-4-hydrogen", 15, 5),
+    "analysis_3": ("gemini-3.8-flash", 15, 5),
+    "digest": ("gemini-3.5-flash-lite", 300, 15),
+    "decisions": ("gemini-decision-2", 5000, 200),
+    "embedding": ("gemini-embedding-2", 1000, 100),
+}
 
 DEFAULT_TIMEOUT_SECONDS = 180.0  # long prompts on Flash/Hydrogen exceeded 60 s in real runs
 
@@ -105,12 +106,7 @@ class ModelSpec:
 @dataclass(frozen=True)
 class GeminiConfig:
     api_key: str | None = field(default=None, repr=False)
-    models: tuple[ModelSpec, ...] = (
-        ModelSpec("analysis", DEFAULT_MODEL_ANALYSIS, DEFAULT_BUDGET_ANALYSIS, DEFAULT_RPM_ANALYSIS),
-        ModelSpec("digest", DEFAULT_MODEL_DIGEST, DEFAULT_BUDGET_DIGEST, DEFAULT_RPM_DIGEST),
-        ModelSpec("decisions", DEFAULT_MODEL_DECISIONS, DEFAULT_BUDGET_DECISIONS, DEFAULT_RPM_DECISIONS),
-        ModelSpec("embedding", DEFAULT_MODEL_EMBEDDING, DEFAULT_BUDGET_EMBEDDING, DEFAULT_RPM_EMBEDDING),
-    )
+    models: tuple[ModelSpec, ...] = tuple(ModelSpec(role, *spec) for role, spec in MODEL_DEFAULTS.items())
     timeout_seconds: float = DEFAULT_TIMEOUT_SECONDS
     window_timezone: str = BUDGET_TIMEZONE
 
@@ -120,31 +116,14 @@ class GeminiConfig:
         raw_key = env.get("GEMINI_API_KEY")
         api_key = raw_key.strip() if raw_key and raw_key.strip() else None
 
-        models = (
+        models = tuple(
             ModelSpec(
-                role="analysis",
-                model=_read_str(env, "GEMINI_MODEL_ANALYSIS", DEFAULT_MODEL_ANALYSIS),
-                daily_budget=_read_non_negative_int(env, "GEMINI_BUDGET_ANALYSIS", DEFAULT_BUDGET_ANALYSIS),
-                rpm=_read_non_negative_int(env, "GEMINI_RPM_ANALYSIS", DEFAULT_RPM_ANALYSIS),
-            ),
-            ModelSpec(
-                role="digest",
-                model=_read_str(env, "GEMINI_MODEL_DIGEST", DEFAULT_MODEL_DIGEST),
-                daily_budget=_read_non_negative_int(env, "GEMINI_BUDGET_DIGEST", DEFAULT_BUDGET_DIGEST),
-                rpm=_read_non_negative_int(env, "GEMINI_RPM_DIGEST", DEFAULT_RPM_DIGEST),
-            ),
-            ModelSpec(
-                role="decisions",
-                model=_read_str(env, "GEMINI_MODEL_DECISIONS", DEFAULT_MODEL_DECISIONS),
-                daily_budget=_read_non_negative_int(env, "GEMINI_BUDGET_DECISIONS", DEFAULT_BUDGET_DECISIONS),
-                rpm=_read_non_negative_int(env, "GEMINI_RPM_DECISIONS", DEFAULT_RPM_DECISIONS),
-            ),
-            ModelSpec(
-                role="embedding",
-                model=_read_str(env, "GEMINI_MODEL_EMBEDDING", DEFAULT_MODEL_EMBEDDING),
-                daily_budget=_read_non_negative_int(env, "GEMINI_BUDGET_EMBEDDING", DEFAULT_BUDGET_EMBEDDING),
-                rpm=_read_non_negative_int(env, "GEMINI_RPM_EMBEDDING", DEFAULT_RPM_EMBEDDING),
-            ),
+                role=role,
+                model=_read_str(env, f"GEMINI_MODEL_{role.upper()}", model),
+                daily_budget=_read_non_negative_int(env, f"GEMINI_BUDGET_{role.upper()}", budget),
+                rpm=_read_non_negative_int(env, f"GEMINI_RPM_{role.upper()}", rpm),
+            )
+            for role, (model, budget, rpm) in MODEL_DEFAULTS.items()
         )
         return cls(
             api_key=api_key,
@@ -168,6 +147,10 @@ class GeminiConfig:
             if spec.role == role:
                 return spec
         raise KeyError(f"Unknown Gemini model role: {role}")
+
+    def analysis_models(self) -> list[str]:
+        """Models for the daily analysis, best first, without repeats."""
+        return list(dict.fromkeys(spec.model for spec in self.models if spec.role in ANALYSIS_ROLES))
 
     def budget_for(self, model: str) -> int | None:
         spec = self.spec_for_model(model)

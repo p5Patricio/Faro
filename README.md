@@ -14,7 +14,7 @@ Plataforma experimental para investigacion, entrenamiento y evaluacion de modelo
 | API | FastAPI con endpoints para activos, precios, analisis, backtests, predicciones, resumenes del dashboard (`/api/dashboard/*`, `/api/news`, `/api/system/jobs`), control de bot de Telegram (`/api/telegram/*`) y estado de IA (`/api/ai/status`). |
 | Datos | PostgreSQL local como unica fuente; sin datos demo: si la base no responde, la API contesta 503; universo ampliado a S&P 100 (101 tickers) con snapshot fechado y disclosure de sesgo de supervivencia. |
 | ML | Pipeline base para features, labels, entrenamiento, inferencia, feedback y backtesting. |
-| LLM / IA | Integracion con Google Gemini (free tier de Google AI Studio, datos publicos unicamente): scoring horario de sentimiento en titulares (`gemini-decision-1`), control de presupuestos diarios en hora Pacifico, y persistencia auditable en Postgres (`llm_calls`, `llm_outputs`). |
+| LLM / IA | Integracion con Google Gemini (free tier de Google AI Studio, datos publicos unicamente): scoring horario de sentimiento en titulares (`gemini-decision-2`), control de presupuestos diarios en hora Pacifico, y persistencia auditable en Postgres (`llm_calls`, `llm_outputs`). |
 | Operacion | Entorno de ejecucion en WSL (Ubuntu-24.04) con unidades y timers de usuario en systemd (`ops/linux/install_systemd.sh`), PostgreSQL 18 en puerto 5433, ingesta horaria de noticias y respaldos locales cifrados con gpg AES-256 (`FARO_BACKUP_PASSPHRASE`). |
 | Calidad | Suite de pruebas para API, collector, repositorio Postgres local, pipeline de modelo y LLM (1,018 pruebas backend y 172 de frontend a 2026-11-29). |
 | Finanzas personales | Libro de movimientos, presupuestos, patrimonio, pagos recurrentes y metas; bot de Telegram para registrar gastos. |
@@ -100,7 +100,7 @@ Variables de entorno principales:
 | `VITE_API_BASE_URL` | URL base que usa el frontend para llamar a la API. |
 | `TELEGRAM_BOT_TOKEN` | Opcional. Token del bot de Telegram para alertas operativas y registro de gastos. |
 | `TELEGRAM_CHAT_ID` | Opcional. ID del chat o canal de Telegram donde se publican las alertas. |
-| `GEMINI_API_KEY` | Opcional. Clave de Google AI Studio para scoring horario de sentimiento con Gemini Decision 1 (solo datos publicos). |
+| `GEMINI_API_KEY` | Opcional. Clave de Google AI Studio para scoring horario de sentimiento con Gemini Decision 2 (solo datos publicos). |
 | `FARO_BACKUP_PASSPHRASE` | Opcional. Clave para cifrar los respaldos de la base con gpg (AES-256) antes de almacenarlos en `FARO_BACKUP_DIR`. |
 | `FINNHUB_API_KEY` | Opcional. Clave de Finnhub para la ingesta horaria de titulares de noticias. |
 
@@ -344,7 +344,7 @@ Los jobs operativos se ejecutan como procesos locales supervisados por unidades 
 - `faro-daily-cycle.timer`: todos los días a las 06:20 (`ops/run_local_scheduler.py --job full`).
 - `faro-weekly-retrain.timer`: domingos a las 06:40 (`ops/linux/weekly_retrain_all.sh`).
 - `faro-fundamentals.timer`: lunes a las 05:40 (`collector/run_fundamental_ingestion.py`).
-- `faro-news.timer`: cada hora de 06:05 a 23:05 (`ops/ingest_news.py`, ingesta de titulares y scoring con Gemini Decision 1).
+- `faro-news.timer`: cada hora de 06:05 a 23:05 (`ops/ingest_news.py`, ingesta de titulares y scoring con Gemini Decision 2).
 - `faro-finance-bot.timer`: cada 15 minutos (`.venv/bin/python -m ops.finance_bot`, sin argumentos).
 - `faro-backup.timer`: todos los días a las 21:00 (`ops/backup_db.py`, respaldo cifrado con AES-256).
 

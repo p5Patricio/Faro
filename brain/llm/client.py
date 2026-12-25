@@ -3,8 +3,13 @@
 Wraps ``google-genai`` (``api_version="v1beta"``) lazily so importing this module
 or instantiating ``GeminiClient`` never touches the network and never fails when
 ``GEMINI_API_KEY`` is unset. Every call checks the daily Pacific-time budget,
-paces per-model RPM, enforces a request timeout, retries transient 429/5xx/timeout
-errors with growing backoff (10 s, 30 s, 90 s by default), and records an audit row in ``llm_calls``.
+paces per-model RPM, enforces a request timeout, and retries transient 5xx/timeout
+errors with growing backoff (15 s, 60 s by default). A 429 is not retried: every
+request, failed ones included, counts against the daily quota.
+
+One attempt here is exactly one HTTP request (the SDK's own retries are turned
+off) and one ``llm_calls`` row, written before the request leaves so a job that
+is killed while waiting still leaves its request counted.
 """
 
 from __future__ import annotations
@@ -24,9 +29,10 @@ from brain.llm.repository import LlmRepository
 TModel = TypeVar("TModel", bound=BaseModel)
 
 _RETRYABLE_ERROR_NAMES = frozenset(
-    {"APITimeoutError", "APIConnectionError", "RateLimitError", "InternalServerError"}
+    {"APITimeoutError", "APIConnectionError", "InternalServerError"}
 )
 _MAX_ERROR_CHARS = 1000
+_UNFINISHED_ERROR = "interrupted before Gemini answered"
 
 
 class GeminiError(RuntimeError):
@@ -64,8 +70,8 @@ def _extract_status_code(exc: BaseException) -> int | None:
 
 
 def _is_retryable(exc: BaseException, status_code: int | None) -> bool:
-    if status_code is not None and (status_code == 429 or 500 <= status_code < 600):
-        return True
+    if status_code is not None:
+        return 500 <= status_code < 600
     if isinstance(exc, (TimeoutError, ConnectionError)):
         return True
     return exc.__class__.__name__ in _RETRYABLE_ERROR_NAMES
@@ -109,7 +115,7 @@ class GeminiClient:
         clock: Callable[[], float] = time.monotonic,
         sleeper: Callable[[float], None] = time.sleep,
         now_fn: Callable[[], datetime] | None = None,
-        retry_backoff_seconds: tuple[float, ...] | float = (10.0, 30.0, 90.0),
+        retry_backoff_seconds: tuple[float, ...] | float = (15.0, 60.0),
     ) -> None:
         self.config = config if config is not None else GeminiConfig.from_env()
         self.repository = repository
@@ -135,6 +141,9 @@ class GeminiClient:
                 http_options={
                     "api_version": "v1beta",
                     "timeout": int(self.config.timeout_seconds * 1000),
+                    # The SDK makes 5 attempts by default. Nested in our own
+                    # retries, one failing call spent 20 requests: a whole day.
+                    "retry_options": {"attempts": 1},
                 },
             )
         return self._sdk_client
@@ -184,57 +193,45 @@ class GeminiClient:
                     window.popleft()
             window.append(now)
 
-    def _record_call(
-        self,
-        *,
-        model: str,
-        kind: str,
-        status: str,
-        input_tokens: int | None = None,
-        output_tokens: int | None = None,
-        error: str | None = None,
-    ) -> None:
+    def _begin_call(self, model: str, kind: str) -> str | None:
         if self.repository is None:
+            return None
+        return self.repository.insert_call(
+            model=model, kind=kind, status="error", error=_UNFINISHED_ERROR, called_at=self._current_now()
+        )
+
+    def _finish_call(self, call_id: str | None, *, response: Any = None, error: str | None = None) -> None:
+        if self.repository is None or call_id is None:
             return
-        self.repository.insert_call(
-            model=model,
-            kind=kind,
-            status=status,
+        input_tokens, output_tokens = _extract_tokens(response)
+        self.repository.finish_call(
+            call_id,
+            status="ok" if error is None else "error",
             input_tokens=input_tokens,
             output_tokens=output_tokens,
             error=self._sanitize_error(error) if error is not None else None,
-            called_at=self._current_now(),
         )
 
     def _invoke(
         self, model: str, kind: str, call: Callable[[Any], Any], *, max_retries: int | None = None
-    ) -> tuple[Any, int | None, int | None]:
+    ) -> tuple[Any, str | None]:
+        """Return the response and its audit row id, which the caller finishes."""
         sdk = self._get_sdk_client()
-        self._check_budget(model, kind)
-
-        last_exc: BaseException | None = None
-        last_status: int | None = None
         backoffs = self._retry_backoff_seconds if max_retries is None else self._retry_backoff_seconds[:max_retries]
         for attempt in range(len(backoffs) + 1):
+            self._check_budget(model, kind)
             self._pace_rpm(model)
+            call_id = self._begin_call(model, kind)
             try:
-                response = call(sdk)
-                input_tokens, output_tokens = _extract_tokens(response)
-                return response, input_tokens, output_tokens
+                return call(sdk), call_id
             except Exception as exc:  # noqa: BLE001 — SDK raises multiple hierarchies
-                last_exc = exc
-                last_status = _extract_status_code(exc)
-                if attempt < len(backoffs) and _is_retryable(exc, last_status):
-                    wait = backoffs[attempt]
-                    if wait > 0:
-                        self._sleeper(wait)
-                    continue
-                break
-
-        assert last_exc is not None
-        message = self._sanitize_error(str(last_exc) or last_exc.__class__.__name__)
-        self._record_call(model=model, kind=kind, status="error", error=message)
-        raise GeminiCallFailed(message, status_code=last_status) from last_exc
+                status = _extract_status_code(exc)
+                message = self._sanitize_error(str(exc) or exc.__class__.__name__)
+                self._finish_call(call_id, error=message)
+                if attempt == len(backoffs) or not _is_retryable(exc, status):
+                    raise GeminiCallFailed(message, status_code=status) from exc
+                self._sleeper(backoffs[attempt])
+        raise AssertionError("unreachable")
 
     def generate_json(
         self,
@@ -255,7 +252,7 @@ class GeminiClient:
             "mime_type": "application/json",
             "schema": schema.model_json_schema(),
         }
-        interaction, input_tokens, output_tokens = self._invoke(
+        interaction, call_id = self._invoke(
             canonical,
             kind,
             lambda sdk: sdk.interactions.create(
@@ -269,37 +266,17 @@ class GeminiClient:
         output_text = getattr(interaction, "output_text", None)
         if not isinstance(output_text, str) or not output_text.strip():
             message = "Gemini interaction returned empty output_text"
-            self._record_call(
-                model=canonical,
-                kind=kind,
-                status="error",
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
-                error=message,
-            )
+            self._finish_call(call_id, response=interaction, error=message)
             raise GeminiCallFailed(message)
 
         try:
             parsed = schema.model_validate_json(output_text)
         except ValidationError as exc:
             message = f"Gemini output failed schema validation: {exc}"
-            self._record_call(
-                model=canonical,
-                kind=kind,
-                status="error",
-                input_tokens=input_tokens,
-                output_tokens=output_tokens,
-                error=message,
-            )
+            self._finish_call(call_id, response=interaction, error=message)
             raise GeminiCallFailed(message) from exc
 
-        self._record_call(
-            model=canonical,
-            kind=kind,
-            status="ok",
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-        )
+        self._finish_call(call_id, response=interaction)
         return parsed
 
     def decide(
@@ -312,7 +289,7 @@ class GeminiClient:
         """Call ``client.decisions.create`` and return the map of question answers."""
         canonical = canonical_model_name(model)
         sdk_model = f"models/{canonical}"
-        response, input_tokens, output_tokens = self._invoke(
+        response, call_id = self._invoke(
             canonical,
             kind,
             lambda sdk: sdk.decisions.create(
@@ -323,13 +300,7 @@ class GeminiClient:
             ),
         )
         answers = getattr(response, "answers", None)
-        self._record_call(
-            model=canonical,
-            kind=kind,
-            status="ok",
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-        )
+        self._finish_call(call_id, response=response)
         return dict(answers) if answers is not None else {}
 
     def embed(
@@ -347,7 +318,7 @@ class GeminiClient:
             raise GeminiNotConfigured("GEMINI_API_KEY is not configured")
         if not texts:
             return []
-        response, input_tokens, output_tokens = self._invoke(
+        response, call_id = self._invoke(
             canonical,
             kind,
             lambda sdk: sdk.models.embed_content(
@@ -357,11 +328,5 @@ class GeminiClient:
         )
         embeddings = getattr(response, "embeddings", None) or []
         vectors = [list(item.values) for item in embeddings if getattr(item, "values", None) is not None]
-        self._record_call(
-            model=canonical,
-            kind=kind,
-            status="ok",
-            input_tokens=input_tokens,
-            output_tokens=output_tokens,
-        )
+        self._finish_call(call_id, response=response)
         return vectors

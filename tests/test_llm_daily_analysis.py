@@ -214,7 +214,7 @@ def test_daily_analysis_queries_only_public_tables_and_saves_once_per_day(
     for sql_text in spy_conn.queries:
         assert _PERSONAL_TABLE_RE.search(sql_text) is None, f"Personal table touched: {sql_text}"
     assert inputs["macro"]["real_rate"] is not None
-    assert inputs["news_digest"] is not None
+    assert len(inputs["news_digests"]) == 1
 
     sdk = _FakeSdk([_sample_analysis_json()])
     client = GeminiClient(config=GeminiConfig(api_key="test-key"), repository=spy_llm, sdk_client=sdk)
@@ -229,17 +229,21 @@ def test_daily_analysis_queries_only_public_tables_and_saves_once_per_day(
     assert (second["status"], second["reason"]) == ("skipped", "already_exists")
     assert len(sdk.calls) == 1
 
-    # Next day: Hydrogen keeps answering 503 "high demand" -> 3.8 Flash writes it
-    busy = RuntimeError("gemini-4-hydrogen is currently experiencing high demand")
+    # Next day: Helium is saturated and Hydrogen has no budget left -> 3.8 Flash
+    # writes it. The digest model never writes the analysis.
+    busy = RuntimeError("the model is currently experiencing high demand")
     busy.status_code = 503  # type: ignore[attr-defined]
-    fallback_sdk = _FakeSdk([busy, busy, _sample_analysis_json()])  # primary: 1 try + 1 retry
+    next_day = now + timedelta(days=1)
+    for _ in range(15):
+        spy_llm.insert_call(model="gemini-4-hydrogen", kind="daily_analysis", status="error", called_at=next_day)
+    fallback_sdk = _FakeSdk([busy, busy, busy, _sample_analysis_json()])
     fallback_client = GeminiClient(
         config=GeminiConfig(api_key="test-key"), repository=spy_llm, sdk_client=fallback_sdk,
-        sleeper=lambda _s: None, retry_backoff_seconds=0.0,
+        sleeper=lambda _s: None, now_fn=lambda: next_day,
     )
-    third = generate_daily_analysis(spy_repo, spy_llm, fallback_client, now=now + timedelta(days=1))
+    third = generate_daily_analysis(spy_repo, spy_llm, fallback_client, now=next_day)
     assert (third["status"], third["model"]) == ("ok", "gemini-3.8-flash")
-    assert [c["model"] for c in fallback_sdk.calls] == ["gemini-4-hydrogen", "gemini-4-hydrogen", "gemini-3.8-flash"]
+    assert [c["model"] for c in fallback_sdk.calls] == ["gemini-helium"] * 3 + ["gemini-3.8-flash"]
 
 
 def test_daily_analysis_endpoint_and_cli_skip_when_unconfigured(

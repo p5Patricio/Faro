@@ -52,13 +52,18 @@ def test_chunking_respects_question_and_token_caps() -> None:
     # 850 rows at <= 400 per chunk -> 3 chunks (400, 400, 50)
     sdk = _FakeDecisionSdk()
     client = GeminiClient(config=GeminiConfig(api_key="test-key"), sdk_client=sdk)
-    scored = score_headlines(many_rows, client)
+    scored = score_headlines(many_rows, client, max_tokens_per_request=100_000, max_tokens_per_minute=0)
 
     assert len(scored) == 850
     assert [len(call["questions"]) for call in sdk.calls] == [400, 400, 50]
     assert all(len(call["questions"]) <= MAX_QUESTIONS_PER_REQUEST for call in sdk.calls)
 
-    # Long headlines (~6,000 words each -> ~7,845 est tokens) must split well below 400 questions
+    # By default the token cap wins: a full request of short headlines measured
+    # 140 tokens each, so 400 of them would break the 50,000 tokens a minute.
+    default_chunks = chunk_headlines([SimpleNamespace(**row) for row in many_rows])
+    assert max(len(chunk) for chunk in default_chunks) * 140 < 50_000 / 2 + 1_000
+
+    # Long headlines (~6,000 words each -> ~9,715 est tokens) must split well below 400 questions
     now_box = [100.0]
 
     def fake_sleep(seconds: float) -> None:
@@ -89,7 +94,7 @@ def test_tpm_pacing_sleeps_when_rolling_minute_exceeds_limit() -> None:
         now_box[0] += seconds
 
     long_text = " ".join(["market"] * 2000)
-    # Each row ~ 2002 * 1.3 + 45 = 2648 tokens -> 10 rows ~ 26,480 tokens
+    # Each row ~ 2002 * 1.6 + 115 = 3320 tokens -> 10 rows ~ 33,200 tokens
     rows = [{"id": i, "ticker": "NVDA", "headline": long_text} for i in range(1, 21)]
     chunks = chunk_headlines(
         rows_norm := [
@@ -108,7 +113,7 @@ def test_tpm_pacing_sleeps_when_rolling_minute_exceeds_limit() -> None:
         clock=lambda: now_box[0],
         sleeper=fake_sleep,
     )
-    scored = score_headlines(rows, client, max_questions_per_request=10)
+    scored = score_headlines(rows, client, max_questions_per_request=10, max_tokens_per_request=35_000)
 
     assert len(scored) == 20
     assert sleeps == [pytest.approx(60.0)]
@@ -120,7 +125,7 @@ def test_labels_and_score_math_english_spanish_and_audit_log(
     llm_repo = LlmRepository(connection=db_connection)
 
     def responder(kwargs: dict[str, Any]) -> Any:
-        assert kwargs["model"] == "models/gemini-decision-1"
+        assert kwargs["model"] == "models/gemini-decision-2"
         assert "[h1] (AAPL) Beats Q4 guidance" in kwargs["input"]
         assert "[h2] (WALMEX.MX) Ventas caen en octubre" in kwargs["input"]
         return SimpleNamespace(
@@ -162,7 +167,7 @@ def test_labels_and_score_math_english_spanish_and_audit_log(
     call_row = db_connection.execute(
         "SELECT model, kind, status, input_tokens FROM llm_calls ORDER BY called_at DESC LIMIT 1"
     ).fetchone()
-    assert call_row == ("gemini-decision-1", "headline_sentiment", "ok", 320)
+    assert call_row == ("gemini-decision-2", "headline_sentiment", "ok", 320)
 
     # Fallback without probabilities dict uses choice + confidence.
     assert parse_decision_answer({"choice": "negative", "confidence": 0.65}) == ("negative", -0.65)
@@ -172,10 +177,10 @@ def test_budget_exhausted_raises_budget_exceeded_without_sdk_call(
     db_connection: psycopg.Connection,
 ) -> None:
     llm_repo = LlmRepository(connection=db_connection)
-    llm_repo.insert_call(model="gemini-decision-1", kind="headline_sentiment", status="ok")
+    llm_repo.insert_call(model="gemini-decision-2", kind="headline_sentiment", status="ok")
     cfg = GeminiConfig(
         api_key="test-key",
-        models=(ModelSpec("decisions", "gemini-decision-1", daily_budget=1, rpm=200),),
+        models=(ModelSpec("decisions", "gemini-decision-2", daily_budget=1, rpm=200),),
     )
     sdk = _FakeDecisionSdk()
     client = GeminiClient(config=cfg, repository=llm_repo, sdk_client=sdk)

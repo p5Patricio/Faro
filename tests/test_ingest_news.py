@@ -177,7 +177,7 @@ def test_run_ingest_news_scores_newest_first_and_skips_gracefully_on_budget_or_m
     capped_client = GeminiClient(
         config=GeminiConfig(
             api_key="test-key",
-            models=(ModelSpec("decisions", "gemini-decision-1", daily_budget=1, rpm=200),),
+            models=(ModelSpec("decisions", "gemini-decision-2", daily_budget=1, rpm=200),),
         ),
         repository=llm_repo,
         sdk_client=sdk,
