@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fastapi import Header, HTTPException
 from psycopg_pool import ConnectionPool
 
 from app_config import AppConfig
@@ -36,6 +37,15 @@ def get_repository() -> LocalPostgresRepository | None:
     if _POOL is None:
         return None
     return LocalPostgresRepository(pool=_POOL)
+
+
+def require_known_origin(origin: str | None = Header(default=None)) -> None:
+    """Refuse a request sent by another website open in the user's browser.
+
+    CORS hides the answer from that page but still lets a bodyless POST run.
+    """
+    if origin is not None and origin not in APP_CONFIG.cors_origins:
+        raise HTTPException(status_code=403, detail="Esta acción solo se puede iniciar desde Faro.")
 
 
 def get_app_config() -> AppConfig:

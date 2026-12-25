@@ -241,9 +241,8 @@ class LocalModel:
 
 
 @contextlib.contextmanager
-def local_model() -> Iterator[LocalModel]:
+def local_model(model: LocalModel) -> Iterator[LocalModel]:
     """Start what is missing, lend the model, and give everything back at the end."""
-    model = LocalModel(model_name())
     server = None if _server_running() else _start_server()
     if server is not None:
         atexit.register(_stop_server, server)
@@ -305,17 +304,20 @@ class JobRunner:
             self._thread.start()
             return job
 
-    def cancel(self) -> None:
-        self._cancel.set()
+    def cancel(self, kind: str) -> None:
+        """Stop the running task, unless it was started from another screen."""
+        with self._lock:
+            if self.job is not None and self.job.kind == kind:
+                self._cancel.set()
 
     def wait(self, timeout: float) -> None:
         if self._thread is not None:
             self._thread.join(timeout)
 
     def _run(self, job: Job, work: Callable[[LocalModel, Job], Iterator[Any]]) -> None:
-        status, model = "done", None
+        status, model = "done", LocalModel(model_name())
         try:
-            with local_model() as model:
+            with local_model(model):
                 for partial in work(model, job):
                     job.result = partial
                     if self._cancel.is_set():
@@ -328,7 +330,7 @@ class JobRunner:
             logger.error("Local AI task %s failed: %s", job.kind, sys.exc_info()[0])
             status, job.error = "failed", "La tarea de IA local falló."
         # Published last: while it frees memory the task still counts as running.
-        job.released = model.released if model is not None else None
+        job.released = model.released
         job.finished_at = datetime.now(UTC)
         job.status = status
 

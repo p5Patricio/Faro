@@ -5,6 +5,8 @@ A small fake of the Ollama API answers instead of a real model."""
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import threading
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +16,7 @@ import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
+from api.dependencies import APP_CONFIG
 from api.main import app, get_repository
 from brain import local_ai
 from brain.finance.suggestions import batches, build_prompt, group_merchants, read_answer
@@ -122,7 +125,9 @@ def test_one_task_at_a_time_and_cancel_stops_between_batches(
     job = local_ai.RUNNER.start("t", {}, lambda model, _job: (model.ask_json(str(n), {}) for n in range(5)))
     with pytest.raises(LocalAiBusy):
         local_ai.RUNNER.start("t", {}, lambda _model, _job: iter([]))
-    local_ai.RUNNER.cancel()
+    local_ai.RUNNER.cancel("other screen")
+    assert not local_ai.RUNNER._cancel.is_set()
+    local_ai.RUNNER.cancel("t")
     ollama.gate.set()
     local_ai.RUNNER.wait(10)
     assert (job.status, len(ollama.prompts), ollama.loaded) == ("canceled", 1, set())
@@ -177,3 +182,46 @@ def test_suggestions_change_nothing_until_the_user_confirms(
     client.put("/api/finance/category-rules?space=familia", json=rule)
     assert _category_of(db_connection, tx) == food
     assert client.get(url).json()["job"]["suggestions"] == []
+
+
+def test_pending_headlines_are_scored_locally_without_touching_the_scored_ones(
+    ollama: FakeOllama, client: TestClient, db_connection: psycopg.Connection
+) -> None:
+    db_connection.execute("DELETE FROM news_headlines")
+    db_connection.execute(
+        "WITH a AS (INSERT INTO assets (ticker, name, asset_class) VALUES ('ZZLOC', 'Z', 'stock') RETURNING id) "
+        "INSERT INTO news_headlines (asset_id, source, headline, published_at, sentiment_label, sentiment_score) "
+        "SELECT a.id, 's', h, now() - n * interval '1 hour', l, p FROM a, (VALUES "
+        "('Newest', 1, NULL, NULL::float), ('Skipped', 2, NULL, NULL), ('Scored', 3, 'positive', 0.9)) v(h, n, l, p)"
+    )
+    ollama.answer = {"titulares": [{"n": 1, "tono": "negative"}, {"n": 7, "tono": "positive"}]}
+    assert client.get("/api/ai/local-news").json()["pending"] == 2
+    assert client.post("/api/ai/local-news").status_code == 202
+    local_ai.RUNNER.wait(10)
+
+    stored = "SELECT headline, sentiment_label, sentiment_score::float FROM news_headlines"
+    assert set(db_connection.execute(stored).fetchall()) == {
+        ("Newest", "negative", -0.5), ("Skipped", None, None), ("Scored", "positive", 0.9),
+    }
+    body = client.get("/api/ai/local-news").json()
+    assert (body["pending"], body["job"]["status"], body["job"]["released"]) == (1, "done", True)
+
+
+def test_a_server_that_never_answers_is_stopped_and_reported_as_released(
+    ollama: FakeOllama, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    options: dict[str, Any] = {} if sys.platform == "win32" else {"start_new_session": True}
+    server = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], **options)
+    monkeypatch.setattr(local_ai, "_server_running", lambda: False)
+    monkeypatch.setattr(local_ai, "_start_server", lambda: server)
+    monkeypatch.setattr(local_ai, "_wait_until", lambda condition, _seconds: condition())
+    job = local_ai.RUNNER.start("t", {}, lambda _model, _job: iter([]))
+    local_ai.RUNNER.wait(20)
+    assert (job.status, job.error, job.released) == ("failed", "Ollama no arrancó a tiempo.", True)
+    assert server.poll() is not None
+
+
+@pytest.mark.parametrize("path", ["/api/ai/local-news", "/api/finance/category-suggestions?month=2026-12"])
+def test_another_website_cannot_start_the_model(ollama: FakeOllama, client: TestClient, path: str) -> None:
+    assert client.post(path, headers={"Origin": "https://example.com"}).status_code == 403
+    assert client.post(path, headers={"Origin": APP_CONFIG.cors_origins[0]}).status_code != 403
