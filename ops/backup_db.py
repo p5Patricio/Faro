@@ -146,9 +146,14 @@ def encrypt_folder(folder: Path, output: Path, passphrase: str, gpg: str, runner
     archive = folder.with_name(folder.name + ".tar")
     with tarfile.open(archive, "w") as tar:
         tar.add(folder, arcname=folder.name)
+    return encrypt_file(archive, output, passphrase, gpg, runner)
+
+
+def encrypt_file(source: Path, output: Path, passphrase: str, gpg: str, runner: Runner) -> str | None:
+    """Encrypt ``source`` into ``output`` (gpg, AES-256); the error text, or None."""
     partial = output.with_name(output.name + ".part")
     argv = [gpg, "--batch", "--yes", "--pinentry-mode", "loopback", "--passphrase-fd", "0",
-            "--symmetric", "--cipher-algo", "AES256", "--output", str(partial), str(archive)]
+            "--symmetric", "--cipher-algo", "AES256", "--output", str(partial), str(source)]
     completed = runner(argv, input=passphrase, capture_output=True, text=True)
     if completed.returncode != 0:
         partial.unlink(missing_ok=True)
