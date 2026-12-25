@@ -1,0 +1,39 @@
+# Calendario 2027 para Faro. Mismo formato y mismos "status" que calendario-2026.yaml.
+# Los plazos fiscales son INFERIDO: el día sale de la regla (LISR art. 106 y 150, leídos el 2026-12-23;
+# CFF art. 12, leído el 2026-10-12), pero no hay un calendario oficial que publique cada fecha.
+# INEGI (INPC) 2027 no se ha consultado todavía.
+consulted: 2026-12-23
+events:
+  # ---------------- fiscal ----------------
+  - {date: 2027-04-01, title: "Inicia Declaración Anual 2026 personas físicas (mes de abril, LISR art. 150)", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-04-30, title: "Vence Declaración Anual 2026 personas físicas (viernes: el pago en banco se recorre al siguiente día hábil, CFF art. 12)", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-01-18, title: "Pago provisional dic-2026 (17-ene es domingo; se recorre al lunes)", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-02-17, title: "Pago provisional ene-2027", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-03-17, title: "Pago provisional feb-2027", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-04-19, title: "Pago provisional mar-2027 (17-abr es sábado; se recorre al lunes)", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-05-17, title: "Pago provisional abr-2027", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-06-17, title: "Pago provisional may-2027", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-07-19, title: "Pago provisional jun-2027 (17-jul es sábado; se recorre al lunes)", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-08-17, title: "Pago provisional jul-2027", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-09-17, title: "Pago provisional ago-2027 (viernes: el pago en banco se recorre al siguiente día hábil, CFF art. 12)", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-10-18, title: "Pago provisional sep-2027 (17-oct es domingo; se recorre al lunes)", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-11-17, title: "Pago provisional oct-2027", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/LISR.pdf", status: INFERIDO, checked: 2026-12-23}
+  - {date: 2027-12-17, title: "Pago provisional nov-2027 (viernes: el pago en banco se recorre al siguiente día hábil, CFF art. 12)", kind: fiscal, source_url: "https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf", status: INFERIDO, checked: 2026-12-23}
+  # ---------------- macro ----------------
+  - {date: 2027-02-11, title: "Banxico: decisión de política monetaria", kind: macro, source_url: "https://www.banxico.org.mx/politica-monetaria/d/%7B3B4BDA5B-E7E8-E414-2066-DA0CB3F7C36F%7D.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-03-18, title: "Banxico: decisión de política monetaria", kind: macro, source_url: "https://www.banxico.org.mx/politica-monetaria/d/%7B3B4BDA5B-E7E8-E414-2066-DA0CB3F7C36F%7D.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-05-06, title: "Banxico: decisión de política monetaria", kind: macro, source_url: "https://www.banxico.org.mx/politica-monetaria/d/%7B3B4BDA5B-E7E8-E414-2066-DA0CB3F7C36F%7D.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-06-24, title: "Banxico: decisión de política monetaria", kind: macro, source_url: "https://www.banxico.org.mx/politica-monetaria/d/%7B3B4BDA5B-E7E8-E414-2066-DA0CB3F7C36F%7D.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-08-12, title: "Banxico: decisión de política monetaria", kind: macro, source_url: "https://www.banxico.org.mx/politica-monetaria/d/%7B3B4BDA5B-E7E8-E414-2066-DA0CB3F7C36F%7D.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-09-23, title: "Banxico: decisión de política monetaria", kind: macro, source_url: "https://www.banxico.org.mx/politica-monetaria/d/%7B3B4BDA5B-E7E8-E414-2066-DA0CB3F7C36F%7D.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-11-04, title: "Banxico: decisión de política monetaria", kind: macro, source_url: "https://www.banxico.org.mx/politica-monetaria/d/%7B3B4BDA5B-E7E8-E414-2066-DA0CB3F7C36F%7D.pdf", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-12-16, title: "Banxico: decisión de política monetaria", kind: macro, source_url: "https://www.banxico.org.mx/politica-monetaria/d/%7B3B4BDA5B-E7E8-E414-2066-DA0CB3F7C36F%7D.pdf", status: VERIFICADO, checked: 2026-12-23}
+  # La Fed marca cada fecha como tentativa hasta confirmarla en la reunión anterior.
+  - {date: 2027-01-27, title: "FOMC decisión (26-27 ene)", kind: macro, source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-03-17, title: "FOMC decisión (16-17 mar, con SEP)", kind: macro, source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-04-28, title: "FOMC decisión (27-28 abr)", kind: macro, source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-06-09, title: "FOMC decisión (8-9 jun, con SEP)", kind: macro, source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-07-28, title: "FOMC decisión (27-28 jul)", kind: macro, source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-09-15, title: "FOMC decisión (14-15 sep, con SEP)", kind: macro, source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-10-27, title: "FOMC decisión (26-27 oct)", kind: macro, source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", status: VERIFICADO, checked: 2026-12-23}
+  - {date: 2027-11-17, title: "FOMC decisión (16-17 nov, con SEP)", kind: macro, source_url: "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm", status: VERIFICADO, checked: 2026-12-23}

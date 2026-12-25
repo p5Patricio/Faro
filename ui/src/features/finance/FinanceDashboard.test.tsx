@@ -250,6 +250,7 @@ describe('FinanceDashboard', () => {
       'Patrimonio',
       'Excedente',
       'Facturas',
+      'Impuestos',
       'Simulacro de crisis',
       'Mi inflación',
     ]);
