@@ -29,6 +29,7 @@ from api.dependencies import get_repository
 from brain.finance.currency import BASE_CURRENCY, BIGINT_MAX, normalize_currency, resolve_fx_and_base
 from brain.investments.ledger import LedgerError, compute_ledger, yearly_worksheet
 from brain.investments.market_value import MAX_PRICE_AGE, ticker_candidates, value_positions
+from brain.investments.performance import allocation, portfolio_performance
 from collector.investment_repository import InvestmentRepository
 from collector.local_repository import LocalPostgresRepository
 
@@ -36,6 +37,7 @@ router = APIRouter()
 logger = logging.getLogger("faro.api")
 
 FX_TICKER = "MXN=X"
+BENCHMARKS = ("^GSPC", "^MXX")
 MEXICO_TZ = ZoneInfo("America/Mexico_City")
 
 DISCLAIMER = (
@@ -74,6 +76,13 @@ class InvestmentTransactionPayload(BaseModel):
     source_ref: str | None = Field(default=None, max_length=200)
     notes: str | None = Field(default=None, max_length=1000)
     deleted_at: datetime | None = None
+
+
+class ManualPricePayload(BaseModel):
+    symbol: str = Field(min_length=1, max_length=32)
+    price_date: date
+    price_mxn: Decimal = Field(gt=0, max_digits=28, decimal_places=10)
+    source: str | None = Field(default=None, max_length=200)
 
 
 def get_investment_repository(
@@ -187,21 +196,73 @@ def _ledger(repository: InvestmentRepository):
         raise HTTPException(status_code=409, detail=str(error)) from None
 
 
+def _today() -> date:
+    return datetime.now(tz=MEXICO_TZ).date()
+
+
 def _valued(
     repository: InvestmentRepository, positions: list[dict[str, Any]], transactions: list[dict[str, Any]]
 ) -> dict[str, Any]:
     """Positions with their market value. Prices are an extra: if they cannot be
     read, the ledger is still served at cost."""
-    today = datetime.now(tz=MEXICO_TZ).date()
     tickers = {name for row in positions for name in ticker_candidates(row["symbol"], row["instrument_type"])}
     closes: dict[str, Any] = {}
+    manual: dict[str, Any] = {}
+    if positions:
+        try:
+            manual = repository.get_manual_prices()
+        except RuntimeError as error:
+            logger.warning("manual prices unavailable: %s", error)
     if tickers:
         since = min(row["trade_date"] for row in transactions) - MAX_PRICE_AGE
         try:
             closes = repository.daily_closes([*sorted(tickers), FX_TICKER], since=since)
         except RuntimeError as error:
             logger.warning("investment positions served at cost, prices unavailable: %s", error)
-    return value_positions(positions, transactions, closes, closes.get(FX_TICKER, []), today=today)
+    return value_positions(
+        positions, transactions, closes, closes.get(FX_TICKER, []), today=_today(), manual=manual
+    )
+
+
+@router.put("/manual-prices")
+def put_manual_price(
+    payload: ManualPricePayload, repository: InvestmentRepository = Depends(get_investment_repository)
+):
+    """Price per unit, in MXN, of something without a public price feed."""
+    if payload.price_date > _today():
+        raise HTTPException(status_code=422, detail="La fecha del precio no puede ser futura.")
+    row = {**payload.model_dump(), "symbol": payload.symbol.strip().upper()}
+    try:
+        if not repository.manual_prices_available():
+            raise HTTPException(
+                status_code=503, detail="No se pueden guardar precios: falta aplicar la migración 0025."
+            )
+        repository.upsert_manual_price(row)
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudo guardar el precio") from None
+    return _json(row)
+
+
+@router.get("/performance")
+def get_performance(repository: InvestmentRepository = Depends(get_investment_repository)):
+    """Return since the first purchase, the same money in each index, and how
+    today's value is spread."""
+    _, transactions, result = _ledger(repository)
+    positions = _valued(repository, result.positions, transactions)["positions"]
+    closes: dict[str, Any] = {}
+    if transactions:
+        since = min(row["trade_date"] for row in transactions) - MAX_PRICE_AGE
+        try:
+            closes = repository.daily_closes([*BENCHMARKS, FX_TICKER], since=since)
+        except RuntimeError:
+            raise HTTPException(status_code=503, detail="No se pudieron leer los índices") from None
+    return {
+        "performance": portfolio_performance(
+            transactions, positions, closes, closes.get(FX_TICKER, []), BENCHMARKS, today=_today()
+        ),
+        "allocation": allocation(positions),
+        "disclaimer": DISCLAIMER,
+    }
 
 
 @router.get("/positions")

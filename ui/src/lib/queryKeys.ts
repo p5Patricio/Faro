@@ -101,6 +101,7 @@ export const queryKeys = {
     all: ['investments'] as const,
     accounts: () => ['investments', 'accounts'] as const,
     positions: () => ['investments', 'positions'] as const,
+    performance: () => ['investments', 'performance'] as const,
     transactions: () => ['investments', 'transactions'] as const,
     worksheet: (year: number) => ['investments', 'worksheet', year] as const,
     ledger: (year: number) => ['investments', 'ledger', year] as const,

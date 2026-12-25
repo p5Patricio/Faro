@@ -181,6 +181,22 @@ const FIXTURES: Record<string, unknown> = {
   '/telegram/status': TELEGRAM,
   '/ai/status': { configured: true, models: [], window_timezone: 'America/Los_Angeles' },
   '/finance/summary': { ...FINANCE_SUMMARY, history: [{ month: '2026-11', income_cents: 5_000_000, spending_cents: 2_200_000 }] },
+  '/investments/performance': {
+    performance: {
+      since: '2025-01-02',
+      put_in_mxn_cents: 100_000,
+      value_mxn_cents: 115_000,
+      gain_mxn_cents: 15_000,
+      annual_return_pct: 7.6,
+      excluded_symbols: [],
+      benchmarks: [{ ticker: '^GSPC', value_mxn_cents: 120_000, difference_mxn_cents: -5_000, annual_return_pct: 10 }],
+    },
+    allocation: {
+      by_type: [{ key: 'etf', pct: 100, value_mxn_cents: 115_000 }],
+      by_currency: [{ key: 'USD', pct: 100, value_mxn_cents: 115_000 }],
+      by_symbol: [{ key: 'VT', pct: 100, value_mxn_cents: 115_000 }],
+    },
+  },
   '/investments/positions': POSITIONS,
   '/dashboard/signals': {
     as_of: NOW,
@@ -237,7 +253,7 @@ const PAGES: Array<[string, () => ReactElement, () => Promise<unknown>]> = [
   ['Macro', () => <MacroOverview />, () => screen.findByText('Inflación anual México (INPC)')],
   ['Mapa de calor', () => <HeatmapDashboard />, () => screen.findByRole('group', { name: /Mapa de calor del mercado/ })],
   ['Finanzas', () => <FinanceDashboard />, () => screen.findByRole('tablist')],
-  ['Inversiones', () => <InvestmentsDashboard />, () => screen.findByText('SPY')],
+  ['Inversiones', () => <InvestmentsDashboard />, () => Promise.all([screen.findByText('SPY'), screen.findByText('Dónde está tu dinero')])],
   ['Telegram', () => <TelegramPage />, () => screen.findByText('MSFT cambió a BUY')],
 ];
 

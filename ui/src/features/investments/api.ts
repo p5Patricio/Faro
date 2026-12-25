@@ -237,3 +237,35 @@ export async function putRetention(xml: string): Promise<{ created: boolean }> {
     throw new Error(errorDetail(caught, 'No se pudo importar la constancia.'), { cause: caught });
   }
 }
+
+export interface Performance {
+  since: string | null;
+  put_in_mxn_cents: number;
+  value_mxn_cents: number | null;
+  gain_mxn_cents: number | null;
+  annual_return_pct: number | null;
+  benchmarks: {
+    ticker: string;
+    value_mxn_cents: number | null;
+    difference_mxn_cents: number | null;
+    annual_return_pct: number | null;
+  }[];
+  excluded_symbols: string[];
+}
+
+export interface Share {
+  key: string;
+  value_mxn_cents: number;
+  pct: number;
+}
+
+export interface PerformanceResponse {
+  performance: Performance;
+  allocation: { by_type: Share[]; by_currency: Share[]; by_symbol: Share[] };
+}
+
+export const getPerformance = async (signal?: AbortSignal) =>
+  (await axios.get<PerformanceResponse>(`${INVESTMENTS_URL}/performance`, { signal })).data;
+
+export const putManualPrice = async (input: { symbol: string; price_date: string; price_mxn: string }) =>
+  (await axios.put(`${INVESTMENTS_URL}/manual-prices`, input)).data;

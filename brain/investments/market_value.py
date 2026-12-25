@@ -2,7 +2,8 @@
 
 Pure functions, no database. A position is worth its quantity times the last
 close, converted to MXN with the last ``MXN=X`` close. SIC listings are valued
-with their US price, so the figure can differ slightly from the broker's.
+with their US price, so the figure can differ slightly from the broker's. Without
+a market price (funds, debt) the newest price typed by the user is used.
 
 Stored closes are always restated for splits, while the ledger keeps the price
 actually paid. Comparing both on the purchase date reveals a split that was
@@ -22,6 +23,8 @@ from typing import Any
 from brain.simulator.valuation import PriceSeries, close_on, currency_for, format_quantity
 
 MAX_PRICE_AGE = timedelta(days=10)
+# Funds report monthly or quarterly, so a typed price lasts longer than a market close.
+MAX_MANUAL_PRICE_AGE = timedelta(days=100)
 SPLIT_TOLERANCE = Decimal("0.05")
 # Beyond this the stored price is not credible as the price of what was bought.
 MIN_PAID_RATIO, MAX_PAID_RATIO = Decimal("0.7"), Decimal("1.4")
@@ -46,7 +49,7 @@ def ticker_candidates(symbol: str, instrument_type: str) -> tuple[str, ...]:
     return ()
 
 
-def _price_mxn(ticker: str, series: PriceSeries, fx: PriceSeries, day: date) -> tuple[date, Decimal] | None:
+def price_mxn(ticker: str, series: PriceSeries, fx: PriceSeries, day: date) -> tuple[date, Decimal] | None:
     """(date, close in MXN) for ``day``, or None if the close or the rate is missing or old."""
     legs = [series] if currency_for(ticker) == "MXN" else [series, fx]
     price = Decimal(1)
@@ -68,7 +71,7 @@ def _paid_ratios(
     for index, buy in enumerate(operations):
         if buy["kind"] != "buy" or not buy.get("amount_cents") or not buy.get("quantity"):
             continue
-        market = _price_mxn(ticker, series, fx, buy["trade_date"])
+        market = price_mxn(ticker, series, fx, buy["trade_date"])
         if market is None:
             continue
         paid = Decimal(buy["amount_cents"]) / 100 * Decimal(buy["fx_rate_to_mxn"]) / Decimal(buy["quantity"])
@@ -84,7 +87,7 @@ def _pct(gain: int, cost: int) -> float | None:
 
 def _market(
     position: Mapping[str, Any], operations: list[Mapping[str, Any]], closes: Mapping[str, PriceSeries],
-    fx: PriceSeries, today: date,
+    fx: PriceSeries, manual: Mapping[str, PriceSeries], today: date,
 ) -> dict[str, Any]:
     result: dict[str, Any] = {
         "status": "no_price", "ticker": None, "price_date": None, "value_mxn_cents": None,
@@ -92,9 +95,13 @@ def _market(
     }
     candidates = ticker_candidates(position["symbol"], position["instrument_type"])
     ticker = next((name for name in candidates if closes.get(name)), None)
-    price = _price_mxn(ticker, closes[ticker], fx, today) if ticker else None
+    price = price_mxn(ticker, closes[ticker], fx, today) if ticker else None
     if ticker is None or price is None:
-        return result
+        typed = [row for row in manual.get(str(position["symbol"]).upper(), []) if row[0] <= today]
+        if not typed or today - typed[-1][0] > MAX_MANUAL_PRICE_AGE:
+            return result
+        # ``ticker`` stays None: that is how a typed price is told apart from a market one.
+        return _valued({**result, "price_date": typed[-1][0].isoformat()}, position, typed[-1][1])
     result.update(ticker=ticker, price_date=price[0].isoformat())
     for ratio in _paid_ratios(operations, ticker, closes[ticker], fx):
         if MIN_PAID_RATIO <= ratio <= MAX_PAID_RATIO:
@@ -104,7 +111,11 @@ def _market(
             return {**result, "status": "price_mismatch"}
         suggested = format_quantity(factor.quantize(Decimal("0.0000000001")))
         return {**result, "status": "split_pending", "suggested_split_factor": suggested}
-    value = int((Decimal(position["quantity"]) * price[1] * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    return _valued(result, position, price[1])
+
+
+def _valued(result: dict[str, Any], position: Mapping[str, Any], price: Decimal) -> dict[str, Any]:
+    value = int((Decimal(position["quantity"]) * price * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))
     cost = position["cost_basis_mxn_cents"]
     return {**result, "status": "valued", "value_mxn_cents": value, "gain_mxn_cents": value - cost,
             "gain_pct": _pct(value - cost, cost)}
@@ -113,17 +124,19 @@ def _market(
 def value_positions(
     positions: Iterable[Mapping[str, Any]], operations: Iterable[Mapping[str, Any]],
     closes: Mapping[str, PriceSeries], fx: PriceSeries, *, today: date,
+    manual: Mapping[str, PriceSeries] | None = None,
 ) -> dict[str, Any]:
     """Add ``market`` to each ledger position and total the ones that could be
-    valued. ``operations`` come in ledger replay order; the total compares
+    valued. ``operations`` come in ledger replay order; ``manual`` holds the
+    prices in MXN typed by the user, by symbol; the total compares
     value with the cost of those same positions only."""
     by_position: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for row in sorted(operations, key=lambda row: row["trade_date"]):
         by_position.setdefault((str(row["account_id"]), str(row["symbol"]).upper()), []).append(row)
-    rows = [
-        {**row, "market": _market(row, by_position.get((row["account_id"], row["symbol"]), []), closes, fx, today)}
-        for row in positions
-    ]
+    rows = []
+    for row in positions:
+        history = by_position.get((row["account_id"], row["symbol"]), [])
+        rows.append({**row, "market": _market(row, history, closes, fx, manual or {}, today)})
     valued = [row for row in rows if row["market"]["status"] == "valued"]
     valuation = None
     if rows:

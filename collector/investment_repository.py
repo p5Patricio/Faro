@@ -9,11 +9,13 @@ those columns are selected as ``text`` and turned into ``Decimal``.
 
 from __future__ import annotations
 
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
 from collector.local_repository import LocalPostgresRepository
 
+MANUAL_PRICES_TABLE = "investment_manual_prices"  # migration 0025, optional
 INVESTMENT_TABLES: tuple[str, ...] = ("investment_accounts", "investment_transactions")
 
 _DECIMAL_COLUMNS = ("quantity", "price", "fx_rate_to_mxn")
@@ -87,3 +89,25 @@ class InvestmentRepository(LocalPostgresRepository):
                 (row["client_id"],),
             )
             return _decode(self._require_row(cur, "investment_transactions upsert"))
+
+    def manual_prices_available(self) -> bool:
+        return self.relation_exists(MANUAL_PRICES_TABLE)
+
+    def get_manual_prices(self) -> dict[str, list[tuple[date, Decimal]]]:
+        """Typed MXN prices by symbol, ascending by date; empty before migration 0025."""
+        if not self.manual_prices_available():
+            return {}
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT symbol, price_date, price_mxn::text AS price_mxn FROM investment_manual_prices "
+                "ORDER BY symbol, price_date"
+            )
+            rows = cur.fetchall()
+        prices: dict[str, list[tuple[date, Decimal]]] = {}
+        for row in rows:
+            prices.setdefault(row["symbol"], []).append((row["price_date"], Decimal(row["price_mxn"])))
+        return prices
+
+    def upsert_manual_price(self, row: dict[str, Any]) -> None:
+        """One price per symbol and day: saving the same day again corrects it."""
+        self._upsert_batch(MANUAL_PRICES_TABLE, [row], ("symbol", "price_date"))
