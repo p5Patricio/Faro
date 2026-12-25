@@ -12,7 +12,7 @@ Plataforma experimental para investigacion, entrenamiento y evaluacion de modelo
 | --- | --- |
 | Frontend | App shell React de ancho completo con menu lateral (`StaggeredMenu`), rutas URL, temas claro y oscuro con switch animado (`SquishSwitch`) y transicion circular, dashboard de inicio con Magic Bento y saludo `SplitText`, graficas Rosen Charts y velas TradingView personalizadas, iconos Tabler con tooltip y pagina dedicada de Telegram. |
 | API | FastAPI con endpoints para activos, precios, analisis, backtests, predicciones, resumenes del dashboard (`/api/dashboard/*`, `/api/news`, `/api/system/jobs`), control de bot de Telegram (`/api/telegram/*`) y estado de IA (`/api/ai/status`). |
-| Datos | PostgreSQL local como unica fuente; modo demo local cuando la base de datos no esta disponible; universo ampliado a S&P 100 (101 tickers) con snapshot fechado y disclosure de sesgo de supervivencia. |
+| Datos | PostgreSQL local como unica fuente; sin datos demo: si la base no responde, la API contesta 503; universo ampliado a S&P 100 (101 tickers) con snapshot fechado y disclosure de sesgo de supervivencia. |
 | ML | Pipeline base para features, labels, entrenamiento, inferencia, feedback y backtesting. |
 | LLM / IA | Integracion con Google Gemini (free tier de Google AI Studio, datos publicos unicamente): scoring horario de sentimiento en titulares (`gemini-decision-1`), control de presupuestos diarios en hora Pacifico, y persistencia auditable en Postgres (`llm_calls`, `llm_outputs`). |
 | Operacion | Entorno de ejecucion en WSL (Ubuntu-24.04) con unidades y timers de usuario en systemd (`ops/linux/install_systemd.sh`), PostgreSQL 18 en puerto 5433, ingesta horaria de noticias y respaldos locales cifrados con gpg AES-256 (`FARO_BACKUP_PASSPHRASE`). |
@@ -30,7 +30,7 @@ La interfaz cuenta con un shell de aplicacion de ancho completo con menu lateral
 - Paginas de detalle dedicadas para Mercados, Panorama, Macro, Mapa de calor, Finanzas (con pestana Facturas CFDI), Inversiones (con pestana Constancias de retenciones) y control del bot de Telegram.
 - Graficas premium construidas con Rosen Charts y velas de TradingView estilizadas con tooltip contextual.
 
-Cuando la API no puede conectarse a la base de datos local, las rutas de mercado muestran `Datos demo` para evitar confundir datos sinteticos con datos reales (las rutas de finanzas personales nunca usan datos demo).
+Faro nunca muestra datos demo: cuando la API no puede conectarse a la base de datos local, cada pantalla dice que faltan los datos y por que.
 
 ## Arquitectura
 
@@ -65,8 +65,8 @@ flowchart LR
 | `CONTRIBUTING.md` | Guia para contribuir, verificar y trabajar sin filtrar secretos. |
 | `SECURITY.md` | Politica de seguridad, reporte privado y rotacion de credenciales. |
 | `CHANGELOG.md` | Historial de cambios relevantes. |
-| `INVESTIGACION_MODELO_PREDICTIVO.md` | Guia de investigacion y hoja de ruta tecnica. |
-| `PLAN_MEJORAS_PROFESIONALES.md` | Roadmap profesional por bloques. |
+| `docs/archive/INVESTIGACION_MODELO_PREDICTIVO.md` | Guia de investigacion y hoja de ruta tecnica. |
+| `docs/archive/PLAN_MEJORAS_PROFESIONALES.md` | Roadmap profesional por bloques. |
 
 ## Configuracion
 
@@ -80,7 +80,6 @@ cp docs/env.template .env
 
 ```env
 APP_ENV=development
-ALLOW_DEMO_FALLBACK=true
 API_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:47319,http://127.0.0.1:47319
 LOCAL_DATABASE_URL=postgresql://USER:PASSWORD@localhost:5433/ia_inversiones
 VITE_API_BASE_URL=http://localhost:47318/api
@@ -95,7 +94,6 @@ Variables de entorno principales:
 | Variable | Uso |
 | --- | --- |
 | `APP_ENV` | Entorno de ejecucion: `development`, `staging`, `production` o `test`. |
-| `ALLOW_DEMO_FALLBACK` | Permite servir datos demo si la base de datos no esta disponible. Por defecto es `true` fuera de produccion y `false` en `production`. |
 | `API_CORS_ORIGINS` | Lista separada por comas de origenes permitidos por la API. |
 | `LOCAL_DATABASE_URL` | DSN de PostgreSQL local usado por la API, el collector, `brain/` y `ops/run_local_scheduler`. |
 | `TEST_DATABASE_URL` | DSN de una base Postgres separada para pruebas (`pytest`); nunca la misma base que `LOCAL_DATABASE_URL`. |
@@ -187,7 +185,6 @@ Esquema ML local:
 
 Si falta alguna relacion, aplica las migraciones pendientes con `.venv/bin/python -m db.migrate` y vuelve a ejecutar el chequeo.
 
-Si falla DNS o red en desarrollo, la API activa el modo demo local para que el dashboard siga siendo navegable. En produccion, deja `ALLOW_DEMO_FALLBACK=false` para que los fallos de datos se reporten como errores reales en lugar de mostrarse como lecturas sinteticas.
 
 ## Contribucion y Seguridad
 
@@ -261,7 +258,7 @@ Para revisar frescura de datos, existencia de prediccion versionada y calidad mi
 curl "http://127.0.0.1:8000/api/alerts/BTC-USD"
 ```
 
-El endpoint acepta umbrales operativos como `max_price_age_hours`, `min_feedback_samples`, `min_accuracy` y `min_mean_outcome_return`. El dashboard muestra estas alertas junto al estado del sistema para separar lecturas saludables, datos demo, precios atrasados, falta de predicciones y degradacion del modelo.
+El endpoint acepta umbrales operativos como `max_price_age_hours`, `min_feedback_samples`, `min_accuracy` y `min_mean_outcome_return`. El dashboard muestra estas alertas junto al estado del sistema para separar lecturas saludables, precios atrasados, falta de predicciones y degradacion del modelo.
 
 ## Universo de Activos
 
@@ -275,7 +272,7 @@ El snapshot vive en `config/universe.sp100.json` (101 tickers; membresia al 2025
 
 Ampliar el universo de ingesta no amplia automaticamente los targets de reentrenamiento por defecto: `run_retraining_job` sigue acotado por `config/targets.core.json` (4 tickers) mas `--max-auto-targets`/`--max-global-scope-assets`, que fallan explicitamente en vez de truncar en silencio si se supera el limite.
 
-**Medido (2026-09-01)**: se corrio el backfill real (`collector.run_market_data_job --assets-file config/universe.sp100.json`, 101/101 tickers, 0 fallos) y una comparacion de reentrenamiento antes/despues sobre un mismo ticker (AAPL; 3 modelos x 4 umbrales x scopes `local,asset_class,global`):
+**Medido (2026-09-01)**: se corrio el backfill real (`ops.run_market_data_job --assets-file config/universe.sp100.json`, 101/101 tickers, 0 fallos) y una comparacion de reentrenamiento antes/despues sobre un mismo ticker (AAPL; 3 modelos x 4 umbrales x scopes `local,asset_class,global`):
 
 | `--max-global-scope-assets` | Universo cargado | Tiempo por ticker |
 | --- | --- | --- |
@@ -289,13 +286,13 @@ El tope de participantes por scope (`_cap_scope_datasets`) aplica a `asset_class
 Para actualizar precios y materializar datasets:
 
 ```bash
-.venv/bin/python -m collector.run_market_data_job --assets-file config/assets.core.json --feature-sets technical_v2 --out reports/market_data_job.json
+.venv/bin/python -m ops.run_market_data_job --assets-file config/assets.core.json --feature-sets technical_v2 --out reports/market_data_job.json
 ```
 
 Para materializar un activo ya cargado en la base de datos local sin descargar precios:
 
 ```bash
-.venv/bin/python -m collector.run_market_data_job --skip-collection --tickers BTC-USD --feature-sets technical_v2 --out reports/market_data_job_btc.json
+.venv/bin/python -m ops.run_market_data_job --skip-collection --tickers BTC-USD --feature-sets technical_v2 --out reports/market_data_job_btc.json
 ```
 
 El job de datos:
@@ -430,7 +427,7 @@ Flujo, en orden (cada paso depende de los datos que deja el anterior):
 1. **Ingestion (standalone, apagada por defecto).** `.venv/bin/python -m collector.run_fundamental_ingestion`
    descarga `companyfacts` de SEC EDGAR por CIK y puebla `fundamental_facts` (requiere
    `SEC_USER_AGENT` en el entorno). Este job **no** esta enganchado a
-   `collector/run_market_data_job.py`: se ejecuta mediante el timer semanal de systemd
+   `ops/run_market_data_job.py`: se ejecuta mediante el timer semanal de systemd
    `faro-fundamentals.timer` (ver [Scheduler Local](#scheduler-local-wsl-y-systemd)).
 2. **Materializacion por ticker.** `.venv/bin/python -m brain.materialize_fundamentals --ticker <TICKER>`
    lee `fundamental_facts` + precios, calcula los tres factores con un lag de al menos 1 dia

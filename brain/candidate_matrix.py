@@ -76,7 +76,7 @@ def run_candidate_matrix(
     thresholds = confidence_thresholds or [0.55]
     criteria = promotion_criteria or PromotionCriteria()
     config = backtest_config or BacktestConfig()
-    results = []
+    results: list[dict[str, Any]] = []
     errors = []
 
     for model_name in names:
@@ -118,7 +118,7 @@ def run_candidate_matrix(
                     "model_name": model_name,
                     "min_confidence": threshold,
                 }
-                row = {"candidate_id": candidate_id, "summary": summary}
+                row: dict[str, Any] = {"candidate_id": candidate_id, "summary": summary}
                 if include_details:
                     row["folds"] = result.folds
                     row["participating_assets"] = result.participating_assets

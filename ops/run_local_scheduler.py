@@ -193,7 +193,7 @@ def build_dividends_argv(ns: argparse.Namespace, reports_dir: Path) -> list[str]
 
 
 _STEP_BUILDERS: dict[str, tuple[str, Callable[[argparse.Namespace, Path], list[str]]]] = {
-    "market_data": ("collector.run_market_data_job", build_market_data_argv),
+    "market_data": ("ops.run_market_data_job", build_market_data_argv),
     "retraining": ("brain.run_retraining_job", build_retraining_argv),
     "inference": ("brain.run_inference_job", build_inference_argv),
     "paper_trading": ("brain.run_paper_trading_job", build_paper_trading_argv),

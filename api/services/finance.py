@@ -26,20 +26,13 @@ from brain.finance.currency import (
 )
 from brain.finance.liquidity import is_liquidity_classified, summarize_net_worth_liquidity
 from brain.finance.recurrence import occurrence_on_or_after
+from brain.finance.transactions import FinanceValidationError
 from collector.local_repository import LocalPostgresRepository
 from collector.repositories.base import DEFAULT_SPACE_SLUG
 
 # ``YYYY-MM`` with a real month; year 1000+ keeps ``YYYY-MM-01`` a valid date.
 # (Pydantic's regex engine has no look-around, hence the explicit ranges.)
 MONTH_PATTERN = r"^[1-9][0-9]{3}-(0[1-9]|1[0-2])$"
-
-
-class FinanceValidationError(ValueError):
-    """Domain validation error surfaced as HTTP 422 by finance routers."""
-
-    def __init__(self, detail: str) -> None:
-        super().__init__(detail)
-        self.detail = detail
 
 
 def require_base_currency(currency: str, *, subject: str) -> str:
@@ -53,58 +46,6 @@ def require_base_currency(currency: str, *, subject: str) -> str:
             f"{subject} solo admiten {BASE_CURRENCY} por ahora (se recibió {normalized})."
         )
     return normalized
-
-
-def fx_required_detail(currency: str) -> str:
-    return (
-        f"Una transacción en {currency} necesita un tipo de cambio a {BASE_CURRENCY} mayor que cero, "
-        f"y su monto convertido no puede exceder el límite permitido."
-    )
-
-
-def apply_transaction_base_amounts(
-    row: dict[str, Any], *, account: dict[str, Any] | None, existing: dict[str, Any] | None
-) -> None:
-    """Validate ``row``'s currency against its account and set the
-    materialized ``fx_rate_to_base`` / ``amount_base_cents`` on ``row``.
-
-    Rules (decision D1): the transaction's currency must be its account's;
-    the base currency always gets rate 1; a foreign currency needs a
-    positive rate. The base amount is computed here, never taken from the
-    client.
-
-    ``row`` only holds the fields the client sent (``exclude_unset``), and
-    ``amount_cents`` / ``currency`` are always among them. So "the edit does
-    not touch the money" is decided by comparing them with the stored row: a
-    foreign-currency edit that leaves amount and currency unchanged and sends
-    no rate (a notes edit, a soft-delete) leaves the stored rate and base
-    amount untouched instead of failing or clobbering them. An amount-only
-    edit reuses the stored rate; a new row must carry its own.
-    """
-    if account is None:
-        raise FinanceValidationError("La cuenta indicada no existe.")
-    currency = row["currency"]
-    account_currency = normalize_currency(account["currency"])
-    if currency != account_currency:
-        raise FinanceValidationError(
-            f"La moneda de la transacción ({currency}) debe ser la de la cuenta ({account_currency})."
-        )
-
-    fx_rate = row.get("fx_rate_to_base")
-    if currency != BASE_CURRENCY and fx_rate is None and existing is not None:
-        if normalize_currency(existing["currency"]) == currency:
-            if existing["amount_cents"] == row["amount_cents"]:
-                row.pop("fx_rate_to_base", None)
-                return
-            fx_rate = existing.get("fx_rate_to_base")
-
-    try:
-        stored_rate, base_cents = resolve_fx_and_base(row["amount_cents"], currency, fx_rate)
-    except (ValueError, ArithmeticError):
-        # decimal.InvalidOperation is an ArithmeticError, not a ValueError.
-        raise FinanceValidationError(fx_required_detail(currency)) from None
-    row["fx_rate_to_base"] = stored_rate
-    row["amount_base_cents"] = base_cents
 
 
 def with_liquidity(snapshot: dict[str, Any], *, flags_available: bool) -> dict[str, Any]:

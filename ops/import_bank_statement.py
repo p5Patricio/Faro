@@ -19,7 +19,6 @@ from zoneinfo import ZoneInfo
 
 import psycopg
 
-from api.services.finance import FinanceValidationError, apply_transaction_base_amounts
 from brain.finance.currency import normalize_currency
 from brain.finance.statements.bbva_nomina import (
     ParsedStatement,
@@ -30,6 +29,7 @@ from brain.finance.statements.bbva_nomina import (
     read_pdf_words,
     validate_statement,
 )
+from brain.finance.transactions import FinanceValidationError, apply_transaction_base_amounts
 from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository
 
 SOURCE = "statement:bbva-nomina"

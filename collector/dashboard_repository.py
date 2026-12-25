@@ -178,8 +178,6 @@ class DashboardRepository(LocalPostgresRepository):
             "news_ingestion": None,
             "news_digest": None,
             "telegram_bot_sync": None,
-            # ops/backup_db.py writes only to local disk, never to Postgres.
-            "daily_backup": None,
         }
         if self.relation_exists("predictions"):
             last_runs["daily_cycle"] = self._max_timestamp(

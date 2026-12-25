@@ -200,7 +200,8 @@ def _execute(argv: Argv, log: IO[str], cwd: Path = REPO_ROOT, timeout: float | N
     except OSError as error:
         _note(log, f"cannot start {argv[0]}: {error}")
         return NOT_STARTED_EXIT_CODE
-    use_full_speed(int(process._handle))  # Node has no sitecustomize
+    # Node has no sitecustomize, so the priority is set from here.
+    use_full_speed(int(getattr(process, "_handle")))  # noqa: B009 - not in the type stubs
     try:
         return process.wait(timeout)
     except subprocess.TimeoutExpired:

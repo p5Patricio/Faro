@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import psycopg
@@ -133,8 +135,14 @@ def test_news_empty_returns_data_sufficient_false_and_populated_summary(
 
 
 def test_system_jobs_next_run_at_for_fixed_now(
-    client: TestClient, db_connection: psycopg.Connection
+    client: TestClient, db_connection: psycopg.Connection, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
+    backup = tmp_path / "faro-20261127-210000.tar.gpg"
+    backup.touch()
+    (tmp_path / "faro-20261128-210000.tar.gpg.part").touch()  # interrupted: does not count
+    backed_up_at = datetime(2026, 11, 27, 21, 0, tzinfo=MEXICO_TZ)
+    os.utime(backup, (backed_up_at.timestamp(), backed_up_at.timestamp()))
+    monkeypatch.setenv("FARO_BACKUP_DIR", str(tmp_path))
     fixed_now = datetime(2026, 11, 28, 7, 0, tzinfo=ZoneInfo("America/Mexico_City"))
     app.dependency_overrides[get_now] = lambda: fixed_now
 
@@ -171,7 +179,7 @@ def test_system_jobs_next_run_at_for_fixed_now(
     assert jobs["news_digest"]["next_run_at"] == "2026-11-28T07:15:00-06:00"
     assert jobs["telegram_bot_sync"]["next_run_at"] == "2026-11-28T07:15:00-06:00"
     assert jobs["daily_backup"]["next_run_at"] == "2026-11-28T21:00:00-06:00"
-    assert jobs["daily_backup"]["last_run_at"] is None
+    assert datetime.fromisoformat(jobs["daily_backup"]["last_run_at"]) == backed_up_at
     assert datetime.fromisoformat(jobs["news_ingestion"]["last_run_at"]) == news_ingested
     assert datetime.fromisoformat(jobs["news_digest"]["last_run_at"]) == digest_created
     assert datetime.fromisoformat(jobs["daily_analysis"]["last_run_at"]) == analysis_created

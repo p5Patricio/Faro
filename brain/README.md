@@ -51,7 +51,7 @@ Feature sets disponibles:
 Despues de materializar features y labels:
 
 ```powershell
-python -m brain.train_from_supabase --ticker AAPL --feature-set technical_v1 --label-method triple_barrier --horizon 5 --model-name random_forest
+python -m brain.train_model --ticker AAPL --feature-set technical_v1 --label-method triple_barrier --horizon 5 --model-name random_forest
 ```
 
 Este comando:
@@ -68,7 +68,7 @@ Este comando:
 Con un `model_run` registrado:
 
 ```powershell
-python -m brain.predict_from_supabase --ticker AAPL --model-name baseline_hist_gradient_boosting --model-version 20260705120000
+python -m brain.predict_latest --ticker AAPL --model-name baseline_hist_gradient_boosting --model-version 20260705120000
 ```
 
 Este comando:
@@ -87,7 +87,7 @@ Las predicciones quedan preparadas para evaluarse contra labels futuros mediante
 Antes de promover un modelo, ejecuta una evaluacion out-of-sample desde Supabase:
 
 ```powershell
-python -m brain.evaluate_from_supabase --ticker BTC-USD --feature-set technical_v2 --label-method triple_barrier --horizon 5 --model-name extra_trees --confidence-sweep 0.50,0.55,0.60,0.65,0.70,0.75 --out reports/btc_walk_forward_backtest.json
+python -m brain.evaluate_model --ticker BTC-USD --feature-set technical_v2 --label-method triple_barrier --horizon 5 --model-name extra_trees --confidence-sweep 0.50,0.55,0.60,0.65,0.70,0.75 --out reports/btc_walk_forward_backtest.json
 ```
 
 Este comando:
@@ -105,7 +105,7 @@ Este comando:
 Para validar si conviene entrenar por activo, por clase de activo o globalmente:
 
 ```powershell
-python -m brain.evaluate_training_scopes_from_supabase --ticker BTC-USD --feature-set technical_v2 --label-method triple_barrier --horizon 5 --model-name extra_trees --min-confidence 0.65 --out reports/btc_training_scopes.json
+python -m brain.evaluate_training_scopes --ticker BTC-USD --feature-set technical_v2 --label-method triple_barrier --horizon 5 --model-name extra_trees --min-confidence 0.65 --out reports/btc_training_scopes.json
 ```
 
 Este comando evalua siempre el activo objetivo, pero cambia los datos usados para entrenar cada fold:
@@ -121,7 +121,7 @@ El reporte incluye un `ranking` con `objective_score` y una decision de promocio
 Los criterios pueden endurecerse:
 
 ```powershell
-python -m brain.evaluate_training_scopes_from_supabase --ticker BTC-USD --feature-set technical_v2 --label-method triple_barrier --horizon 5 --model-name extra_trees --min-confidence 0.65 --min-total-return 0.10 --min-profit-factor 1.3 --max-drawdown-floor -0.15 --min-active-trades 30 --drawdown-penalty 1.5 --out reports/btc_training_scopes.json
+python -m brain.evaluate_training_scopes --ticker BTC-USD --feature-set technical_v2 --label-method triple_barrier --horizon 5 --model-name extra_trees --min-confidence 0.65 --min-total-return 0.10 --min-profit-factor 1.3 --max-drawdown-floor -0.15 --min-active-trades 30 --drawdown-penalty 1.5 --out reports/btc_training_scopes.json
 ```
 
 Este ranking no reemplaza una revision humana: sirve como compuerta automatica para que solo pasen modelos con evidencia suficiente de rentabilidad neta y control de riesgo.
@@ -174,7 +174,7 @@ Usa `--skip-prediction` si solo quieres registrar el modelo sin escribir una sen
 El comando de prediccion tambien aplica reglas de riesgo:
 
 ```powershell
-python -m brain.predict_from_supabase --ticker AAPL --model-name baseline_hist_gradient_boosting --model-version 20260705120000 --min-confidence-to-trade 0.65 --max-position-size 0.08 --stop-loss 0.02 --take-profit 0.04
+python -m brain.predict_latest --ticker AAPL --model-name baseline_hist_gradient_boosting --model-version 20260705120000 --min-confidence-to-trade 0.65 --max-position-size 0.08 --stop-loss 0.02 --take-profit 0.04
 ```
 
 Las reglas pueden:

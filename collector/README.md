@@ -33,8 +33,8 @@ python -m brain.train --prices-csv data/raw/aapl_stooq.csv --model-out models/aa
 Configura `SUPABASE_URL` y `SUPABASE_KEY` en `.env`, luego ejecuta:
 
 ```powershell
-python -m collector.load_history_to_supabase --provider stooq --ticker aapl.us --asset-ticker AAPL --asset-class stock --start 2020-01-01
-python -m collector.load_history_to_supabase --provider binance --ticker BTCUSDT --asset-ticker BTCUSDT --asset-class crypto --start 2020-01-01
+python -m collector.load_history --provider stooq --ticker aapl.us --asset-ticker AAPL --asset-class stock --start 2020-01-01
+python -m collector.load_history --provider binance --ticker BTCUSDT --asset-ticker BTCUSDT --asset-class crypto --start 2020-01-01
 ```
 
 El comando:

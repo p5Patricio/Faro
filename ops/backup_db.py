@@ -60,6 +60,7 @@ from psycopg import sql
 from psycopg.conninfo import conninfo_to_dict, make_conninfo
 
 from db.migrate import resolve_dsn
+from db.query import scalar, split_password
 
 FOLDER_PREFIX = "faro-"
 ENCRYPTED_SUFFIX = ".tar.gpg"
@@ -100,9 +101,7 @@ def find_tool(name: str, windows_pattern: str) -> str:
 def pg_dump_command(dsn: str, output: Path, pg_dump: str = "pg_dump") -> tuple[list[str], dict[str, str]]:
     """The ``pg_dump`` argv and the extra environment, with the password moved
     out of the connection string into ``PGPASSWORD``."""
-    params = conninfo_to_dict(dsn)
-    password = params.pop("password", None)
-    env = {"PGPASSWORD": password} if password else {}
+    params, env = split_password(conninfo_to_dict(dsn))
     return [pg_dump, "--format=custom", "--no-owner", f"--file={output}", f"--dbname={make_conninfo(**params)}"], env
 
 
@@ -115,13 +114,13 @@ def export_tables(
     folder.mkdir(parents=True, exist_ok=True)
     counts: dict[str, int] = {}
     for table in tables:
-        exists = connection.execute("SELECT to_regclass(%s) IS NOT NULL", (table,)).fetchone()[0]
+        exists = scalar(connection, "SELECT to_regclass(%s) IS NOT NULL", (table,))
         if not exists:
             continue
         query = sql.SQL("SELECT coalesce(json_agg(row_to_json(t)), '[]'::json)::text FROM {} t").format(
             sql.Identifier(table)
         )
-        rows = connection.execute(query).fetchone()[0]
+        rows = scalar(connection, query)
         (folder / f"{table}.json").write_text(rows, encoding="utf-8")
         counts[table] = len(json.loads(rows))
     return counts

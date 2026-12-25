@@ -11,12 +11,9 @@ from api.routers.finance.common import (
     require_repository,
 )
 from api.schemas import FinanceTransactionPayload
-from api.services.finance import (
-    MONTH_PATTERN,
-    FinanceValidationError,
-    apply_transaction_base_amounts,
-)
+from api.services.finance import MONTH_PATTERN
 from brain.finance.currency import normalize_currency
+from brain.finance.transactions import FinanceValidationError, apply_transaction_base_amounts
 from collector.local_repository import LocalPostgresRepository
 
 router = APIRouter()

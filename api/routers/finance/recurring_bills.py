@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from api.dependencies import get_repository
 from api.routers.finance.common import current_today, get_space, require_repository
 from api.schemas import FinanceRecurringBillPayload, FinanceRecurringBillPaymentPayload
-from api.services.finance import FinanceValidationError, require_base_currency, with_next_due_date
+from api.services.finance import require_base_currency, with_next_due_date
+from brain.finance.transactions import FinanceValidationError
 from collector.local_repository import (
     LocalPostgresRecordNotFound,
     LocalPostgresRepository,

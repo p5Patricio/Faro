@@ -45,9 +45,9 @@ HOSTILE_VALUE = 'AAPL & echo pwned > pwned.txt; "$(id)" \\'
 
 
 def test_build_step_argv_is_a_fixed_list_never_a_shell_string() -> None:
-    argv = build_step_argv("collector.run_market_data_job", ["--tickers", HOSTILE_VALUE])
+    argv = build_step_argv("ops.run_market_data_job", ["--tickers", HOSTILE_VALUE])
 
-    assert argv == [sys.executable, "-m", "collector.run_market_data_job", "--tickers", HOSTILE_VALUE]
+    assert argv == [sys.executable, "-m", "ops.run_market_data_job", "--tickers", HOSTILE_VALUE]
     assert isinstance(argv, list)
     assert all(isinstance(item, str) for item in argv)
 
@@ -109,7 +109,7 @@ def test_run_step_never_invokes_subprocess_with_shell_true(tmp_path: Path) -> No
 
     result = run_step(
         "market_data",
-        "collector.run_market_data_job",
+        "ops.run_market_data_job",
         ["--tickers", HOSTILE_VALUE],
         cwd=tmp_path,
         runner=fake_runner,
@@ -158,7 +158,7 @@ def test_run_step_fails_on_nonzero_exit_code(tmp_path: Path) -> None:
         stderr = "traceback"
 
     result = run_step(
-        "market_data", "collector.run_market_data_job", [], cwd=tmp_path, runner=lambda argv, **kw: _Completed()
+        "market_data", "ops.run_market_data_job", [], cwd=tmp_path, runner=lambda argv, **kw: _Completed()
     )
 
     assert result.returncode == 1
@@ -177,7 +177,7 @@ def test_run_step_fails_when_report_json_has_failed_greater_than_zero(tmp_path: 
 
     result = run_step(
         "market_data",
-        "collector.run_market_data_job",
+        "ops.run_market_data_job",
         ["--out", "reports/market_data_job.json"],
         cwd=tmp_path,
         runner=lambda argv, **kw: _Completed(),
@@ -200,7 +200,7 @@ def test_run_step_succeeds_when_report_json_has_zero_failed(tmp_path: Path) -> N
 
     result = run_step(
         "market_data",
-        "collector.run_market_data_job",
+        "ops.run_market_data_job",
         ["--out", "reports/market_data_job.json"],
         cwd=tmp_path,
         runner=lambda argv, **kw: _Completed(),
@@ -257,7 +257,7 @@ def test_run_executes_full_job_mode_steps_in_order_and_notifies(tmp_path: Path) 
 
     assert calls == [
         "collector.schema_check",
-        "collector.run_market_data_job",
+        "ops.run_market_data_job",
         "brain.run_inference_job",
         "brain.run_paper_trading_job",
         "collector.run_macro_job",

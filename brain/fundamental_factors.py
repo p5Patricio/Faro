@@ -324,9 +324,8 @@ def _compute_piotroski(pick: Callable[..., float]) -> float:
         _binary(gross_margin_t, gross_margin_t1, op=">"),   # efficiency: margin improved YoY
         _binary(asset_turnover_t, asset_turnover_t1, op=">"),  # efficiency: turnover improved YoY
     )
-    if any(signal is None for signal in signals):
-        return np.nan
-    return float(sum(signals))
+    known = [signal for signal in signals if signal is not None]
+    return float(sum(known)) if len(known) == len(signals) else np.nan
 
 
 def compute_factors_as_of(

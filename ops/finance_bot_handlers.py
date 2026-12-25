@@ -129,7 +129,9 @@ def process_updates(
             continue
 
         occurred_at = datetime.fromtimestamp(message["date"], tz=UTC)
-        rows.append(build_transaction_row(parsed, update_id=update_id, occurred_at=occurred_at, raw_text=text))
+        rows.append(
+            build_transaction_row(parsed, update_id=update["update_id"], occurred_at=occurred_at, raw_text=text)
+        )
         applied_count += 1
         replies.append(format_reply_texts(parsed))
 

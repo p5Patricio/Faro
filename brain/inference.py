@@ -36,7 +36,7 @@ def predict_actions(
             label: float(probabilities[row_index][class_index])
             for class_index, label in enumerate(classes)
         }
-        raw_action = max(probability_map, key=probability_map.get)
+        raw_action = max(probability_map, key=lambda label: probability_map[label])
         confidence = probability_map[raw_action]
         action = raw_action if confidence >= policy.min_confidence else policy.hold_action
 
