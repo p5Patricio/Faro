@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from math import log1p
 from typing import Any
 
@@ -12,6 +12,10 @@ class PromotionCriteria:
     max_drawdown_floor: float = -0.25
     min_active_trades: int = 20
     require_positive_edge_vs_no_trade: bool = True
+    require_beating_buy_and_hold: bool = True
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
 
 
 def build_candidate_row(
@@ -109,17 +113,21 @@ def evaluate_promotion(summary: dict[str, Any], criteria: PromotionCriteria) -> 
     else:
         failed.append("no_positive_edge_vs_no_trade")
 
+    if criteria.require_beating_buy_and_hold:
+        # Both sides trade the same position size, so the returns are comparable.
+        buy_and_hold = baselines.get("buy_and_hold", {}).get("total_return")
+        if buy_and_hold is None:
+            failed.append("buy_and_hold_baseline_missing")
+        elif total_return > _float(buy_and_hold):
+            passed.append("beats_buy_and_hold")
+        else:
+            failed.append("does_not_beat_buy_and_hold")
+
     return {
         "status": "pass" if not failed else "fail",
         "passed": passed,
         "failed": failed,
-        "criteria": {
-            "min_total_return": criteria.min_total_return,
-            "min_profit_factor": criteria.min_profit_factor,
-            "max_drawdown_floor": criteria.max_drawdown_floor,
-            "min_active_trades": criteria.min_active_trades,
-            "require_positive_edge_vs_no_trade": criteria.require_positive_edge_vs_no_trade,
-        },
+        "criteria": criteria.as_dict(),
     }
 
 

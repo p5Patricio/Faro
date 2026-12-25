@@ -108,6 +108,12 @@ export interface FeedbackGroupRow {
 export interface FeedbackSummaryResponse {
   summary: {
     evaluated_predictions?: number;
+    directional_predictions?: number;
+    abstentions?: number;
+    directional_accuracy?: number | null;
+    mean_signal_return?: number | null;
+    brier_score?: number | null;
+    calibration_gap?: number | null;
     accuracy?: number | null;
     mean_confidence?: number | null;
     mean_outcome_return?: number | null;

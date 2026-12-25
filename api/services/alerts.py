@@ -82,9 +82,9 @@ def build_operational_alerts(
         )
 
     summary = feedback_report.summary
-    evaluated = int(summary.get("evaluated_predictions") or 0)
-    accuracy = summary.get("accuracy")
-    mean_outcome_return = summary.get("mean_outcome_return")
+    evaluated = int(summary.get("directional_predictions") or 0)
+    accuracy = summary.get("directional_accuracy")
+    mean_outcome_return = summary.get("mean_signal_return")
 
     if evaluated < min_feedback_samples:
         alerts.append(

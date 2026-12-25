@@ -7,7 +7,6 @@ import {
   formatCount,
   formatShortDate,
   humanizeReason,
-  metricTone,
   signalTone,
 } from '../format.ts';
 import { actionLabel, formatPercent, modelLabel } from '../marketsCopy.ts';
@@ -73,10 +72,10 @@ function FeedbackQualityPanel({
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
-            <SmallMetric label={<MetricLabel term="accuracy" />} value={formatPercent(summary.accuracy)} />
-            <SmallMetric label={<MetricLabel term="meanConfidence" />} value={formatPercent(summary.mean_confidence)} />
-            <SmallMetric label={<MetricLabel term="meanReturn" />} value={formatPercent(summary.mean_outcome_return)} />
-            <SmallMetric label={<MetricLabel term="totalReturn" />} value={formatPercent(summary.total_outcome_return)} />
+            <SmallMetric label={<MetricLabel term="signalAccuracy" />} value={formatPercent(summary.directional_accuracy)} />
+            <SmallMetric label={<MetricLabel term="confidenceGap" />} value={formatPercent(summary.calibration_gap)} />
+            <SmallMetric label={<MetricLabel term="signalReturn" />} value={formatPercent(summary.mean_signal_return)} />
+            <SmallMetric label={<MetricLabel term="abstentions" />} value={formatCount(summary.abstentions)} />
           </div>
 
           <DataTable
@@ -96,7 +95,7 @@ function FeedbackQualityPanel({
               { key: 'casos', header: 'Casos', numeric: true, render: (row) => formatCount(row.count) },
               { key: 'acierto', header: 'Acierto', numeric: true, render: (row) => formatPercent(row.accuracy) },
               { key: 'conf', header: 'Confianza', numeric: true, priority: 'secondary', render: (row) => formatPercent(row.mean_confidence) },
-              { key: 'retorno', header: 'Rendimiento', numeric: true, render: (row) => <span className={metricTone(row.total_outcome_return)}>{formatPercent(row.total_outcome_return)}</span> },
+              { key: 'retorno', header: 'Cambio del precio', numeric: true, render: (row) => formatPercent(row.mean_outcome_return) },
             ]}
           />
         </div>
