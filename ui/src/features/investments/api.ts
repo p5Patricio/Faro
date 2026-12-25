@@ -155,18 +155,27 @@ export function errorDetail(error: unknown, fallback: string): string {
   return apiErrorDetail(error, fallback);
 }
 
+interface PositionsResponse {
+  positions: Position[];
+  valuation?: Valuation | null;
+  disclaimer: string;
+}
+
+export const getPositions = async (signal?: AbortSignal) =>
+  (await axios.get<PositionsResponse>(`${INVESTMENTS_URL}/positions`, { signal })).data;
+
 export async function fetchInvestments(year: number, signal?: AbortSignal) {
   const [accounts, positions, operations, worksheet] = await Promise.all([
     axios.get<InvestmentAccount[]>(`${INVESTMENTS_URL}/accounts`, { signal }),
-    axios.get<{ positions: Position[]; valuation?: Valuation | null; disclaimer: string }>(`${INVESTMENTS_URL}/positions`, { signal }),
+    getPositions(signal),
     axios.get<InvestmentOperation[]>(`${INVESTMENTS_URL}/transactions`, { signal }),
     axios.get<Worksheet>(`${INVESTMENTS_URL}/worksheet`, { params: { year }, signal }),
   ]);
   return {
     accounts: accounts.data,
-    positions: positions.data.positions,
-    valuation: positions.data.valuation ?? null,
-    disclaimer: positions.data.disclaimer,
+    positions: positions.positions,
+    valuation: positions.valuation ?? null,
+    disclaimer: positions.disclaimer,
     operations: operations.data,
     worksheet: worksheet.data,
   };

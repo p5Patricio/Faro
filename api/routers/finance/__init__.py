@@ -17,6 +17,7 @@ from fastapi import APIRouter
 from api.routers.finance.budgets import router as budgets_router
 from api.routers.finance.categorization import router as categorization_router
 from api.routers.finance.goals import router as goals_router
+from api.routers.finance.insights import router as insights_router
 from api.routers.finance.net_worth import router as net_worth_router
 from api.routers.finance.recurring_bills import router as recurring_bills_router
 from api.routers.finance.summary import router as summary_router
@@ -46,6 +47,7 @@ router.include_router(recurring_bills_router)
 router.include_router(goals_router)
 router.include_router(summary_router)
 router.include_router(categorization_router)
+router.include_router(insights_router)
 
 __all__ = [
     "FinanceBudgetPayload",

@@ -75,6 +75,8 @@ def parse_cfdi(xml: bytes) -> dict[str, Any]:
         {
             "clave_prod_serv": concept.get("ClaveProdServ"),
             "descripcion": concept.get("Descripcion"),
+            "cantidad": concept.get("Cantidad"),
+            "clave_unidad": concept.get("ClaveUnidad"),
             "importe_cents": _cents(concept.get("Importe"), "Importe"),
         }
         for concept in root.iterfind(f"{{{CFDI_NS}}}Conceptos/{{{CFDI_NS}}}Concepto")

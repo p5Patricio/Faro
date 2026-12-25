@@ -32,7 +32,8 @@ def test_parses_a_stamped_cfdi_40_into_cents_and_hints() -> None:
     assert document["uuid"] == "0f1e2d3c-4b5a-4978-8695-a4b3c2d1e0f9"
     assert (document["total_cents"], document["currency"], document["uso_cfdi"]) == (100_000, "MXN", "D01")
     assert document["concepts"] == [
-        {"clave_prod_serv": "85121600", "descripcion": "Consulta médica", "importe_cents": 100_000}
+        {"clave_prod_serv": "85121600", "descripcion": "Consulta médica", "cantidad": "1", "clave_unidad": "E48",
+         "importe_cents": 100_000}
     ]
     hints = deduction_hints(document)
     assert hints["personal_deduction_use"] and not hints["paid_in_cash"]

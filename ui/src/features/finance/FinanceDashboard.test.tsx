@@ -250,6 +250,8 @@ describe('FinanceDashboard', () => {
       'Patrimonio',
       'Excedente',
       'Facturas',
+      'Simulacro de crisis',
+      'Mi inflación',
     ]);
     await user.click(screen.getByRole('menuitem', { name: 'Patrimonio' }));
 

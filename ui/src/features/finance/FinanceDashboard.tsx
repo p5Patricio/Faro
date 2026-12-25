@@ -29,8 +29,10 @@ import { InvestableSurplusPanel } from './components/InvestableSurplusPanel.tsx'
 import { TransactionsPanel } from './components/TransactionsPanel.tsx';
 import { TransactionForm } from './components/TransactionForm.tsx';
 import { CfdiPanel } from './components/CfdiPanel.tsx';
+import { CrisisPanel } from './components/CrisisPanel.tsx';
+import { InflationPanel } from './components/InflationPanel.tsx';
 
-type FinanceSection = 'resumen' | 'categorias' | 'patrimonio' | 'recurrentes' | 'metas' | 'excedente' | 'movimientos' | 'facturas';
+type FinanceSection = 'resumen' | 'categorias' | 'patrimonio' | 'recurrentes' | 'metas' | 'excedente' | 'movimientos' | 'facturas' | 'crisis' | 'inflacion';
 
 interface SectionOption {
   value: FinanceSection;
@@ -49,6 +51,8 @@ const MORE_OPTIONS: SectionOption[] = [
   { value: 'patrimonio', label: 'Patrimonio' },
   { value: 'excedente', label: 'Excedente' },
   { value: 'facturas', label: 'Facturas' },
+  { value: 'crisis', label: 'Simulacro de crisis' },
+  { value: 'inflacion', label: 'Mi inflación' },
 ];
 
 const TAB_CLASS = 'touch-target shrink-0 whitespace-nowrap rounded-t pb-3 pt-1 text-sm font-semibold transition-colors focus-ring';
@@ -253,6 +257,10 @@ export function FinanceDashboard() {
     );
   } else if (section === 'facturas') {
     sectionContent = <CfdiPanel />;
+  } else if (section === 'crisis') {
+    sectionContent = <CrisisPanel />;
+  } else if (section === 'inflacion') {
+    sectionContent = <InflationPanel />;
   } else {
     sectionContent = (
       <TransactionsPanel
