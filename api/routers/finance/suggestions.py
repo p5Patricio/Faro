@@ -11,7 +11,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from api.dependencies import get_repository
+from api.dependencies import get_repository, require_known_origin
 from api.routers.finance.common import get_space, require_repository
 from api.services.finance import MONTH_PATTERN
 from brain import local_ai
@@ -59,7 +59,7 @@ def get_category_suggestions(
     return {"pending": len(pending), "local_ai": None if running else local_ai.readiness(), "job": job}
 
 
-@router.post("/category-suggestions", status_code=202)
+@router.post("/category-suggestions", status_code=202, dependencies=[Depends(require_known_origin)])
 def post_category_suggestions(
     month: str = Query(pattern=MONTH_PATTERN),
     space: str = Depends(get_space),
@@ -93,5 +93,5 @@ def post_category_suggestions(
 
 @router.delete("/category-suggestions", status_code=202)
 def cancel_category_suggestions():
-    local_ai.RUNNER.cancel()
+    local_ai.RUNNER.cancel(JOB_KIND)
     return {"status": "canceling"}

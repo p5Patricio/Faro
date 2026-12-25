@@ -226,9 +226,10 @@ def _collect_macro(macro_repo: MacroRepository) -> dict[str, Any]:
     return {"sections": sections, "real_rate": real_rate}
 
 
-def _collect_news_digests(llm_repo: LlmRepository) -> list[dict[str, Any]]:
+def _collect_news_digests(llm_repo: LlmRepository, as_of_date: date) -> list[dict[str, Any]]:
     """The last day of digests, newest first: the analysis reads what happened
-    since the previous one instead of only the last two hours of news."""
+    since the previous one instead of only the last two hours of news. Digests
+    from before yesterday are old news and stay out."""
     if not llm_repo.tables_exist():
         return []
     rows = llm_repo.list_outputs(DIGEST_KIND, limit=MAX_DIGESTS)
@@ -236,6 +237,7 @@ def _collect_news_digests(llm_repo: LlmRepository) -> list[dict[str, Any]]:
         {"as_of": row["as_of"].isoformat(), "payload": row["payload"]}
         for row in rows
         if rows[0]["as_of"] - row["as_of"] <= DIGEST_LOOKBACK
+        and row["as_of"].date() >= as_of_date - timedelta(days=1)
     ]
 
 
@@ -256,7 +258,7 @@ def collect_public_analysis_inputs(
         "crypto": _collect_crypto(dashboard_repo),
         "markets": _collect_markets_overview(repository),
         "macro": _collect_macro(macro_repo),
-        "news_digests": _collect_news_digests(llm_repo),
+        "news_digests": _collect_news_digests(llm_repo, as_of_date),
     }
 
 

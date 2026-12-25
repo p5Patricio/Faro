@@ -6,7 +6,7 @@ from collections.abc import Iterator
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from api.dependencies import get_repository
+from api.dependencies import get_repository, require_known_origin
 from brain import local_ai
 from brain.llm.local_sentiment import BATCH_SIZE, LOCAL_NEWS_LIMIT, SCHEMA, build_prompt, read_answer
 from collector.local_repository import LocalPostgresRepository
@@ -42,7 +42,7 @@ def get_local_news(news: NewsRepository = Depends(get_news_repository)):
     }
 
 
-@router.post("/local-news", status_code=202)
+@router.post("/local-news", status_code=202, dependencies=[Depends(require_known_origin)])
 def post_local_news(news: NewsRepository = Depends(get_news_repository)):
     try:
         rows = news.get_unscored_headlines(limit=LOCAL_NEWS_LIMIT)
@@ -69,5 +69,5 @@ def post_local_news(news: NewsRepository = Depends(get_news_repository)):
 
 @router.delete("/local-news", status_code=202)
 def cancel_local_news():
-    local_ai.RUNNER.cancel()
+    local_ai.RUNNER.cancel(JOB_KIND)
     return {"status": "canceling"}

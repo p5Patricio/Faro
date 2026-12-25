@@ -215,6 +215,8 @@ def test_daily_analysis_queries_only_public_tables_and_saves_once_per_day(
         assert _PERSONAL_TABLE_RE.search(sql_text) is None, f"Personal table touched: {sql_text}"
     assert inputs["macro"]["real_rate"] is not None
     assert len(inputs["news_digests"]) == 1
+    later = now.date() + timedelta(days=3)
+    assert collect_public_analysis_inputs(spy_repo, spy_llm, as_of_date=later)["news_digests"] == []
 
     sdk = _FakeSdk([_sample_analysis_json()])
     client = GeminiClient(config=GeminiConfig(api_key="test-key"), repository=spy_llm, sdk_client=sdk)
