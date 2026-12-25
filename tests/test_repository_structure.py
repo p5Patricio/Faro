@@ -30,6 +30,7 @@ EXPECTED_PUBLIC_METHODS: set[str] = {
     "finance_category_rules_available",
     "finance_trend",
     "list_category_rules",
+    "list_uncategorized",
     "upsert_category_rule",
     "get_finance_account",
     "get_finance_accounts",
