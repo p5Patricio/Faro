@@ -9,6 +9,8 @@ from typing import Any, Literal
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
+from brain.signals import select_signals
+
 MEXICO_TZ = ZoneInfo("America/Mexico_City")
 SPARKLINE_LIMIT = 30
 _PCT_QUANT = Decimal("0.01")
@@ -93,10 +95,6 @@ def isoformat_or_none(value: datetime | None) -> str | None:
     return value.isoformat() if value is not None else None
 
 
-def decimal_or_none(raw: str | None) -> Decimal | None:
-    return Decimal(raw) if raw is not None else None
-
-
 def pct_change(current: Decimal, previous: Decimal) -> str | None:
     if previous <= 0:
         return None
@@ -150,40 +148,6 @@ def compute_next_run_at(job: ScheduledJobSpec, now: datetime) -> datetime:
     raise ValueError(f"Unsupported schedule kind: {job.kind}")
 
 
-def format_signal(row: dict[str, Any]) -> dict[str, Any]:
-    conf = decimal_or_none(row.get("confidence"))
-    exp_ret = decimal_or_none(row.get("expected_return"))
-    return {
-        "ticker": row["ticker"],
-        "name": row["name"] or row["ticker"],
-        "asset_class": (row.get("asset_class") or "unknown").lower(),
-        "signal": str(row["action"]).strip().upper(),
-        "confidence": float(conf) if conf is not None else None,
-        "expected_return": float(exp_ret) if exp_ret is not None else None,
-        "predicted_at": isoformat_or_none(row.get("predicted_at")),
-    }
-
-
-def signed_strength(row: dict[str, Any]) -> Decimal:
-    """Signed directional strength for ranking predictions.
-
-    Column choice: ``brain/inference.py::predict_actions`` (invoked by
-    ``brain/inference_job.py`` via ``brain/promotion.py``) always writes
-    ``expected_return = None``; the populated outputs are ``action``
-    (``BUY``/``HOLD``/``SELL``) and ``confidence`` (winning-class probability).
-    We therefore rank ``promising`` (``BUY``) and ``discard`` (``SELL``) by
-    ``confidence`` descending (strongest conviction first), using
-    ``expected_return`` only as tie-breaker when present.
-    """
-    action = str(row["action"]).strip().upper()
-    confidence = decimal_or_none(row.get("confidence")) or Decimal("0")
-    if action == "BUY":
-        return confidence
-    if action == "SELL":
-        return -confidence
-    return Decimal("0")
-
-
 def format_notification_rule(row: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": str(row["id"]),
@@ -193,7 +157,9 @@ def format_notification_rule(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_signals_response(rows: list[dict[str, Any]], *, limit: int, now: datetime) -> dict[str, Any]:
+def build_signals_response(
+    rows: list[dict[str, Any]], licenses: dict[str, dict[str, Any]], *, limit: int, now: datetime
+) -> dict[str, Any]:
     as_of = now.isoformat()
     if not rows:
         return {
@@ -203,36 +169,14 @@ def build_signals_response(rows: list[dict[str, Any]], *, limit: int, now: datet
             "promising": [],
             "discard": [],
             "crypto": [],
+            "revoked": [],
         }
-
-    non_crypto = [r for r in rows if (r.get("asset_class") or "").strip().lower() != "crypto"]
-    crypto_rows = [r for r in rows if (r.get("asset_class") or "").strip().lower() == "crypto"]
-
-    buys = sorted(
-        (r for r in non_crypto if str(r["action"]).strip().upper() == "BUY"),
-        key=lambda r: (
-            -(decimal_or_none(r.get("confidence")) or Decimal("0")),
-            -(decimal_or_none(r.get("expected_return")) or Decimal("-Infinity")),
-            r["ticker"],
-        ),
-    )
-    sells = sorted(
-        (r for r in non_crypto if str(r["action"]).strip().upper() == "SELL"),
-        key=lambda r: (
-            -(decimal_or_none(r.get("confidence")) or Decimal("0")),
-            decimal_or_none(r.get("expected_return")) or Decimal("Infinity"),
-            r["ticker"],
-        ),
-    )
-    crypto_rows.sort(key=lambda r: (-signed_strength(r), r["ticker"]))
 
     return {
         "as_of": as_of,
         "data_sufficient": True,
         "reason": None,
-        "promising": [format_signal(r) for r in buys[:limit]],
-        "discard": [format_signal(r) for r in sells[:limit]],
-        "crypto": [format_signal(r) for r in crypto_rows],
+        **select_signals(rows, licenses, limit=limit),
     }
 
 

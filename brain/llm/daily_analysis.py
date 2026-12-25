@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from brain.llm.client import BudgetExceeded, GeminiCallFailed, GeminiClient, GeminiNotConfigured
 from brain.llm.digest import DIGEST_KIND
 from brain.llm.repository import LlmRepository
+from brain.signals import select_signals
 from collector.dashboard_repository import DashboardRepository
 from collector.local_repository import LocalPostgresRepository
 from collector.macro_catalog import SECTIONS as MACRO_SECTIONS
@@ -88,10 +89,6 @@ def mexico_today(now: datetime | None = None) -> date:
     return reference.astimezone(MEXICO_TZ).date()
 
 
-def _decimal_or_none(raw: str | None) -> Decimal | None:
-    return Decimal(raw) if raw is not None else None
-
-
 def _pct_change(current: Decimal, previous: Decimal) -> str | None:
     if previous <= 0:
         return None
@@ -99,62 +96,10 @@ def _pct_change(current: Decimal, previous: Decimal) -> str | None:
     return str(pct.quantize(_PCT_QUANT, rounding=ROUND_HALF_UP))
 
 
-def _signed_strength(row: Mapping[str, Any]) -> Decimal:
-    action = str(row["action"]).strip().upper()
-    confidence = _decimal_or_none(row.get("confidence")) or Decimal("0")
-    if action == "BUY":
-        return confidence
-    if action == "SELL":
-        return -confidence
-    return Decimal("0")
-
-
-def _format_signal(row: Mapping[str, Any]) -> dict[str, Any]:
-    conf = _decimal_or_none(row.get("confidence"))
-    exp_ret = _decimal_or_none(row.get("expected_return"))
-    predicted_at = row.get("predicted_at")
-    return {
-        "ticker": row["ticker"],
-        "name": row.get("name") or row["ticker"],
-        "asset_class": (row.get("asset_class") or "unknown").lower(),
-        "signal": str(row["action"]).strip().upper(),
-        "confidence": float(conf) if conf is not None else None,
-        "expected_return": float(exp_ret) if exp_ret is not None else None,
-        "predicted_at": predicted_at.isoformat() if isinstance(predicted_at, datetime) else None,
-    }
-
-
 def _collect_signals(dashboard_repo: DashboardRepository, limit: int) -> dict[str, list[dict[str, Any]]]:
     rows = dashboard_repo.get_latest_predictions()
-    if not rows:
-        return {"promising": [], "discard": [], "crypto": []}
-
-    non_crypto = [r for r in rows if (r.get("asset_class") or "").strip().lower() != "crypto"]
-    crypto_rows = [r for r in rows if (r.get("asset_class") or "").strip().lower() == "crypto"]
-
-    buys = sorted(
-        (r for r in non_crypto if str(r["action"]).strip().upper() == "BUY"),
-        key=lambda r: (
-            -(_decimal_or_none(r.get("confidence")) or Decimal("0")),
-            -(_decimal_or_none(r.get("expected_return")) or Decimal("-Infinity")),
-            r["ticker"],
-        ),
-    )
-    sells = sorted(
-        (r for r in non_crypto if str(r["action"]).strip().upper() == "SELL"),
-        key=lambda r: (
-            -(_decimal_or_none(r.get("confidence")) or Decimal("0")),
-            _decimal_or_none(r.get("expected_return")) or Decimal("Infinity"),
-            r["ticker"],
-        ),
-    )
-    crypto_rows.sort(key=lambda r: (-_signed_strength(r), r["ticker"]))
-
-    return {
-        "promising": [_format_signal(r) for r in buys[:limit]],
-        "discard": [_format_signal(r) for r in sells[:limit]],
-        "crypto": [_format_signal(r) for r in crypto_rows],
-    }
+    signals = select_signals(rows, dashboard_repo.get_signal_licenses(), limit=limit)
+    return {key: signals[key] for key in ("promising", "discard", "crypto")}
 
 
 def _collect_crypto(dashboard_repo: DashboardRepository) -> list[dict[str, Any]]:

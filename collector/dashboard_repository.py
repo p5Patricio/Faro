@@ -9,10 +9,11 @@ because the base cursor registers ``numeric -> float`` for pandas OHLCV frames.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
+from brain.signals import BENCHMARK, LICENSE_WINDOW, evaluate_licenses
 from collector.local_repository import LocalPostgresRepository
 
 
@@ -33,6 +34,34 @@ class DashboardRepository(LocalPostgresRepository):
         with self._cursor() as cur:
             cur.execute(query)
             return cur.fetchall()
+
+    def get_signal_licenses(self) -> dict[str, dict[str, Any]]:
+        """License per ticker from its evaluated BUY/SELL calls (``brain/signals.py``).
+        One call per ticker and day: the newest, as the dashboard shows it."""
+        since = datetime.now(tz=UTC) - LICENSE_WINDOW
+        with self._cursor() as cur:
+            cur.execute(
+                """
+                SELECT ticker, action, day, exit_day, outcome_return FROM (
+                    SELECT DISTINCT ON (p.asset_id, p.timestamp)
+                        a.ticker, upper(p.action) AS action, (p.timestamp AT TIME ZONE 'UTC')::date AS day,
+                        (l.label_exit_timestamp AT TIME ZONE 'UTC')::date AS exit_day,
+                        l.outcome_return::text AS outcome_return
+                    FROM predictions p
+                    JOIN assets a ON a.id = p.asset_id
+                    JOIN model_runs mr ON mr.id = p.model_run_id
+                    JOIN labels_daily l ON l.asset_id = p.asset_id AND l.timestamp = p.timestamp
+                        AND l.label_method = mr.label_method AND l.horizon = mr.horizon
+                    WHERE p.timestamp >= %s
+                    ORDER BY p.asset_id, p.timestamp, p.created_at DESC, p.id DESC
+                ) latest
+                WHERE action IN ('BUY', 'SELL') AND exit_day IS NOT NULL AND outcome_return IS NOT NULL
+                """,
+                (since,),
+            )
+            calls = cur.fetchall()
+        index = self.daily_closes([BENCHMARK], since=(since - timedelta(days=7)).date())
+        return evaluate_licenses(calls, index[BENCHMARK])
 
     def get_crypto_price_series(self, sparkline_limit: int = 30) -> list[dict[str, Any]]:
         """Every crypto asset with up to ``sparkline_limit`` recent closes
