@@ -44,6 +44,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -84,6 +85,16 @@ EXPORT_TABLES: tuple[str, ...] = (
 )
 
 Runner = Callable[..., subprocess.CompletedProcess]
+
+
+def find_tool(name: str, windows_pattern: str) -> str:
+    """``name`` when it is on the PATH; otherwise, on Windows, its newest copy
+    under Program Files (scheduled tasks do not get Git Bash's PATH)."""
+    if shutil.which(name) or os.name != "nt":
+        return name
+    found = Path(os.environ.get("ProgramFiles", r"C:\Program Files")).glob(windows_pattern)
+    newest = max(found, key=lambda path: [int(part) for part in path.parts if part.isdigit()], default=None)
+    return str(newest) if newest else name
 
 
 def pg_dump_command(dsn: str, output: Path, pg_dump: str = "pg_dump") -> tuple[list[str], dict[str, str]]:
@@ -216,12 +227,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--no-dump", action="store_true", help="Solo exportar JSON")
     parser.add_argument("--no-json", action="store_true", help="Solo pg_dump")
     parser.add_argument(
-        "--pg-dump", default=os.getenv("PG_DUMP_PATH") or "pg_dump",
+        "--pg-dump", default=os.getenv("PG_DUMP_PATH") or find_tool("pg_dump", "PostgreSQL/*/bin/pg_dump.exe"),
         help="Ruta a pg_dump si no está en el PATH (default: PG_DUMP_PATH)",
     )
     args = parser.parse_args(argv)
     if args.dest is None:
         parser.error("--dest or FARO_BACKUP_DIR is required")
+    if os.name == "nt" and re.match("/(?!/)", args.dest.as_posix()):  # //server/share is fine
+        # Windows would silently create C:\mnt\c\... instead.
+        parser.error(f"{args.dest.as_posix()} is a Linux folder; set FARO_BACKUP_DIR to a Windows one")
     if args.keep < 1:
         parser.error("--keep must be at least 1")
     args.dest.mkdir(parents=True, exist_ok=True)
@@ -229,6 +243,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = run_backup(
             resolve_dsn(), args.dest, keep=args.keep, dump=not args.no_dump, export_json=not args.no_json,
             pg_dump=args.pg_dump, passphrase=os.getenv("FARO_BACKUP_PASSPHRASE") or None,
+            gpg=find_tool("gpg", "Git/usr/bin/gpg.exe"),
         )
     except (OSError, RuntimeError, psycopg.Error) as error:
         # Only the error type: a connection error message can echo the DSN.

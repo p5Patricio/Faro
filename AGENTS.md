@@ -106,7 +106,9 @@ advice. It prepares records and worksheets for the user's accountant.
 
 ## 5. Running it locally
 
-**Faro runs exclusively in WSL (Ubuntu-24.04)** (bootstrapped with `ops/linux/setup_wsl.sh`):
+Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `docs/WINDOWS.md`. Never keep both schedulers active.
+
+**In WSL (Ubuntu-24.04)** (bootstrapped with `ops/linux/setup_wsl.sh`):
 - **PostgreSQL 18** cluster on port **5433** (peer auth over `/var/run/postgresql`, no password in the DSN).
 - **Python 3.14** in `.venv/` (`ops/linux/setup_wsl.sh` or `python3.14 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`).
 - **Node 24** (`cd ui && npm ci`).
