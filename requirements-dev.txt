@@ -1,6 +1,6 @@
 # Test and development tools (CI and local). Runtime pins are in requirements.txt.
 -r requirements.txt
-pytest==9.1.1
-httpx==0.28.1
+pytest==9.2.0
+httpx==0.29.0
 ruff==0.17.8
 mypy==2.5.0
