@@ -81,6 +81,9 @@ export const queryKeys = {
     cfdiAll: () => ['finance', 'cfdi'] as const,
     cfdi: (year: number) => ['finance', 'cfdi', year] as const,
   },
+  journal: {
+    all: ['journal'] as const,
+  },
   botLab: {
     costs: (amountCents: number, purchases: number, market: string) =>
       ['bot-lab', 'costs', amountCents, purchases, market] as const,

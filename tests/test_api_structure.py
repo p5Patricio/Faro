@@ -78,6 +78,9 @@ EXPECTED_ROUTES: set[tuple[str, str]] = {
     ("PUT", "/api/investments/transactions"),
     ("PUT", "/api/risk-profile"),
     ("PUT", "/api/telegram/rules/{rule_id}"),
+    ("GET", "/api/journal/decisions"),
+    ("POST", "/api/journal/decisions"),
+    ("DELETE", "/api/journal/decisions/{decision_id}"),
 }
 
 

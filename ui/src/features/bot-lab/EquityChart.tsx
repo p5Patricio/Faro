@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { line as d3Line, scaleLinear } from 'd3';
 import type { EquityPoint } from './api.ts';
-import { formatDay, money } from './styles.ts';
+import { formatDay, money } from '../../lib/formStyles.ts';
 
 /** Same categorical slots as the simulator chart; holding is dashed so color is not the only cue. */
 const SERIES = [

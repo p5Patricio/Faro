@@ -1,4 +1,4 @@
-import { BASE_CURRENCY, formatCents } from '../finance/lib/format.ts';
+import { BASE_CURRENCY, formatCents } from '../features/finance/lib/format.ts';
 
 export const FIELD =
   'mt-1.5 h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus-ring focus:border-cobalt/50 disabled:opacity-50';
@@ -12,3 +12,5 @@ export const percent = (value: number) => `${value > 0 ? '+' : ''}${value.toFixe
 const dayFormat = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 /** Runs span years, so the year always shows. */
 export const formatDay = (iso: string) => dayFormat.format(new Date(`${iso}T00:00:00Z`));
+export const BUTTON =
+  'inline-flex h-11 items-center justify-center rounded-lg border border-cobalt/30 bg-cobalt/10 px-4 text-sm font-medium text-cobalt transition hover:bg-cobalt/15 focus-ring disabled:opacity-50';

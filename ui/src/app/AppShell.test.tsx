@@ -62,6 +62,7 @@ describe('AppShell, routing, and theme', () => {
       'Mapa de calor',
       'Simulador',
       'Bots',
+      'Diario',
     ]);
   });
 

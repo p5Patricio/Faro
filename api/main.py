@@ -24,6 +24,7 @@ from api.routers.finance import router as finance_router
 from api.routers.health import router as health_router
 from api.routers.heatmap import router as heatmap_router
 from api.routers.investments import router as investments_router
+from api.routers.journal import router as journal_router
 from api.routers.macro import router as macro_router
 from api.routers.market_data import DEFAULT_UNIVERSE_FILE, get_universe
 from api.routers.market_data import router as market_data_router
@@ -94,6 +95,7 @@ app.include_router(macro_router, prefix="/api")
 app.include_router(investments_router, prefix="/api/investments")
 app.include_router(simulator_router, prefix="/api/simulator")
 app.include_router(bot_lab_router, prefix="/api/bot-lab")
+app.include_router(journal_router, prefix="/api/journal")
 app.include_router(cfdi_router, prefix="/api/finance/cfdi")
 app.include_router(retentions_router, prefix="/api/investments/retentions")
 app.include_router(dashboard_router, prefix="/api")
