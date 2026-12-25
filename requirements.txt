@@ -4,20 +4,20 @@
 # `==`, not `>=`. Bump deliberately, then retrain and re-run the suite.
 
 # --- runtime ---
-fastapi==0.143.0
-uvicorn==0.54.0
-pydantic==2.14.1
-yfinance==1.7.0
-numpy==2.5.4
-pandas==3.0.6
-scikit-learn==1.9.1
+fastapi==0.168.4
+uvicorn==0.58.0
+pydantic==2.14.4
+yfinance==1.9.0
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
 joblib==1.6.0
 python-dotenv==1.2.4
 requests==2.34.2
-psycopg[binary]==3.3.6
-psycopg-pool==3.3.3
+psycopg[binary]==3.3.10
+psycopg-pool==3.3.4
 PyPortfolioOpt==1.6.0
-google-genai==3.6.1
+google-genai==3.12.0
 # Safely parse SAT XML documents (forbid DTDs and entity expansion).
 defusedxml==0.7.1
 # Read the tax parameters and calendar in config/tax (brain/finance/tax_config.py).
@@ -31,7 +31,7 @@ pdfplumber==0.11.11
 # time, so a plain `pytest` run never pays this cost and never needs these
 # two packages importable at all -- only genuine production scoring
 # (brain/materialize_sentiment.py, ops/materialize_sentiment_batch.py) does.
-transformers==5.19.0
-torch==2.14.1
+transformers==5.27.1
+torch==2.16.0
 
 # Test and development tools live in requirements-dev.txt.
