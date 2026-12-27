@@ -165,7 +165,7 @@ puede competir en velocidad.
 
 Tres meses prueban que el sistema **opera bien**, no que la estrategia **gana**: es muy poco tiempo para eso.
 
-Las fases 3 a 5 cambian dos reglas de `AGENTS.md`: Faro dejaría de ser solo informativo y las órdenes saldrían de la
+Las fases 3 a 5 cambian dos reglas de `CLAUDE.md`: Faro dejaría de ser solo informativo y las órdenes saldrían de la
 máquina (D12). Requieren una decisión registrada.
 
 ## 8. Por confirmar

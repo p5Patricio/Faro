@@ -184,7 +184,7 @@ def parse_cfdi(path):
   - `receptor_rfc` distinto del RFC del usuario → advertencia.
   - `forma_pago == "01"` → "no deducible: efectivo".
   - `metodo_pago == "PPD"` → pendiente hasta que llegue su REP.
-- **Migración**: Faro no tiene un runner de migraciones (ver AGENTS.md), así que se crea un nuevo `db/migrations/NNN_cfdi.sql` y se aplica a mano.
+- **Migración**: Faro no tiene un runner de migraciones (ver CLAUDE.md), así que se crea un nuevo `db/migrations/NNN_cfdi.sql` y se aplica a mano.
 - **Ruta API**: va en `api/routers/finance.py`. Esta parte **no tiene demo fallback**: si no hay BD, responde 503.
 
 ### 4.2 Importador CSV/XLSX bancario con perfiles de mapeo

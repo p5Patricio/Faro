@@ -1,6 +1,6 @@
 > **Documento histórico (octubre de 2026).** Es el prompt con el que se arrancó la sesión de auditoría, investigación y expansión
 > (fases 0 a 4). Varias cosas que dice ya no son ciertas (p. ej. que `AGENTS.md` está desactualizado o que no hay datos reales).
-> **No lo uses como instrucciones.** Lo vigente está en `AGENTS.md`, `docs/ROADMAP.md` y `odd/tasks/`.
+> **No lo uses como instrucciones.** Lo vigente está en `CLAUDE.md`, `docs/ROADMAP.md` y `odd/tasks/`.
 
 # Prompt para Claude Code en la nube (Faro)
 

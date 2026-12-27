@@ -56,7 +56,7 @@ flowchart LR
 | `ui/` | Frontend React + Vite + Tailwind, AppShell, componentes ReactBits y Rosen Charts. |
 | `tests/` | Pruebas automatizadas del backend y pipeline. |
 | `openspec/` | SDD/OpenSpec para cambios profesionales y requisitos activos. |
-| `AGENTS.md` | **Punto de entrada para agentes de IA**: contexto, decisiones, herramientas, pendientes y propuestas. |
+| `CLAUDE.md` | **Punto de entrada para agentes de IA**: contexto, decisiones, herramientas, pendientes y propuestas. |
 | `docs/` | Roadmap (`ROADMAP.md`), auditoria, investigacion fiscal (`sat/`), guia para mudar el proyecto (`MIGRACION-NUEVA-PC.md`) y plantilla `.env` (`env.template`). |
 | `odd/tasks/` | Plan y bitacora de avance de cada funcion (rediseño UI, Gemini, traspaso, etc.). |
 | `config/` | Universos de activos, parametros fiscales (`tax/`) y catalogo CFDI del SAT (`sat/`). |
@@ -497,4 +497,4 @@ La interfaz muestra esa transparencia como `Modelo base -> decision final`, junt
 
 ## Roadmap
 
-El plan vigente esta en [`docs/ROADMAP.md`](docs/ROADMAP.md) y los pendientes detallados en [`AGENTS.md`](AGENTS.md).
+El plan vigente esta en [`docs/ROADMAP.md`](docs/ROADMAP.md) y los pendientes detallados en [`CLAUDE.md`](CLAUDE.md).

@@ -24,6 +24,7 @@ All notable project changes should be documented here.
 
 ### Changed
 
+- `AGENTS.md` is now `CLAUDE.md`, with the runtime, backend and frontend map, and pending list brought up to date.
 - Walk-forward evaluation takes an embargo; the backtest has a real buy-and-hold baseline and per-stride Sharpe annualization.
 - Migration checksums ignore CRLF; `*.sql` files are kept LF (`.gitattributes`).
 - Scheduled tasks run if missed and on battery.

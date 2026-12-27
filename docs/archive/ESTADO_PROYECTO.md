@@ -1,6 +1,6 @@
 # Estado del Proyecto
 
-Ultima revision operativa: 2026-11-29. Para el estado detallado, decisiones y pendientes, ver `AGENTS.md`.
+Ultima revision operativa: 2026-11-29. Para el estado detallado, decisiones y pendientes, ver `CLAUDE.md`.
 
 Faro ya cuenta con una base funcional para investigar, entrenar, evaluar y monitorear modelos de decision de inversion. El sistema no promete precision perfecta ni debe operar capital real sin una etapa prolongada de validacion; esta construido para maximizar evidencia, trazabilidad y control de riesgo antes de tomar decisiones.
 
