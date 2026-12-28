@@ -1,4 +1,4 @@
-"""What-if and self-check endpoints: crisis drill, fiscal discrepancy, own inflation.
+"""What-if and self-check endpoints: crisis drill, compound growth, fiscal discrepancy, own inflation.
 
 Nothing is stored: amounts the user types travel in the request body and are
 gone after the answer. Informational only, never tax or financial advice.
@@ -6,14 +6,16 @@ gone after the answer. Informational only, never tax or financial advice.
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from api.dependencies import get_repository
 from api.routers.finance.common import current_today, get_space, require_repository
 from api.services.finance import trailing_baseline
+from brain.finance.compound import grow
 from brain.finance.currency import BIGINT_MAX
 from brain.finance.discrepancy import compare, net_invested_cents, yearly_outflows
 from brain.finance.liquidity import is_liquidity_classified, summarize_net_worth_liquidity
@@ -30,6 +32,11 @@ router = APIRouter()
 CRISIS_NOTE = (
     "Es un ejercicio, no un pronóstico. Primero se gasta el efectivo y después se venden inversiones a su valor ya "
     "caído. No incluye intereses, impuestos ni comisiones por vender."
+)
+COMPOUND_NOTE = (
+    "Es una cuenta con supuestos fijos que tú escribes, no un pronóstico: el mercado sube y baja, y el orden de los "
+    "años cambia el resultado. Cada aportación entra al final del mes y siempre es la misma. No incluye impuestos ni "
+    "comisiones por comprar o vender."
 )
 DISCREPANCY_NOTE = (
     "Informativo: Faro solo suma lo que registraste y no determina una discrepancia fiscal. El artículo 91 de la LISR "
@@ -49,6 +56,22 @@ class CrisisPayload(BaseModel):
     market_drop_pct: int = Field(default=30, ge=0, le=95)
     extra_expense_cents: int = Field(default=0, ge=0, le=BIGINT_MAX)
     investments_cents: int = Field(default=0, ge=0, le=BIGINT_MAX)
+
+
+class CompoundPayload(BaseModel):
+    initial_cents: int = Field(default=0, ge=0, le=10**11)
+    monthly_cents: int = Field(default=0, ge=0, le=10**10)
+    years: int = Field(ge=1, le=60)
+    return_pct: Decimal = Field(ge=-50, le=30, max_digits=8)
+    fee_pct: Decimal = Field(default=Decimal(0), ge=0, le=10, max_digits=8)
+    inflation_pct: Decimal = Field(default=Decimal(0), ge=0, le=30, max_digits=8)
+    compare_fee_pct: Decimal | None = Field(default=None, ge=0, le=10, max_digits=8)
+
+    @model_validator(mode="after")
+    def _needs_money(self) -> CompoundPayload:
+        if self.initial_cents + self.monthly_cents == 0:
+            raise ValueError("Escribe un monto inicial o una aportación mensual.")
+        return self
 
 
 class DiscrepancyPayload(BaseModel):
@@ -104,6 +127,18 @@ def run_crisis(
         "usual": drill(baseline["avg_spending_cents"]),
         # Without any expense marked as essential there is nothing to cut down to.
         "essentials": drill(baseline["avg_necesidad_cents"]) if baseline["avg_necesidad_cents"] > 0 else None,
+    }
+
+
+@router.post("/compound")
+def run_compound(payload: CompoundPayload):
+    """Pure calculation: it needs no database."""
+    inputs = payload.model_dump(exclude={"compare_fee_pct"})
+    other = payload.compare_fee_pct
+    return {
+        "result": grow(**inputs),
+        "compared": None if other is None else grow(**{**inputs, "fee_pct": other}),
+        "note": COMPOUND_NOTE,
     }
 
 
