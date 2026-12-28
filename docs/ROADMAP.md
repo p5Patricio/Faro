@@ -12,13 +12,13 @@ Cada bloque es **un PR contra `main`** de unas 600 líneas como máximo (pruebas
 - Rediseño de interfaz (PRs #31–#42): AppShell con menú lateral (`StaggeredMenu`), rutas URL, temas claro y oscuro con `SquishSwitch` y transición circular, fondo `SlicedWaves`, layout de ancho completo, dashboard de inicio con saludo `SplitText`, `Magic Bento`, contador y tarjetas de resumen, gráficas Rosen Charts y velas estilizadas, iconos Tabler con `WarmTooltip`, página de control de Telegram con switches interactivos de reglas, endpoints de resumen `/api/dashboard/*`, `/api/news` y `/api/telegram/*`.
 - Infraestructura y respaldos (PR #38): ejecución en WSL (Ubuntu-24.04) con bootstrap idempotente (`ops/linux/setup_wsl.sh`), traspaso verificado (`ops/linux/prepare_transfer.sh`), unidades y timers de usuario en systemd (`ops/linux/`), PostgreSQL 18 en puerto 5433 y respaldos cifrados con gpg AES-256 (B27 ✅).
 - Ingesta horaria de noticias (PR #41): job horario en systemd (`ops/ingest_news.py`, `faro-news.timer`) consultando Finnhub.
-- Integración de Gemini (PRs #43–#44): cliente con control de presupuestos diarios y límites RPM, migración `0019_llm.sql` (`llm_calls`, `llm_outputs`), endpoint `/api/ai/status`, y scoring horario de titulares con `gemini-decision-1` (datos públicos únicamente, D12 respetado).
+- Integración de Gemini (PRs #43–#44): cliente con control de presupuestos diarios y límites RPM, migración `0019_llm.sql` (`llm_calls`, `llm_outputs`), endpoint `/api/ai/status`, y scoring horario de titulares con `gemini-decision-1` (hoy `gemini-decision-2`; datos públicos únicamente, D12 respetado).
 
-**Abierto**: únicamente Dependabot #9–#11 (actualizaciones de dependencias sin fusionar; la #9 falla la integración continua).
+**Abierto** (2026-12-26): únicamente Dependabot #100 (Python) y #113 (npm; falla la integración continua).
 
-**Prioridad desde 2026-12-18**: antes de cualquier bloque nuevo va el plan de corrección de la auditoría (`odd/tasks/audit-remediation.md`: ciclo diario roto, Python 3.14, solo WSL, sin datos inventados, estructura del código y UX). Las funcionalidades investigadas quedan listadas, sin implementar, en `docs/research/funcionalidades-propuestas.md`.
+**Terminado**: el plan de corrección de la auditoría del 2026-12-18 (`odd/tasks/audit-remediation.md`). La instalación actual corre en Windows nativo (`docs/WINDOWS.md`). Las funcionalidades investigadas están en `docs/research/funcionalidades-propuestas.md`.
 
-**Lo que sigue, en orden**: importadores de estados de cuenta de los bancos del usuario (B6) → valor de mercado y ganancia no realizada en posiciones (B25, migración `0020`) → importador repetible de estados de cuenta de GBM (B26) → fase D (B7, B8, B12, B13, B14, B24) y seguimiento de Gemini (resumen de noticias, análisis diario, explicaciones) → fase E (B10 segunda parte, B20) → fase F (B22, B23). Detalle en `AGENTS.md`.
+**Lo que sigue, en orden**: importadores de estados de cuenta de los demás bancos del usuario (B6; BBVA nómina ya está) → importador repetible de estados de cuenta de GBM (B26) → fase D (B7, B8, B12, B13, B14, B24) y seguimiento de Gemini (explicación de señales, noticias relacionadas) → fase E (B10 segunda parte, B20) → fase F (B22, B23). Detalle en `CLAUDE.md`.
 
 ## Ahora (bloques de la fase 5)
 

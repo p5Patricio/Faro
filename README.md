@@ -10,25 +10,25 @@ Plataforma experimental para investigacion, entrenamiento y evaluacion de modelo
 
 | Area | Estado |
 | --- | --- |
-| Frontend | App shell React de ancho completo con menu lateral (`StaggeredMenu`), rutas URL, temas claro y oscuro con switch animado (`SquishSwitch`) y transicion circular, dashboard de inicio con Magic Bento y saludo `SplitText`, graficas Rosen Charts y velas TradingView personalizadas, iconos Tabler con tooltip y pagina dedicada de Telegram. |
+| Frontend | App React con cuatro secciones (Inicio, Dinero, Mercados y Ajustes), rutas URL, temas claro y oscuro, buscador rapido, graficas Rosen Charts y velas TradingView. |
 | API | FastAPI con endpoints para activos, precios, analisis, backtests, predicciones, resumenes del dashboard (`/api/dashboard/*`, `/api/news`, `/api/system/jobs`), control de bot de Telegram (`/api/telegram/*`) y estado de IA (`/api/ai/status`). |
 | Datos | PostgreSQL local como unica fuente; sin datos demo: si la base no responde, la API contesta 503; universo ampliado a S&P 100 (101 tickers) con snapshot fechado y disclosure de sesgo de supervivencia. |
 | ML | Pipeline base para features, labels, entrenamiento, inferencia, feedback y backtesting. |
 | LLM / IA | Integracion con Google Gemini (free tier de Google AI Studio, datos publicos unicamente): scoring horario de sentimiento en titulares (`gemini-decision-2`), control de presupuestos diarios en hora Pacifico, y persistencia auditable en Postgres (`llm_calls`, `llm_outputs`). |
-| Operacion | Entorno de ejecucion en WSL (Ubuntu-24.04) con unidades y timers de usuario en systemd (`ops/linux/install_systemd.sh`), PostgreSQL 18 en puerto 5433, ingesta horaria de noticias y respaldos locales cifrados con gpg AES-256 (`FARO_BACKUP_PASSPHRASE`). |
-| Calidad | Suite de pruebas para API, collector, repositorio Postgres local, pipeline de modelo y LLM (1,018 pruebas backend y 172 de frontend a 2026-11-29). |
+| Operacion | Windows 11 nativo: servicios y tareas en el Programador de tareas, carpeta `\Faro\` (`ops/windows_tasks.py`), PostgreSQL 18 en el puerto 5432, ingesta horaria de noticias y respaldos locales cifrados con gpg AES-256 (`FARO_BACKUP_PASSPHRASE`). |
+| Calidad | Suite de pruebas para API, collector, repositorio Postgres local, pipeline de modelo y LLM (1,297 pruebas backend y 288 de frontend a 2026-12-26). |
 | Finanzas personales | Libro de movimientos, presupuestos, patrimonio, pagos recurrentes y metas; bot de Telegram para registrar gastos. |
 | Inversiones | Libro de inversiones con costo promedio por cuenta y ganancias en MXN; conciliacion con las constancias de la casa de bolsa (CFDI de Retenciones). |
 | Fiscal (Mexico) | Facturas CFDI 4.0 por uso de CFDI, parametros fiscales verificados contra los textos oficiales (`docs/sat/`). Informativo: no calcula impuestos. |
 
 ## Experiencia
 
-La interfaz cuenta con un shell de aplicacion de ancho completo con menu lateral navegable (`StaggeredMenu`), temas claro y oscuro con transicion suave (`SquishSwitch`, `SlicedWaves`), y un dashboard principal de inicio que resume cada area del sistema:
+La interfaz se organiza en cuatro secciones:
 
-- Saludo personalizado (`SplitText`) y contador para el proximo analisis programado (`Counter`).
-- Magic Bento y tarjetas de resumen: senales destacadas (prometedoras y para descartar), criptomonedas con minigraficos sparkline, titulares de noticias en tiempo real con sentimiento evaluado por Gemini, resumen de finanzas personales e inversiones, estado de jobs programados y sincronizacion de Telegram.
-- Paginas de detalle dedicadas para Mercados, Panorama, Macro, Mapa de calor, Finanzas (con pestana Facturas CFDI), Inversiones (con pestana Constancias de retenciones) y control del bot de Telegram.
-- Graficas premium construidas con Rosen Charts y velas de TradingView estilizadas con tooltip contextual.
+- **Inicio**: resumen de senales, criptomonedas, noticias con sentimiento, analisis diario de IA, finanzas y avisos que requieren atencion.
+- **Dinero**: Finanzas (movimientos, presupuestos, facturas CFDI, impuestos) e Inversiones (posiciones, rendimiento y constancias de retenciones).
+- **Mercados**: Senales, Panorama, Macro, Mapa de calor, Simulador, Bots y Diario de decisiones.
+- **Ajustes**: uso de IA, tareas programadas, noticias con IA local y bot de Telegram.
 
 Faro nunca muestra datos demo: cuando la API no puede conectarse a la base de datos local, cada pantalla dice que faltan los datos y por que.
 
@@ -37,7 +37,7 @@ Faro nunca muestra datos demo: cuando la API no puede conectarse a la base de da
 ```mermaid
 flowchart LR
   sources["Market data & news providers"] --> collector["collector"]
-  collector --> postgres[("PostgreSQL 18 local (WSL)")]
+  collector --> postgres[("PostgreSQL 18 local")]
   postgres --> brain["brain: features, labels, training, LLM"]
   brain --> predictions["predictions + feedback"]
   predictions --> api["FastAPI"]
@@ -52,16 +52,16 @@ flowchart LR
 | `api/` | API HTTP con FastAPI y subrouters (`finance`, `investments`, `cfdi`, `retentions`, `dashboard`, `ai`, etc.). |
 | `brain/` | Features, labeling, entrenamiento, inferencia, feedback, backtesting y modulo `llm/` (cliente Gemini, presupuestos y scoring). |
 | `collector/` | Descarga y carga de historicos hacia PostgreSQL local y repositorio de dashboard. |
-| `db/migrations/` | Esquema SQL para datos, modelos, predicciones, finanzas, documentos fiscales y llamadas LLM (`0001`–`0019`). |
-| `ui/` | Frontend React + Vite + Tailwind, AppShell, componentes ReactBits y Rosen Charts. |
+| `db/migrations/` | Esquema SQL para datos, modelos, predicciones, finanzas, documentos fiscales y llamadas LLM (`0001`–`0025`). |
+| `ui/` | Frontend React + Vite + Tailwind, AppShell, componentes compartidos y Rosen Charts. |
 | `tests/` | Pruebas automatizadas del backend y pipeline. |
 | `openspec/` | SDD/OpenSpec para cambios profesionales y requisitos activos. |
-| `AGENTS.md` | **Punto de entrada para agentes de IA**: contexto, decisiones, herramientas, pendientes y propuestas. |
-| `docs/` | Roadmap (`ROADMAP.md`), auditoria, investigacion fiscal (`sat/`), guia para mudar el proyecto (`MIGRACION-NUEVA-PC.md`) y plantilla `.env` (`env.template`). |
+| `CLAUDE.md` | **Punto de entrada para agentes de IA**: contexto, decisiones, herramientas, pendientes y propuestas. |
+| `docs/` | Roadmap (`ROADMAP.md`), auditoria, investigacion fiscal (`sat/`), guia de operacion en Windows (`WINDOWS.md`) y plantilla `.env` (`env.template`). |
 | `odd/tasks/` | Plan y bitacora de avance de cada funcion (rediseño UI, Gemini, traspaso, etc.). |
 | `config/` | Universos de activos, parametros fiscales (`tax/`) y catalogo CFDI del SAT (`sat/`). |
 | `ops/` | Tareas programadas, respaldos cifrados, traspaso entre computadoras, bot de Telegram. |
-| `ops/linux/` | Scripts y unidades systemd para WSL (`setup_wsl.sh`, `prepare_transfer.sh`, `install_systemd.sh`, `weekly_retrain_all.sh`, `ops/linux/systemd/` y `wsl-keepalive.vbs`). |
+| `ops/linux/` | Entorno anterior en WSL, retirado. Se conserva solo como historial. |
 | `CONTRIBUTING.md` | Guia para contribuir, verificar y trabajar sin filtrar secretos. |
 | `SECURITY.md` | Politica de seguridad, reporte privado y rotacion de credenciales. |
 | `CHANGELOG.md` | Historial de cambios relevantes. |
@@ -72,8 +72,8 @@ flowchart LR
 
 1. Crea una copia local de variables (la plantilla lista todas las que lee el codigo):
 
-```bash
-cp docs/env.template .env
+```powershell
+Copy-Item docs/env.template .env
 ```
 
 2. Completa tus credenciales:
@@ -81,11 +81,11 @@ cp docs/env.template .env
 ```env
 APP_ENV=development
 API_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,http://localhost:47319,http://127.0.0.1:47319
-LOCAL_DATABASE_URL=postgresql://USER:PASSWORD@localhost:5433/ia_inversiones
+LOCAL_DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/ia_inversiones
 VITE_API_BASE_URL=http://localhost:47318/api
 ```
 
-`LOCAL_DATABASE_URL` apunta a tu instancia local de PostgreSQL (en WSL, típicamente en puerto 5433 con autenticación peer). Nunca la subas al repositorio ni la escribas en scripts versionados; para pruebas usa una base separada via `TEST_DATABASE_URL` (ver `tests/conftest.py`).
+`LOCAL_DATABASE_URL` apunta a tu instancia local de PostgreSQL (en Windows, puerto 5432 por defecto). Nunca la subas al repositorio ni la escribas en scripts versionados; para pruebas usa una base separada via `TEST_DATABASE_URL` (ver `tests/conftest.py`).
 
 El frontend esta configurado para leer las variables `VITE_*` desde este `.env` de la raiz del repositorio.
 
@@ -104,36 +104,41 @@ Variables de entorno principales:
 | `FARO_BACKUP_PASSPHRASE` | Opcional. Clave para cifrar los respaldos de la base con gpg (AES-256) antes de almacenarlos en `FARO_BACKUP_DIR`. |
 | `FINNHUB_API_KEY` | Opcional. Clave de Finnhub para la ingesta horaria de titulares de noticias. |
 
-3. Instala dependencias en WSL (Ubuntu-24.04). El script `ops/linux/setup_wsl.sh` es idempotente e instala Python 3.14, PostgreSQL 18 (cluster en puerto 5433), Node.js 24, `git`, `gh`, `.venv` con `requirements-dev.txt` y `ui/node_modules`:
+3. Instala Python 3.14, Node.js 24, PostgreSQL 18 y Git para Windows. Crea en PostgreSQL la base de `LOCAL_DATABASE_URL`. Despues, desde la raiz del repositorio en PowerShell:
 
-```bash
-ops/linux/setup_wsl.sh
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+npm --prefix ui ci
 ```
 
-Si ya tienes esas herramientas instaladas:
+4. Crea el esquema de la base:
 
-```bash
-python3.14 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-cd ui && npm ci
+```powershell
+.venv\Scripts\python.exe -m db.migrate
 ```
+
+Si la base ya tiene datos, haz antes un respaldo con `.venv\Scripts\python.exe -m ops.backup_db`.
 
 ## Ejecucion Local
 
-### Instancia siempre activa en WSL (systemd)
+### Instancia siempre activa
 
-En el entorno operativo de WSL (Ubuntu-24.04), los servidores y tareas programadas se ejecutan como unidades de usuario de systemd:
+En Windows, los servidores y las tareas programadas se registran en el Programador de tareas, carpeta `\Faro\`:
 
-```bash
-# Instalar o actualizar las unidades y timers
-ops/linux/install_systemd.sh
+```powershell
+# Ver las definiciones sin crear nada
+.venv\Scripts\python.exe -m ops.windows_tasks register --dry-run
 
-# Ver estado de los servicios y proximas ejecuciones de los timers
-ops/linux/install_systemd.sh --status
+# Crear o actualizar los dos servicios y las ocho tareas
+.venv\Scripts\python.exe -m ops.windows_tasks register
 
-# Reiniciar servidores tras modificar codigo
-systemctl --user restart faro-api faro-ui
+# Iniciar los servicios sin esperar al proximo inicio de sesion
+Start-ScheduledTask -TaskPath \Faro\ -TaskName faro-api
+Start-ScheduledTask -TaskPath \Faro\ -TaskName faro-ui
 ```
+
+Para reiniciar un servicio tras modificar codigo, usa `Stop-ScheduledTask` y luego `Start-ScheduledTask` con el mismo nombre. La guia completa (registros, limites de tiempo y problemas de puertos) esta en [`docs/WINDOWS.md`](docs/WINDOWS.md).
 
 El API responde en `http://127.0.0.1:47318` y la UI en `http://127.0.0.1:47319`.
 
@@ -141,13 +146,13 @@ El API responde en `http://127.0.0.1:47318` y la UI en `http://127.0.0.1:47319`.
 
 API:
 
-```bash
-.venv/bin/uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
+```powershell
+.venv\Scripts\python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
 Frontend:
 
-```bash
+```powershell
 cd ui
 npm run dev -- --host 127.0.0.1 --port 5173
 ```
@@ -158,32 +163,34 @@ Abre [http://127.0.0.1:5173](http://127.0.0.1:5173).
 
 Backend y pipeline:
 
-```bash
-APP_ENV=test .venv/bin/pytest -q
-.venv/bin/ruff check .
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m ruff check .
+.venv\Scripts\python.exe -m mypy api brain collector ops db
 ```
 
 Frontend:
 
-```bash
+```powershell
 cd ui
 npm run lint
+npm test
 npm run build
 ```
 
 Conexion con la base de datos local:
 
-```bash
-.venv/bin/python -c "from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository; import psycopg; c=psycopg.connect(LocalPostgresConfig.from_env().dsn); r=LocalPostgresRepository(connection=c); print(len(r.get_assets()))"
+```powershell
+.venv\Scripts\python.exe -c "from collector.local_repository import LocalPostgresConfig, LocalPostgresRepository; import psycopg; c=psycopg.connect(LocalPostgresConfig.from_env().dsn); r=LocalPostgresRepository(connection=c); print(len(r.get_assets()))"
 ```
 
 Esquema ML local:
 
-```bash
-.venv/bin/python -m collector.schema_check
+```powershell
+.venv\Scripts\python.exe -m collector.schema_check
 ```
 
-Si falta alguna relacion, aplica las migraciones pendientes con `.venv/bin/python -m db.migrate` y vuelve a ejecutar el chequeo.
+Si falta alguna relacion, aplica las migraciones pendientes con `.venv\Scripts\python.exe -m db.migrate` y vuelve a ejecutar el chequeo.
 
 
 ## Contribucion y Seguridad
@@ -209,33 +216,33 @@ Antes de abrir cambios revisa:
 
 La API puede simular una cuenta de paper trading con las predicciones ya guardadas y precios observados:
 
-```bash
-curl "http://127.0.0.1:8000/api/paper-trading/BTC-USD?initial_capital=10000&fee_bps=5&slippage_bps=5"
+```powershell
+curl.exe "http://127.0.0.1:8000/api/paper-trading/BTC-USD?initial_capital=10000&fee_bps=5&slippage_bps=5"
 ```
 
 La simulacion mantiene posicion con `HOLD`, abre/ajusta long con `BUY`, abre/ajusta short con `SELL` cuando esta permitido, y aplica costos solo cuando cambia la exposicion. Devuelve metricas como equity final, retorno total, drawdown, operaciones ejecutadas, exposicion promedio y posicion abierta. El dashboard muestra estas metricas junto con la curva de equity, marcadores de operaciones y ultimas senales simuladas para revisar rapidamente como se habria comportado la estrategia.
 
-Para guardar una simulacion y compararla despues, aplica las migraciones locales (`.venv/bin/python -m db.migrate`) y ejecuta:
+Para guardar una simulacion y compararla despues, aplica las migraciones locales (`.venv\Scripts\python.exe -m db.migrate`) y ejecuta:
 
-```bash
-curl "http://127.0.0.1:8000/api/paper-trading/BTC-USD?persist=true&initial_capital=10000&fee_bps=5&slippage_bps=5"
-curl "http://127.0.0.1:8000/api/paper-trading-runs/BTC-USD?limit=10"
+```powershell
+curl.exe "http://127.0.0.1:8000/api/paper-trading/BTC-USD?persist=true&initial_capital=10000&fee_bps=5&slippage_bps=5"
+curl.exe "http://127.0.0.1:8000/api/paper-trading-runs/BTC-USD?limit=10"
 ```
 
 En el dashboard, el panel de paper trading permite guardar la corrida actual y comparar las corridas persistidas por retorno, drawdown, trades, equity y modelo.
 
 Para persistir corridas periodicas por ticker desde un scheduler:
 
-```bash
-.venv/bin/python -m brain.run_paper_trading_job --tickers BTC-USD,AAPL --out reports/paper_trading_job.json
+```powershell
+.venv\Scripts\python.exe -m brain.run_paper_trading_job --tickers "BTC-USD,AAPL" --out reports/paper_trading_job.json
 ```
 
 ## Monitoreo de Predicciones
 
 La API expone calidad historica por activo con accuracy, confianza media y retorno realizado:
 
-```bash
-curl "http://127.0.0.1:8000/api/feedback/BTC-USD?limit=250"
+```powershell
+curl.exe "http://127.0.0.1:8000/api/feedback/BTC-USD?limit=250"
 ```
 
 El dashboard muestra este resumen en `Calidad del modelo` para detectar degradacion, sesgos por accion y necesidad de reentrenamiento.
@@ -244,8 +251,8 @@ El dashboard muestra este resumen en `Calidad del modelo` para detectar degradac
 
 Para revisar API, base de datos y esquema requerido:
 
-```bash
-curl "http://127.0.0.1:8000/api/health"
+```powershell
+curl.exe "http://127.0.0.1:8000/api/health"
 ```
 
 El dashboard muestra el estado en el panel `Sistema`.
@@ -254,8 +261,8 @@ El dashboard muestra el estado en el panel `Sistema`.
 
 Para revisar frescura de datos, existencia de prediccion versionada y calidad minima del feedback:
 
-```bash
-curl "http://127.0.0.1:8000/api/alerts/BTC-USD"
+```powershell
+curl.exe "http://127.0.0.1:8000/api/alerts/BTC-USD"
 ```
 
 El endpoint acepta umbrales operativos como `max_price_age_hours`, `min_feedback_samples`, `min_accuracy` y `min_mean_outcome_return`. El dashboard muestra estas alertas junto al estado del sistema para separar lecturas saludables, precios atrasados, falta de predicciones y degradacion del modelo.
@@ -264,8 +271,8 @@ El endpoint acepta umbrales operativos como `max_price_age_hours`, `min_feedback
 
 `GET /api/universe` expone el disclosure de sesgo de supervivencia del snapshot S&P 100 usado por el collector y por `run_retraining_job` (deliberadamente separado de `GET /api/assets`, que sigue devolviendo una lista plana):
 
-```bash
-curl "http://127.0.0.1:8000/api/universe"
+```powershell
+curl.exe "http://127.0.0.1:8000/api/universe"
 ```
 
 El snapshot vive en `config/universe.sp100.json` (101 tickers; membresia al 2025-09-22 segun el articulo "S&P 100" de Wikipedia, consultado 2026-08-28). Un ticker del listado fuente (`HONA`) resulto ser un artefacto de scraping: se verifico via SEC EDGAR (CIK 0000773840) y cotizaciones independientes (Nasdaq, Bloomberg, Investing.com) que Honeywell International cotiza como `HON`; el snapshot usa `HON`.
@@ -285,14 +292,14 @@ El tope de participantes por scope (`_cap_scope_datasets`) aplica a `asset_class
 
 Para actualizar precios y materializar datasets:
 
-```bash
-.venv/bin/python -m ops.run_market_data_job --assets-file config/assets.core.json --feature-sets technical_v2 --out reports/market_data_job.json
+```powershell
+.venv\Scripts\python.exe -m ops.run_market_data_job --assets-file config/assets.core.json --feature-sets technical_v2 --out reports/market_data_job.json
 ```
 
 Para materializar un activo ya cargado en la base de datos local sin descargar precios:
 
-```bash
-.venv/bin/python -m ops.run_market_data_job --skip-collection --tickers BTC-USD --feature-sets technical_v2 --out reports/market_data_job_btc.json
+```powershell
+.venv\Scripts\python.exe -m ops.run_market_data_job --skip-collection --tickers BTC-USD --feature-sets technical_v2 --out reports/market_data_job_btc.json
 ```
 
 El job de datos:
@@ -304,8 +311,8 @@ El job de datos:
 
 Para generar predicciones latest desde los modelos promovidos:
 
-```bash
-.venv/bin/python -m brain.run_inference_job --out reports/inference_job.json
+```powershell
+.venv\Scripts\python.exe -m brain.run_inference_job --out reports/inference_job.json
 ```
 
 El job:
@@ -321,8 +328,8 @@ El job de paper trading persiste simulaciones de las predicciones guardadas en `
 
 Para evaluar candidatos, promover el mejor modelo aprobado, normalizar su artefacto en `models/` y guardar una prediccion latest:
 
-```bash
-.venv/bin/python -m brain.run_retraining_job --tickers BTC-USD --models logistic_regression,random_forest,extra_trees --confidence-thresholds 0.55,0.60,0.65,0.70 --scopes local,asset_class,global --out reports/retraining_job.json
+```powershell
+.venv\Scripts\python.exe -m brain.run_retraining_job --tickers BTC-USD --models "logistic_regression,random_forest,extra_trees" --confidence-thresholds "0.55,0.60,0.65,0.70" --scopes "local,asset_class,global" --out reports/retraining_job.json
 ```
 
 El job de reentrenamiento no promueve por inercia. Si ningun candidato supera los criterios de retorno, profit factor, drawdown, numero minimo de operaciones y ventaja contra no operar, el ticker queda como `skipped` con razon `no_promotable_candidate`.
@@ -333,36 +340,38 @@ Entrenamiento, inferencia y el scheduler local comparten un mismo sistema de arc
 
 Puede filtrarse por version:
 
-```bash
-.venv/bin/python -m brain.run_inference_job --model-name extra_trees --model-version promoted_smoke_20260706
+```powershell
+.venv\Scripts\python.exe -m brain.run_inference_job --model-name extra_trees --model-version promoted_smoke_20260706
 ```
 
-### Scheduler Local (WSL y systemd)
+### Scheduler Local
 
-Los jobs operativos se ejecutan como procesos locales supervisados por unidades y timers de usuario de **systemd en WSL (Ubuntu-24.04)** (`ops/linux/install_systemd.sh`), con `Persistent=true` para recuperar ejecuciones perdidas si la máquina estuvo apagada:
+El Programador de tareas de Windows ejecuta los jobs como procesos locales (`ops/windows_tasks.py`). Las ejecuciones perdidas se recuperan cuando la computadora esta encendida y con la sesion iniciada:
 
-- `faro-daily-cycle.timer`: todos los días a las 06:20 (`ops/run_local_scheduler.py --job full`).
-- `faro-weekly-retrain.timer`: domingos a las 06:40 (`ops/linux/weekly_retrain_all.sh`).
-- `faro-fundamentals.timer`: lunes a las 05:40 (`collector/run_fundamental_ingestion.py`).
-- `faro-news.timer`: cada hora de 06:05 a 23:05 (`ops/ingest_news.py`, ingesta de titulares y scoring con Gemini Decision 2).
-- `faro-finance-bot.timer`: cada 15 minutos (`.venv/bin/python -m ops.finance_bot`, sin argumentos).
-- `faro-backup.timer`: todos los días a las 21:00 (`ops/backup_db.py`, respaldo cifrado con AES-256).
+- `faro-daily-cycle`: todos los días a las 06:20 (`ops.run_local_scheduler --job full`).
+- `faro-daily-analysis`: todos los días a las 07:30 (`ops.daily_analysis`, analisis de mercado con Gemini).
+- `faro-news`: cada hora de 06:05 a 23:05 (`ops.ingest_news`, titulares y sentimiento con Gemini Decision 2).
+- `faro-news-digest`: cada 2 horas de 07:15 a 23:15 (`ops.news_digest`, resumen de noticias con Gemini).
+- `faro-finance-bot`: cada 15 minutos (`ops.finance_bot`, sin argumentos).
+- `faro-backup`: todos los días a las 21:00 (`ops.backup_db`, respaldo cifrado con AES-256).
+- `faro-weekly-retrain`: domingos a las 06:40 (materializacion de factores y reentrenamiento).
+- `faro-fundamentals`: lunes a las 05:40 (`collector.run_fundamental_ingestion`).
 
-Para instalar, consultar o remover los timers en WSL:
+Para consultar o quitar las tareas:
 
-```bash
-ops/linux/install_systemd.sh            # instala y activa los servicios y timers
-ops/linux/install_systemd.sh --status   # muestra el estado y próximas ejecuciones
+```powershell
+Get-ScheduledTask -TaskPath \Faro\ | Get-ScheduledTaskInfo
+.venv\Scripts\python.exe -m ops.windows_tasks unregister
 ```
 
 Para ejecutar manualmente el ciclo con `ops/run_local_scheduler.py`:
 
-```bash
-.venv/bin/python -m ops.run_local_scheduler --job {market_data|inference|paper_trading|retraining|full|full_retrain}
-    [--tickers BTC-USD,AAPL] [--feature-sets technical_v2] [--skip-collection]
+```text
+.venv\Scripts\python.exe -m ops.run_local_scheduler --job {market_data|inference|paper_trading|retraining|full|full_retrain}
+    [--tickers "BTC-USD,AAPL"] [--feature-sets technical_v2] [--skip-collection]
     [--model-name ...] [--model-version ...]
-    [--models logistic_regression,random_forest,extra_trees]
-    [--confidence-thresholds 0.55,0.60,0.65,0.70] [--scopes local,asset_class,global]
+    [--models "logistic_regression,random_forest,extra_trees"]
+    [--confidence-thresholds "0.55,0.60,0.65,0.70"] [--scopes "local,asset_class,global"]
     [--no-require-incumbent-improvement] [--min-objective-improvement 0.0]
     [--reports-dir reports] [--no-notify]
 ```
@@ -386,13 +395,13 @@ FARO_BACKUP_PASSPHRASE    # opcional, para cifrado de respaldos diarios
 
 #### Notificaciones por Telegram
 
-`ops/notification_dispatch.py` evalua cuatro alertas (fallo de job, cambio de senal BUY/SELL, degradacion de modelo, datos vencidos) y las envia por Telegram con dedupe y cooldown por regla; sin `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` el envio es un no-op silencioso (el resto del job sigue igual). Además, la interfaz incluye una página dedicada (`/telegram`) para monitorear el estado del bot y activar o desactivar cada regla de notificación de forma interactiva (`PUT /api/telegram/rules/{rule_id}`).
+`ops/notification_dispatch.py` evalua cuatro alertas (fallo de job, cambio de senal BUY/SELL, degradacion de modelo, datos vencidos) y las envia por Telegram con dedupe y cooldown por regla; sin `TELEGRAM_BOT_TOKEN`/`TELEGRAM_CHAT_ID` el envio es un no-op silencioso (el resto del job sigue igual). Además, la interfaz incluye una sección de Telegram en Ajustes (`/ajustes`) para monitorear el estado del bot y activar o desactivar cada regla de notificación de forma interactiva (`PUT /api/telegram/rules/{rule_id}`).
 
 1. **Crear el bot.** En Telegram, hablar con [@BotFather](https://t.me/BotFather), enviar `/newbot` y seguir las instrucciones. BotFather entrega un token con forma `123456789:AA...` — ese es `TELEGRAM_BOT_TOKEN`.
 2. **Obtener el `chat_id`.** Agregar el bot al chat o canal donde quieres recibir las alertas y enviar cualquier mensaje ahi. Luego, con el token del paso anterior:
 
-   ```bash
-   curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getUpdates"
+   ```powershell
+   curl.exe "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getUpdates"
    ```
 
    El campo `result[].message.chat.id` (o `channel_post.chat.id` en un canal) es tu `TELEGRAM_CHAT_ID`.
@@ -404,8 +413,8 @@ FARO_BACKUP_PASSPHRASE    # opcional, para cifrado de respaldos diarios
    ```
 4. **Verificar que funciona.** Forzar una notificacion de prueba sin depender de un job real:
 
-   ```bash
-   .venv/bin/python -m ops.notify_operational_job --reports-dir reports --status failure
+   ```powershell
+   .venv\Scripts\python.exe -m ops.notify_operational_job --reports-dir reports --status failure
    ```
 
    Con ambas variables definidas deberia llegar un mensaje al chat configurado; la salida JSON en consola tambien muestra `notification.telegram.sent: true`. Si no llega nada, revisa que el bot siga en el chat/canal y que el `chat_id` sea correcto.
@@ -424,16 +433,16 @@ cripto no tienen hechos XBRL, no generan filas `fundamental_v1` y quedan fuera a
 
 Flujo, en orden (cada paso depende de los datos que deja el anterior):
 
-1. **Ingestion (standalone, apagada por defecto).** `.venv/bin/python -m collector.run_fundamental_ingestion`
+1. **Ingestion (standalone, apagada por defecto).** `.venv\Scripts\python.exe -m collector.run_fundamental_ingestion`
    descarga `companyfacts` de SEC EDGAR por CIK y puebla `fundamental_facts` (requiere
    `SEC_USER_AGENT` en el entorno). Este job **no** esta enganchado a
-   `ops/run_market_data_job.py`: se ejecuta mediante el timer semanal de systemd
-   `faro-fundamentals.timer` (ver [Scheduler Local](#scheduler-local-wsl-y-systemd)).
-2. **Materializacion por ticker.** `.venv/bin/python -m brain.materialize_fundamentals --ticker <TICKER>`
+   `ops/run_market_data_job.py`: se ejecuta mediante la tarea semanal
+   `faro-fundamentals` (ver [Scheduler Local](#scheduler-local)).
+2. **Materializacion por ticker.** `.venv\Scripts\python.exe -m brain.materialize_fundamentals --ticker <TICKER>`
    lee `fundamental_facts` + precios, calcula los tres factores con un lag de al menos 1 dia
    de trading sobre la fecha de filing (`filed_date`, nunca `period_end`), y escribe
    `features_daily` bajo `feature_set='fundamental_v1'`.
-3. **Reentrenamiento.** `.venv/bin/python -m brain.run_retraining_job --feature-set fundamental_v1 --targets-file config/targets.stocks.json`
+3. **Reentrenamiento.** `.venv\Scripts\python.exe -m brain.run_retraining_job --feature-set fundamental_v1 --targets-file config/targets.stocks.json`
    entrena sobre `fundamental_v1` en vez de `technical_v2`. `config/targets.stocks.json` es la
    lista de targets solo-acciones (sin cripto) para este feature set, separada de
    `config/targets.core.json` (que sigue siendo cripto-pesada y es el default cuando no se
@@ -459,27 +468,25 @@ Comportamiento esperado, no un defecto:
 
 Los endpoints de perfil de riesgo no requieren autenticacion; el alcance (`scope_type`/`scope_value`) reemplaza al usuario:
 
-```bash
-curl "http://127.0.0.1:8000/api/risk-profile?scope_type=default"
+```powershell
+curl.exe "http://127.0.0.1:8000/api/risk-profile?scope_type=default"
 ```
 
 Para guardar el perfil por defecto:
 
-```bash
-curl -X PUT http://127.0.0.1:8000/api/risk-profile \
-  -H "Content-Type: application/json" \
-  -d '{"scope_type":"default","max_position_size":0.05,"min_confidence_to_trade":0.7,"max_expected_risk":0.03,"stop_loss":0.02,"take_profit":0.05,"allow_short":false}'
+```powershell
+$perfil = '{"scope_type":"default","max_position_size":0.05,"min_confidence_to_trade":0.7,"max_expected_risk":0.03,"stop_loss":0.02,"take_profit":0.05,"allow_short":false}'
+Invoke-RestMethod -Method Put -Uri http://127.0.0.1:8000/api/risk-profile -ContentType application/json -Body $perfil
 ```
 
 Tambien puedes guardar perfiles por clase de activo o ticker. La prioridad al analizar un activo es `ticker > asset_class > default`:
 
-```bash
-curl -X PUT http://127.0.0.1:8000/api/risk-profile \
-  -H "Content-Type: application/json" \
-  -d '{"scope_type":"asset_class","scope_value":"crypto","max_position_size":0.03,"min_confidence_to_trade":0.75,"max_expected_risk":0.04,"stop_loss":0.02,"take_profit":0.06,"allow_short":false}'
+```powershell
+$perfil = '{"scope_type":"asset_class","scope_value":"crypto","max_position_size":0.03,"min_confidence_to_trade":0.75,"max_expected_risk":0.04,"stop_loss":0.02,"take_profit":0.06,"allow_short":false}'
+Invoke-RestMethod -Method Put -Uri http://127.0.0.1:8000/api/risk-profile -ContentType application/json -Body $perfil
 ```
 
-Sin perfiles guardados, `GET /api/risk-profile` devuelve la politica conservadora por defecto (tabla `risk_profiles` vacia tras una instalacion nueva). Ejecuta `.venv/bin/python -m db.migrate` para crear el esquema.
+Sin perfiles guardados, `GET /api/risk-profile` devuelve la politica conservadora por defecto (tabla `risk_profiles` vacia tras una instalacion nueva). Ejecuta `.venv\Scripts\python.exe -m db.migrate` para crear el esquema.
 
 El frontend no requiere autenticacion para editar el perfil de riesgo. Desde el panel `Perfil`, el usuario puede alternar entre editar el perfil global, el de la clase del activo seleccionado o el del ticker seleccionado.
 
@@ -490,11 +497,11 @@ La interfaz muestra esa transparencia como `Modelo base -> decision final`, junt
 ## Seguridad Para Repos Publicos
 
 - No publiques `.env`.
-- Usa `.env.example` para documentar variables.
+- Usa `docs/env.template` para documentar variables.
 - Usa claves server-side solo en procesos privados de backend/pipeline, nunca en el frontend.
 - Revisa que `LOCAL_DATABASE_URL` y el token de Telegram no queden en commits.
 - Rota cualquier credencial que haya sido expuesta previamente.
 
 ## Roadmap
 
-El plan vigente esta en [`docs/ROADMAP.md`](docs/ROADMAP.md) y los pendientes detallados en [`AGENTS.md`](AGENTS.md).
+El plan vigente esta en [`docs/ROADMAP.md`](docs/ROADMAP.md) y los pendientes detallados en [`CLAUDE.md`](CLAUDE.md).

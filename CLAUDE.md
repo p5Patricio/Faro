@@ -1,7 +1,7 @@
-# AGENTS.md — Faro
+# CLAUDE.md — Faro
 
-Single entry point for AI coding agents (Claude Code, Codex CLI, ...). Read it fully before touching
-anything. Last full update: **2026-11-29** (WSL runtime, UI redesign, Gemini integration). If it disagrees with the code, trust the
+Single entry point for AI coding agents. Read it fully before touching
+anything. Last full update: **2026-12-26** (native Windows runtime, backend and frontend map, pending list). If it disagrees with the code, trust the
 code and fix this file. The repo is **public**: never put personal data, secrets or private documents
 in it (see section 3).
 
@@ -15,7 +15,7 @@ halves share one FastAPI backend, one PostgreSQL database and one React frontend
 1. **Market intelligence** — price collection, ML pipeline (features, training, inference, backtesting,
    paper trading), third-party data (analyst consensus, news sentiment, macro, market overview, heatmap)
    for the S&P 100 + selected crypto and market/index universes (`config/universe.*.json`; `universe.etf_fibra.json` is a general price-only catalog, held funds stay in `private/universe.funds.json`), plus Google
-   Gemini integration (free tier, public market/news data only) for hourly headline sentiment scoring.
+   Gemini integration (free tier, public market/news data only) for headline sentiment, news digests and a daily market analysis.
 2. **Personal finance** — ledger (transactions, budgets, net worth, recurring bills, goals; Telegram
    bot for quick expense logging), **investment ledger** (average cost per account, gains in MXN),
    **CFDI** expense invoices, **broker constancias** (CFDI de Retenciones) reconciled against the ledger.
@@ -27,14 +27,10 @@ advice. It prepares records and worksheets for the user's accountant.
 
 1. `git clone https://github.com/p5Patricio/faro` and read this file, `docs/ROADMAP.md`,
    `docs/sat/verificacion-2026-10.md` and the progress logs in `odd/tasks/*.md` (local only, gitignored; they travel in the transfer bundle, not in git).
-2. Follow **`docs/MIGRACION-NUEVA-PC.md`** (Spanish, step by step): in WSL (Ubuntu-24.04), run
-   `ops/linux/setup_wsl.sh` (installs Python 3.14, Node 24, PostgreSQL 18 cluster on port **5433** with
-   peer auth over `/var/run/postgresql`, Git, `gh`, `.venv` with `requirements-dev.txt`, and `ui/` deps);
-   copy `docs/env.template` to `.env` and fill it in; restore the database with
-   `.venv/bin/python -m ops.transfer restore` and verify it against the bundle manifest; put `models/` and
-   `private/` back; `engram import` the memory export; install and start systemd user units with
-   `ops/linux/install_systemd.sh`; place `ops/linux/wsl-keepalive.vbs` in the Windows Startup folder
-   (`shell:startup`) so WSL boots at Windows logon.
+2. Follow **`docs/WINDOWS.md`** (native Windows 11, PostgreSQL 18 on port 5432, jobs in Task Scheduler). Copy
+   `docs/env.template` to `.env` and fill it in; restore the database with
+   `.venv\Scripts\python.exe -m ops.transfer restore` and verify it against the bundle manifest; put `models/` and
+   `private/` back; `engram import` the memory export. The WSL steps in `docs/MIGRACION-NUEVA-PC.md` are history.
 3. Personal context (holdings, accounts, tax situation, what the user still owes you) lives in
    **`private/CONTEXTO-PERSONAL.md`** — not in git, it travels in the transfer bundle. Read it.
 4. Run the test suites (section 12) before changing anything and report the result to the user.
@@ -51,9 +47,8 @@ advice. It prepares records and worksheets for the user's accountant.
   is a public SAT constant and may appear in code.
 - **Money**: integer cents or `Decimal`, never `float`. Base currency MXN; every conversion carries an
   explicit rate and its date.
-- **Database**: agents never run `.venv/bin/python -m db.migrate` against the real database on their
-  own: show the user the pending migrations, take a backup
-  (`.venv/bin/python -m ops.backup_db --pg-dump /usr/bin/pg_dump`), get a yes. The pytest session
+- **Database**: agents never run `.venv\Scripts\python.exe -m db.migrate` against the real database on their
+  own: show the user the pending migrations, take a backup (`python -m ops.backup_db`), get a yes. The pytest session
   applies migrations only to `TEST_DATABASE_URL`. Migrations are idempotent, have a header saying what
   changes before/after applying, and the code degrades to a clear 503 until they are applied.
 - **Model**: no leakage from the future; respect publication dates (`filed_date`, not `period_end`).
@@ -71,8 +66,8 @@ advice. It prepares records and worksheets for the user's accountant.
 - **Shell habits** (user's global preference): `rg`/`fd`/`bat`/`sd`/`eza` instead of
   `grep`/`find`/`cat`/`sed`/`ls`. Prefer the dedicated Read/Grep/Glob tools when available.
 - **Workflow (ODD)**: substantial work gets `odd/tasks/<feature>.md` (local only: `odd/` is gitignored because the logs hold personal context; objective, scope, checklist,
-  progress) mirrored in Engram under topic `odd/<feature>/tasks`; delegate to one writer when a block
-  touches 2+ non-trivial files; TDD is off by default; verify before checking items off.
+  progress) mirrored in Engram under topic `odd/<feature>/tasks`; work inline and use a subagent only
+  for a large, independent track; TDD is off by default; verify before checking items off.
 
 ## 4. Architecture map
 
@@ -82,58 +77,45 @@ advice. It prepares records and worksheets for the user's accountant.
 | API routers | `api/routers/health.py`, `market_data.py`, `predictions.py`, `backtests.py`, `paper_trading.py`, `risk_profile.py` | HTTP-only domain routers split out of `api/main.py`: root & `/api/health`, `/api/assets` / `/api/universe` / `/api/prices/{ticker}` / `/api/analysis/{ticker}`, `/api/predictions/{ticker}` / `/api/feedback/{ticker}` / `/api/alerts/{ticker}`, `/api/backtests/{ticker}` / `/api/analyst-consensus/{ticker}`, `/api/paper-trading/{ticker}` / `/api/paper-trading-runs/{ticker}`, and `GET`/`PUT /api/risk-profile`. No synthetic/demo fallback: 503 via `api/errors.py`, 404 for unknown tickers. |
 | API services | `api/services/` (`formatting.py`, `risk_profile.py`, `predictions.py`, `alerts.py`, `backtests.py`, `paper_trading.py`, `finance.py`, `dashboard.py`) | Pure domain formatting, alert evaluation, risk-profile normalization/application, paper-trading persistence orchestration (repository passed in), personal-finance validation/summary composition, and dashboard schedule/response builders. No FastAPI imports. |
 | API | `api/routers/dashboard.py` (`dashboard_common.py`, `dashboard_market.py`, `dashboard_system.py`) | Summary endpoints for the home dashboard and system status at `/api`: `/api/dashboard/signals` (promising/discard ranking), `/api/dashboard/crypto` (price series + sparklines), `/api/news` (recent headlines + sentiment), `/api/system/jobs` (scheduled job status and next runs), `/api/telegram/status` and `PUT /api/telegram/rules/{rule_id}` (toggle notification rules). Split into sibling routers over pure `api/services/dashboard.py`; `dashboard.py` re-exports `router` and shared symbols. **No demo fallback**; 503 in clear text when the DB is down. |
-| API | `api/routers/ai.py` | Gemini status endpoint at `/api/ai/status`. Reports whether `GEMINI_API_KEY` is configured and each model's daily usage against its Pacific-time budget window. 503 until `0019`. |
-| API | `api/routers/finance/` (`__init__.py`, `common.py`, `transactions.py`, `budgets.py`, `net_worth.py`, `recurring_bills.py`, `goals.py`, `summary.py`) | Personal ledger at `/api/finance`, split by sub-domain over pure `api/services/finance.py` and request models in `api/schemas.py`. `__init__.py` re-exports `router`, `_today`, and `Finance*Payload` models. **No demo fallback**; 503 in clear text when the DB is down. |
+| API | `api/routers/ai.py`, `local_news.py` | `/api/ai`: `GET /status` (whether `GEMINI_API_KEY` is configured and each model's daily usage against its Pacific-time budget window), `GET /news-digest`, `GET /daily-analysis`, `GET /scorecard` (past analyses vs later prices, `brain/llm/scorecard.py`, nothing stored) and `GET`/`POST`/`DELETE /local-news` (on-demand local AI). 503 until `0019`. |
+| API | `api/routers/finance/` (`__init__.py`, `common.py`, `transactions.py`, `budgets.py`, `net_worth.py`, `recurring_bills.py`, `goals.py`, `summary.py`, `suggestions.py`) | Personal ledger at `/api/finance`, split by sub-domain over pure `api/services/finance.py` and request models in `api/schemas.py`. `__init__.py` re-exports `router`, `_today`, and `Finance*Payload` models. **No demo fallback**; 503 in clear text when the DB is down. |
 | API | `api/routers/finance/categorization.py` | Local, rule-based auto-categorization (no LLM) at `/api/finance`: `GET`/`PUT /category-rules` (PUT teaches a learned rule, priority 10, and applies rules), `POST /categorize?month=` (only uncategorized income/expense rows, never overwrites a user category), `GET /trend?months=&end=` (income vs expense per month). Pure matching in `brain/finance/categorize.py`; repository mixin `collector/repositories/finance_categorization.py`. Seed rules (priority 100) come from migration 0021; 503 until it is applied. `GET /summary` also returns `monthly_summary.uncategorized_count`. |
 | API | `api/routers/finance/insights.py` | What-ifs at `/api/finance`, nothing stored: `POST /crisis` (months the money lasts, pure `brain/finance/stress.py`), `POST /fiscal-discrepancy` (yearly outflows vs the declared income typed by the user, LISR art. 91, `brain/finance/discrepancy.py`; never concludes that a discrepancy exists) and `GET /personal-inflation` (repeated products across CFDI, `brain/finance/personal_inflation.py`; importing an old XML again completes its missing quantities). |
 | API | `api/routers/finance/taxes.py` | `GET /api/finance/tax-calendar` (dated events of `config/tax/calendario-*.yaml`) and `POST /api/finance/deductions` (invoices against the LISR art. 151 cap; the income is typed, never stored). Loader `brain/finance/tax_config.py`, math `brain/finance/deductions.py`. UI: Finanzas → Impuestos. |
 | API | `api/routers/cfdi.py` | CFDI 4.0 expense invoices at `/api/finance/cfdi` (`PUT` XML as text, idempotent by stamp UUID; `GET ?year=` with personal-deduction hints by `UsoCFDI`). Parser `brain/finance/cfdi.py` is stdlib-only, refuses DOCTYPE. Labels verified against the official catalog `config/sat/cat-cfdi-4.json`. 503 until `0017`. Hints only. |
-| API | `api/routers/investments.py` | Investment ledger at `/api/investments` (accounts, idempotent operations, positions, yearly worksheet JSON/CSV). Math in pure `brain/investments/ledger.py`: **average cost per account**, MXN with dated FX, commissions + IVA added to the cost (LISR art. 129). 503 until `0016`. No INPC cost update. `GET /positions` also returns `market` per position and a `valuation` total: last close x `MXN=X` in pure `brain/investments/market_value.py` (funds and debt have no price feed yet). A split never recorded is detected by comparing the price paid with the split-restated close and reported as `split_pending` instead of valued. |
+| API | `api/routers/investments.py` | Investment ledger at `/api/investments` (accounts, idempotent operations, positions, yearly worksheet JSON/CSV). Math in pure `brain/investments/ledger.py`: **average cost per account**, MXN with dated FX, commissions + IVA added to the cost (LISR art. 129). 503 until `0016`. No INPC cost update. `GET /positions` also returns `market` per position and a `valuation` total: last close x `MXN=X` in pure `brain/investments/market_value.py` (funds and debt have no price feed: they use the typed price, next row). A split never recorded is detected by comparing the price paid with the split-restated close and reported as `split_pending` instead of valued. |
 | Investments | `brain/investments/performance.py` | `GET /api/investments/performance`: XIRR in MXN (yearly rate only after one year), the same flows in `^GSPC` and `^MXX`, and allocation by type, currency and symbol. `PUT /api/investments/manual-prices` stores typed prices of funds and debt (valid 100 days; `market.ticker` is null when one is used). 503 on save until `0025`. |
 | API | `api/routers/retentions.py` | CFDI de Retenciones 2.0 at `/api/investments/retentions` (broker constancias: interest, dividends, sale of shares; `PUT` XML, `GET ?year=` → documents + reconciliation vs ledger + warnings, e.g. issued to the generic RFC). Pure parser/`reconcile_year` in `brain/investments/retenciones.py`. 503 until `0018`. |
-| API | `api/routers/simulator.py` | Hypothetical portfolios at `/api/simulator` (portfolios, buys/sells with past dates, daily value in MXN vs the same money in `^GSPC` and `^MXX`). Prices are always the real close of the trade date (`MXN=X` for USD tickers); pure replay in `brain/simulator/valuation.py`, repository `collector/simulator_repository.py`. Never touches the real ledger. 503 until `0022`. |
+| API | `api/routers/simulator.py` | Hypothetical portfolios at `/api/simulator` (portfolios, buys/sells with past dates, daily value in MXN vs the same money in `^GSPC` and `^MXX`). Prices are always the real close of the trade date (`MXN=X` for USD tickers); pure replay in `brain/simulator/valuation.py`, possible range from past returns in `projection.py`, repository `collector/simulator_repository.py`. Never touches the real ledger. 503 until `0022`. |
 | API | `api/routers/bot_lab.py` | Bot lab at `/api/bot-lab`: `GET /costs` (yearly cost of buying at each broker from Mexico) and `POST /run` (rule-based bots over stored closes vs buying and holding the same tickers). Stateless, no migration, never sends orders. Broker rates with sources and `VERIFIED_ON` in `brain/trading_costs.py`; engine in `brain/botlab/engine.py` (decides with closes before the day, fills at that day's close, long only). Research: `docs/research/bots-de-trading-y-brokers-api.md`. |
 | API | `api/routers/journal.py` | Decision journal at `/api/journal` (`GET`/`POST /decisions`, `DELETE` only on the day it was written; the server sets the day, no edits). Pure scoring in `brain/journal.py`: at 30, 90 and 365 days a decision is right when it beat its index (`^GSPC` for USD, `^MXX` for MXN), next to the model signal of that day. Repository `collector/journal_repository.py`. UI at `/mercados/diario`. 503 until `0024`. |
 | API | `api/routers/heatmap.py`, `markets.py`, `macro.py` | `/api/heatmap?market=us\|mx\|ca` (real market caps), `/api/markets/overview` (Panorama), `/api/macro/overview` (`data_sufficient:false` + reason when data is missing). None serve synthetic data: 503 via `api/errors.py` when the database is unavailable. |
-| DB | `db/migrations/*.sql` | Hand-written SQL `0001`–`0025` (next: **0026**), applied by `.venv/bin/python -m db.migrate` (checksummed in `schema_migrations`; CRLF-insensitive; `.gitattributes` keeps `*.sql` LF). `0019_llm.sql` creates `llm_calls` and `llm_outputs` and **is applied on the live DB** (checked read-only 2026-11-29). `0023_asset_dividends.sql` (dividend history per share, filled weekly by `collector.run_dividend_job`; trailing 12-month yield on the Simulador valuation card) needs the user's approval and a backup before it is applied live. |
-| DB access | `collector/local_repository.py` + `collector/repositories/` (+ `investment_`, `cfdi_`, `retention_`, `macro_`, `news_repository.py`, `dashboard_repository.py`, `brain/llm/repository.py`) | Thin `psycopg3` facade (`local_repository.py`) composing `collector/repositories/base.py` and domain mixins (`market_data.py`, `fundamentals.py`, `models.py`, `paper_trading.py`, `risk_profiles.py`, `notifications.py`, `ingestion.py`, `finance_ledger.py`, `finance_planning.py`, `finance_recurring_bills.py`), with `psycopg.sql` composition and whitelisted order directions (`validate_order_direction`). Time series follow **restatement-is-a-new-row**: never overwrite history; read the latest with `ORDER BY ... DESC LIMIT 1`. |
+| DB | `db/migrations/*.sql` | Hand-written SQL `0001`–`0025` (next: **0026**), applied by `.venv/bin/python -m db.migrate` (checksummed in `schema_migrations`; CRLF-insensitive; `.gitattributes` keeps `*.sql` LF). `0019_llm.sql` creates `llm_calls` and `llm_outputs` and **is applied on the live DB** (checked read-only 2026-11-29). `0023_asset_dividends.sql` (dividend history per share, filled weekly by `collector.run_dividend_job`; trailing 12-month yield on the Simulador valuation card) is applied too, as are `0024` and `0025` (2026-12-26). |
+| DB access | `collector/local_repository.py` + `collector/repositories/` (+ `investment_`, `cfdi_`, `retention_`, `macro_`, `news_repository.py`, `dashboard_`, `journal_`, `simulator_repository.py`, `brain/llm/repository.py`) | Thin `psycopg3` facade (`local_repository.py`) composing `collector/repositories/base.py` and domain mixins (`market_data.py`, `fundamentals.py`, `models.py`, `paper_trading.py`, `risk_profiles.py`, `notifications.py`, `ingestion.py`, `finance_ledger.py`, `finance_planning.py`, `finance_recurring_bills.py`, `finance_categorization.py`), with `psycopg.sql` composition and whitelisted order directions (`validate_order_direction`). Time series follow **restatement-is-a-new-row**: never overwrite history; read the latest with `ORDER BY ... DESC LIMIT 1`. |
 | Data collection | `collector/providers/` | `yfinance`, `binance`, `stooq` (**broken**), `fred`, `banxico`, `finnhub_news`, `sec_edgar_client`; shared `PriceProvider` protocol (`base.py`) and `registry.py`. |
-| LLM | `brain/llm/` | Google AI Studio client wrapper (`client.py`), daily Pacific-time budgets and RPM pacing (`config.py`: daily analysis `gemini-helium` then `gemini-4-hydrogen` then `gemini-3.8-flash`, digest `gemini-3.5-flash-lite`, decisions `gemini-decision-2`, embedding `gemini-embedding-2`), repository (`repository.py`), and hourly headline sentiment scoring with `gemini-decision-1` (`sentiment.py`). Free tier, public data only (D12: personal finances/CFDI/portfolio never sent). |
+| LLM | `brain/llm/` | Google AI Studio client wrapper (`client.py`), daily Pacific-time budgets and RPM pacing (`config.py`: daily analysis `gemini-helium` then `gemini-4-hydrogen` then `gemini-3.8-flash`, digest `gemini-3.5-flash-lite`, decisions `gemini-decision-2`, embedding `gemini-embedding-2`), repository (`repository.py`), and hourly headline sentiment scoring with `gemini-decision-2` (`sentiment.py`). Free tier, public data only (D12: personal finances/CFDI/portfolio never sent). |
 | Local AI | `brain/local_ai.py` | On-demand model through Ollama at 127.0.0.1 only (default `gemma4:12b-it-qat`, `FARO_LOCAL_AI_MODEL`). Never scheduled: the user starts it with a button. `JobRunner` checks free RAM, graphics memory and card use, runs one task at a time, and always unloads the model and stops the Ollama it started. Private finances may go through here, never through `brain/llm/`. First use: `/api/finance/category-suggestions` (`brain/finance/suggestions.py`), where the user confirms each merchant and `PUT /category-rules` saves it. Second use: `/api/ai/local-news` (Ajustes), a backup that scores pending headlines when Gemini has no quota left. |
 | ML | `brain/` | `features.py` (sets `technical_v2`, `fundamental_v1`, `technical_alpha_v1`, `sentiment_v1`, composed with `compose_feature_set`), `models.py` (walk-forward with `embargo_rows`), `backtesting.py` (real `buy_and_hold` baseline, per-stride Sharpe), `inference_job.py`, `promotion.py`, `portfolio_risk.py`. Trained models are `.joblib` files in `models/` (**outside git**); `model_runs.artifact_uri` stores relative paths. |
-| Finance math | `brain/finance/` | `analytics.py`, `currency.py` (FX/cents rules), `liquidity.py`, `recurrence.py`, `cfdi.py`. |
+| Finance math | `brain/finance/` | `analytics.py`, `currency.py` (FX/cents rules), `liquidity.py`, `recurrence.py`, `cfdi.py`, `categorize.py`, `suggestions.py`, `stress.py`, `discrepancy.py`, `personal_inflation.py`, `tax_config.py`, `deductions.py`, `statements/` (bank PDF parsers). |
 | Tax data | `config/tax/2025.yaml`, `2026.yaml`, `calendario-2026.yaml`, `calendario-2027.yaml`; `config/sat/cat-cfdi-4.json` | Parameters with `status` (`verificado` carries `evidence` + `verified_on`), calendar with `checked`. Read by `brain/finance/tax_config.py`. |
 | Ops | `ops/` | `backup_db.py` (dump + JSON export; encrypted `.tar.gpg` with AES-256 via gpg when `FARO_BACKUP_PASSPHRASE` is set; keep 14), `ingest_news.py` (hourly Finnhub news ingestion + Gemini Decision 2 sentiment scoring), `emergency_envelope.py` (one encrypted page for the family with accounts, positions, debts and bills; no passwords; notes in `private/notas-emergencia.md`; run by hand), `transfer.py` (verified DB manifest/verify/restore), `import_bank_statement.py` (BBVA nómina PDF statements into a finance space: `python -m ops.import_bank_statement --bank bbva-nomina --space familia --account-name ... [--create-account] [--apply] *.pdf`; dry run by default, parser in `brain/finance/statements/`, never overwrites stored rows), `run_local_scheduler.py`, `retrain_batched.py`, `finance_bot.py` (`finance_bot_replies.py`, `finance_bot_parsing.py`, `finance_bot_handlers.py`, `finance_bot.py` CLI/wiring/re-exports) + Telegram modules, notification rules/dispatch. |
-| Ops (WSL / Linux) | `ops/linux/` | WSL (Ubuntu-24.04) runtime: `setup_wsl.sh` (idempotent bootstrap for Python 3.14, PostgreSQL 18 on 5433, Node 24, `git`, `gh`, `.venv`, `ui/`), `prepare_transfer.sh` (verified transfer bundle), systemd user units in `ops/linux/systemd/` (`faro-api.service` on 47318, `faro-ui.service` on 47319, and 6 timers: `faro-daily-cycle`, `faro-weekly-retrain`, `faro-fundamentals`, `faro-news`, `faro-finance-bot`, `faro-backup`); `install_systemd.sh` (`--status`, `--remove`); `weekly_retrain_all.sh`; `wsl-keepalive.vbs` in Windows Startup folder boots WSL at logon. |
-| Frontend | `ui/src/app/AppShell.tsx` + pages in `ui/src/features/` | Full-width responsive app shell with sidebar menu (`StaggeredMenu`), URL routes, light and dark themes with `SquishSwitch` and circular transition, `SlicedWaves` background, Tabler icons (`@tabler/icons-react`) with `WarmTooltip`. Pages: Home dashboard (`features/home/HomePage.tsx` with SplitText greeting, Magic Bento, Counter, summary cards), Telegram bot page (`features/telegram/TelegramPage.tsx`), Mercados (`features/markets-detail/MarketsPage.tsx`), Panorama (`features/markets/MarketsOverview.tsx`), Macro (`features/macro/MacroOverview.tsx`), Mapa de calor (`features/heatmap/HeatmapDashboard.tsx`), Finanzas (`features/finance/FinanceDashboard.tsx`), Inversiones (`features/investments/InvestmentsDashboard.tsx`), Bots (`features/bot-lab/BotLabPage.tsx`, `/mercados/bots`). Charts: Rosen Charts across all standard charts (`ui/src/components/charts/`), restyled TradingView candlesticks with custom tooltip; ECharts removed. |
+| Ops (Windows) | `ops/windows_tasks.py` | Current runtime: registers the eight jobs and the two services in Task Scheduler, folder `\Faro\`. Guide: `docs/WINDOWS.md`. |
+| Ops (retired WSL runtime) | `ops/linux/` | systemd units and bootstrap scripts from the WSL setup used until 2026-12. Not in use; do not run or extend them. |
+| Frontend shell | `ui/src/App.tsx`, `ui/src/app/` | Lazy routes inside `AppShell.tsx` (navigation, light/dark theme, finance space selector, `CommandPalette.tsx`). `navigation.ts` is the single source of the four sections and their tabs, and redirects the old URLs: Inicio `/`, Dinero `/dinero`, Mercados `/mercados`, Ajustes `/ajustes`. Spaces other than the personal one show money only (`RequirePersonalSpace.tsx`). |
+| Frontend pages | `ui/src/features/` | Inicio (`home/HomePage.tsx`); Dinero: Finanzas (`finance/FinanceDashboard.tsx`), Inversiones (`investments/InvestmentsDashboard.tsx`); Mercados: Señales (`markets-detail/MarketsPage.tsx`), Panorama (`markets/MarketsOverview.tsx`), Macro (`macro/MacroOverview.tsx`), Mapa de calor (`heatmap/HeatmapDashboard.tsx`), Simulador (`simulator/SimulatorPage.tsx`), Bots (`bot-lab/BotLabPage.tsx`), Diario (`journal/JournalPage.tsx`); Ajustes (`settings/SettingsPage.tsx`: AI usage, scheduled jobs, local news, and Telegram from `telegram/TelegramPage.tsx`). |
+| Frontend shared | `ui/src/components/`, `ui/src/lib/` | `components/ui/` (Panel, EmptyState, MissingData, Skeleton, Toast...), `components/charts/` (Rosen Charts), `FinancialChart.tsx` (TradingView candlesticks). Server data goes through TanStack Query: `lib/queryClient.ts` (60 s stale time, one retry, never on 4xx), keys in `lib/queryKeys.ts`, error text with `lib/apiError.ts`. |
 | Frontend | `ui/src/lib/apiBase.ts` | Single source of `API_BASE_URL` (`VITE_API_BASE_URL`, default `http://localhost:8000/api`). |
 | Docs | `docs/` | `ROADMAP.md` (blocks B1–B27), `audit/` (30 findings), `research/analisis-de-brechas.md`, `sat/` (Mexico tax research, `verificacion-2026-10.md` = verified parameters + accountant questions), `MIGRACION-NUEVA-PC.md`, `env.template`. `odd/tasks/*.md` = per-feature plans and progress logs. Historical docs live in `docs/archive/`. |
 
 ## 5. Running it locally
 
-Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `docs/WINDOWS.md`. Never keep both schedulers active.
+**The current install runs on native Windows** (Task Scheduler folder `\Faro\`, PostgreSQL on port 5432): follow
+`docs/WINDOWS.md`, and read `.venv/bin/python` in this file as `.venv\Scripts\python.exe`. API on
+`127.0.0.1:47318`, page on `127.0.0.1:47319`. After changing code, restart `faro-api` and `faro-ui` there.
+WSL is retired: `ops/linux/` stays in the repo only as history. Job times and commands are in `docs/WINDOWS.md`.
 
-**In WSL (Ubuntu-24.04)** (bootstrapped with `ops/linux/setup_wsl.sh`):
-- **PostgreSQL 18** cluster on port **5433** (peer auth over `/var/run/postgresql`, no password in the DSN).
-- **Python 3.14** in `.venv/` (`ops/linux/setup_wsl.sh` or `python3.14 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`).
-- **Node 24** (`cd ui && npm ci`).
-- **Always-on servers and scheduled jobs** are systemd **user** units in `ops/linux/systemd/`:
-  - `ops/linux/install_systemd.sh` installs/refreshes and enables them (`--status` shows status and next runs, `--remove` stops and removes them).
-  - Web services: `faro-api.service` (uvicorn without reload on `127.0.0.1:47318`) and `faro-ui.service` (production build via `vite preview` on `127.0.0.1:47319`).
-  - Timers use `Persistent=true` (catch-up after machine downtime):
-    - `faro-daily-cycle.timer`: daily at 06:20 (`run_local_scheduler --job full`).
-    - `faro-weekly-retrain.timer`: Sundays at 06:40 (`ops/linux/weekly_retrain_all.sh`).
-    - `faro-fundamentals.timer`: Mondays at 05:40 (`collector.run_fundamental_ingestion`).
-    - `faro-news.timer`: hourly from 06:05 to 23:05 (`ops/ingest_news.py`, hourly headlines ingestion from Finnhub + Gemini Decision 2 sentiment scoring; FinBERT weekly job remains fallback).
-    - `faro-daily-analysis.timer`: daily at 07:30 (`ops/daily_analysis.py`, Gemini Helium market briefing, with Hydrogen and 3.8 Flash as fallbacks, from public signals, prices, macro and the last day of digests; `GET /api/ai/daily-analysis`; shown on Home as "Lo que dice la IA hoy").
-    - `faro-news-digest.timer`: every 2 hours from 07:15 to 23:15 (`ops/news_digest.py`, Gemini 3.5 Flash-Lite digest of the last headlines with the general tone and notes per sector; public data only; `GET /api/ai/news-digest`).
-    - `faro-finance-bot.timer`: every 15 min (`.venv/bin/python -m ops.finance_bot`, no flags).
-    - `faro-backup.timer`: daily at 21:00 (`ops/backup_db.py`).
-  - Requires user lingering (`loginctl enable-linger $USER`) so units run without an open shell.
-  - `ops/linux/wsl-keepalive.vbs` in the Windows Startup folder (`shell:startup`) boots WSL hidden at Windows logon.
-  - **After changing code**: run `systemctl --user restart faro-api faro-ui` (or `ops/linux/install_systemd.sh`) — no hot reload in the always-on instance.
-- **Backups**: `ops/backup_db.py` creates `faro-<timestamp>.tar.gpg` encrypted with gpg (AES-256) when `FARO_BACKUP_PASSPHRASE` is set in `.env`, landing in `FARO_BACKUP_DIR` (`/mnt/c/Respaldos/Faro`, mirrored to an off-disk copy).
-- **Ad hoc dev**: `.venv/bin/uvicorn api.main:app --reload` + `npm run dev` in `ui/` (port 5173).
+- **Backups**: `ops/backup_db.py` creates `faro-<timestamp>.tar.gpg` encrypted with gpg (AES-256) when `FARO_BACKUP_PASSPHRASE` is set in `.env`, landing in `FARO_BACKUP_DIR` (`C:\Respaldos\Faro`, mirrored to an off-disk copy).
+- **Ad hoc dev**: `.venv\Scripts\uvicorn.exe api.main:app --reload` + `npm run dev` in `ui/` (port 5173).
 
 ## 6. Decisions taken (and why)
 
@@ -164,10 +146,9 @@ Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `
 - **Runtime**: Python 3.14 (`.venv/bin/python`), Node 24, Vite 8 (Rolldown), React + TypeScript + Tailwind,
   PostgreSQL **18.4** local (CI uses 18), FastAPI + psycopg3, pandas/scikit-learn.
 - **Quality**: pytest, ruff, ESLint, Vitest + Testing Library, GitHub Actions (backend tests after
-  `db.migrate`; UI lint + build, **not** Vitest), Dependabot (PRs #9–#11 are open and unreviewed; #9,
-  the npm bump, fails CI).
+  `db.migrate`; UI lint, Vitest and build), Dependabot (open PRs in section 9).
 - **Agent tooling**: Claude Code (desktop), Engram memory (`engram export/import`), CodeGraph
-  (`.codegraph/`, ignored; `gentle-ai codegraph init`), `gh` CLI. Browsers: the in-app browser and
+  (`.codegraph/`, ignored; `codegraph init`), `gh` CLI. Browsers: the in-app browser and
   *Claude in Chrome*, which on this machine drives **Microsoft Edge**.
 - **Ad hoc**: poppler `pdftotext` (use `-raw` for GBM statements;
   `-layout` misaligns columns), `xlrd` (read the SAT `.xls` catalog; not in `requirements.txt`).
@@ -183,8 +164,6 @@ Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `
   `APP_ENV=development` exported into the process breaks the Host guard (`testserver` rejected).
 - Several `.py` files import `pypfopt`/`transformers`/`torch` lazily; a collection error with
   `ModuleNotFoundError` is a local environment gap, not a bug.
-- `vite build` (Rolldown) unwraps CJS default exports differently than the dev server: see
-  `unwrapDefault` in `ui/src/features/heatmap/HeatmapDashboard.tsx`.
 - The built-in browser cannot render PDFs (it opens a save dialog). Download with the user's approval and
   read with `pdftotext`. Edge marks XML downloads as "Unconfirmed .crdownload": the user must press
   "Conservar". Programmatic JS clicks do not trigger downloads; real clicks do.
@@ -202,33 +181,35 @@ Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `
   official CFDI catalog extracted; 8 questions for the accountant in `docs/sat/verificacion-2026-10.md`.
 - **C — the user's real data: mostly done.** CFDI importer + UI, broker constancia importer + UI +
   reconciliation, GBM operations/dividends/interest captured in the investment ledger (accounts: Trading
-  MX and Smart Cash). **Pending: the bank statement importers** (see section 10).
+  MX and Smart Cash). **Pending: importers for banks other than BBVA nómina** (see section 10).
 - **Recent milestones merged (2026-11):** PRs #29–#30 (hand-off bundle, prediction NaN fix), PRs #31–#42
   (full UI redesign, Rosen charts, light theme, home dashboard, Telegram page, full width), PR #38 (WSL
   Ubuntu 24.04 runtime with systemd user units and gpg-encrypted backups), PR #41 (hourly news ingestion),
   and PRs #43–#44 (Gemini foundation with daily budget guards, migration 0019, and hourly headline sentiment scoring).
+- **Merged in 2026-12:** audit remediation, native Windows runtime, daily analysis and news digest, and PRs
+  #101–#112 (among them the emergency envelope, portfolio performance with manual prices, new Gemini models and
+  the on-demand local AI).
 - **D — new features, E — model and data, F — quality: items in section 10 still pending.** Outside the
   original D list, the UI redesign and the Gemini foundation shipped (see milestones above).
-- Open PRs: Dependabot **#9–#11** (dependency bumps, unreviewed; #9 fails CI; PRs #29–#44 are merged).
-- Tests at last count (2026-11-29): 1,018 backend passed + 1 skipped (CI on `main`); 172 UI in 28 files
-  (local Vitest after `npm ci`); UI lint and build clean.
+- Open PRs (2026-12-26): Dependabot **#100** (Python, CI green) and **#113** (npm, fails CI), both unreviewed.
+- Tests at last count (2026-12-26): 1,297 backend passed + 1 skipped; 288 UI passed; CI green on `main`.
 
 ## 10. Pending tasks
 
 **Agent-owned, in order**
 
-0. **Audit remediation first** (`odd/tasks/audit-remediation.md`, audit of 2026-12-18): broken daily
-   cycle, Python 3.14 in WSL, WSL only, no synthetic/demo data, backend and UI structure, UX fixes. The
-   researched features are listed, not implemented, in `docs/research/funcionalidades-propuestas.md`.
+0. **Audit remediation: done** (`odd/tasks/audit-remediation.md`). Feature ideas, some already built, are in
+   `docs/research/funcionalidades-propuestas.md`: check the code before starting one.
 
 1. **Bank statement importers** (details in `private/`): YAML
    mapping profile per bank built from a **real** file (never invent columns), preview, per-row
-   fingerprint against duplicates, reconcile against CFDI. Waiting for the user's files.
-2. **Manual prices for funds** (mix A+B, section 6): done; B needs migration `0025` applied live.
+   fingerprint against duplicates, reconcile against CFDI. BBVA nómina PDFs are done
+   (`ops/import_bank_statement.py`); the other banks wait for the user's files.
+2. **Manual prices for funds** (mix A+B, section 6): done.
 3. **Gemini integration follow-ups** (`odd/tasks/gemini-integration.md`):
    - G1/G2 done (migration `0019_llm.sql` already applied on the live DB).
-   - G3: News digest with Gemini 3.8 Flash every 2 h + API (done).
-   - G4: Daily analysis with Gemini 4 Hydrogen at 07:30 + API + home card "Lo que dice la IA hoy" (done).
+   - G3: News digest with Gemini 3.5 Flash-Lite every 2 h + API (done).
+   - G4: Daily analysis with Gemini Helium (Hydrogen and 3.8 Flash as fallbacks) at 07:30 + API + home card "Lo que dice la IA hoy" (done).
    - G5: "¿Por qué esta señal?" on Mercados (on-demand Hydrogen explanation per ticker).
    - G6: Embeddings for duplicate/related news (`gemini-embedding-2`).
    - G7: Analyze a public URL + optional TTS daily briefing (Gemini 3.8 Flash TTS).
@@ -251,16 +232,15 @@ Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `
    interest). Some older statements are missing locally.
 6. **Annual constancia 2026** (issued ~Jan–Feb 2027): import via UI, reconcile real vs nominal interest.
 7. **Phase D** (one PR each): server-side watchlist + price/%-move alerts via the Telegram bot (B8);
-   fiscal + macro calendar in the app (B7, loads `config/tax/calendario-2026.yaml`, needs `PyYAML`);
-   TWR/XIRR and comparison vs S&P 500, IPC, CETES, inflation (B12); assisted FIBRA distributions (B13);
-   crypto positions/lots with Koinly/CoinTracker CSV import, no API keys in the repo (B14); allocation
-   X-ray and rebalancing (B24).
+   macro events in the calendar (B7; the tax calendar is done);
+   TWR and comparison vs CETES and inflation (B12; XIRR, S&P 500 and IPC are done); assisted FIBRA distributions (B13);
+   crypto positions/lots with Koinly/CoinTracker CSV import, no API keys in the repo (B14); rebalancing
+   (B24; allocation by type, currency and symbol is done).
 8. **Phase E**: retrain with the embargo fix and compare against `buy_and_hold`; confidence calibration
    (Brier, reliability curve by decile, isotonic/Platt per fold, M-4); yfinance retries with backoff,
    `change_pct` null with a single bar, incremental download with weekly full refresh (B20); evaluate a
    price API with clear terms as Yahoo backup (`stooq_provider` stays broken).
-9. **Phase F**: axe accessibility pass on every view, contrast/focus/responsive table (B22); then split
-   `api/main.py` and `ui/src/App.tsx` without changing behavior (B23).
+9. **Phase F**: axe accessibility pass on every view, contrast/focus/responsive table (B22).
 10. Smaller blocks in `docs/ROADMAP.md`: B9 readiness checklist, B11 dated FX in the personal ledger and
     FIRE on investable assets, B15 tax parameters in the app, B17 China macro (optional `akshare`),
     B18 term calculator, B19 more markets.
@@ -278,24 +258,22 @@ Native Windows is also supported (Task Scheduler, `ops/windows_tasks.py`): see `
 
 ## 11. Improvement proposals not implemented
 
-- Fix Dependabot **#9** (npm bump, fails CI) before merging; review #10 (Actions) and #11 (Python deps).
-- Align CI with local PostgreSQL (CI runs 16, the machine runs 18; `pg_dump` 18 dumps cannot be restored
-  by `pg_restore` 16).
+- Fix Dependabot **#113** (npm bump, fails CI) before merging; review **#100** (Python deps).
 - Show the **real interest loss** (LISR art. 134, carried forward 5 years) as its own tracked figure.
-- Make the tax YAML a first-class input (loader + UI status badges) so no number is hard-coded.
+- Show the verification `status` of each tax parameter in the UI (the YAML loader and the calendar status exist).
 - A sentinel opt-in that logs any console window that appears, if the user still sees terminal flashes
   (all Faro tasks were measured clean on 2026-10-20: none spawned a visible console).
-- Positions view: allocation by class/country/currency, and a "what changed" panel per month.
+- Positions view: allocation by country, and a "what changed" panel per month.
 - Model governance: survivorship bias (M-5), `adj_close` / total-return labels (M-6), `fundamental_v1`
   covers ~66 of 101 stocks (financials, utilities and quarterly-only filers need sector variants).
 
 ## 12. Tests and checks
 
+- On native Windows use `.venv\Scripts\` instead of `.venv/bin/` in these commands.
 - Types: `.venv/bin/mypy api brain collector ops db` (CI runs it before the tests and stops there if it fails).
-- Backend: `pytest -q` (or in WSL: `.venv/bin/pytest -q`; a few files need `pypfopt`/`torch`/`transformers` to collect).
+- Backend: `.venv/bin/pytest -q` (a few files need `pypfopt`/`torch`/`transformers` to collect).
 - Frontend (in `ui/`): `npm run lint`, `npm test`, `npm run build`.
 - CI (`.github/workflows/ci.yml`) runs pytest after `python -m db.migrate`, then UI lint, Vitest and build,
   on push and pull requests.
-- Real-app checks after a change: in WSL, check units with `ops/linux/install_systemd.sh --status` or
-  restart with `systemctl --user restart faro-api faro-ui`; open `http://127.0.0.1:47319`;
+- Real-app checks after a change: restart the tasks as in `docs/WINDOWS.md`; open `http://127.0.0.1:47319`;
   `GET http://localhost:47318/api/health`.

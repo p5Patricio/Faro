@@ -40,7 +40,7 @@ datos personales fuera de la máquina (regla D12). **V** = verificado en la fuen
    - V: el art. 185 tiene un tope propio de 152,000 pesos anuales y el CFDI debe decir "se constituye en
      términos del artículo 185 de la LISR" ([elcontribuyente.mx](https://elcontribuyente.mx/2026/04/como-deducir-tu-ahorro-para-el-retiro-ante-el-sat)).
      No verificado: si ese monto se actualiza por inflación y cómo interactúa con el art. 151.
-3. **Valor de mercado y exposición cambiaria.** Ya decidido (mezcla A+B, sección 6 de `AGENTS.md`).
+3. **Valor de mercado y exposición cambiaria.** Ya decidido (mezcla A+B, sección 6 de `CLAUDE.md`).
    - I: con `MXN=X` en el recolector, la vista de exposición por moneda cuesta poco. Ghostfolio y
      Wealthfolio la tratan como función central ([ghostfolio](https://github.com/ghostfolio/ghostfolio),
      [wealthfolio](https://github.com/afadil/wealthfolio)).

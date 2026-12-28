@@ -172,7 +172,7 @@ Para que WSL arranque de forma oculta al iniciar sesión en Windows y mantenga l
 - Abre `http://127.0.0.1:47319`: debe cargar el nuevo dashboard principal con saludo SplitText, Magic Bento,
   gráficas Rosen, y tus datos en Inversiones, Finanzas y Telegram.
 - `curl http://localhost:47318/api/health` debe responder `ok`.
-- Pídele al agente nuevo que lea `AGENTS.md` y `private/CONTEXTO-PERSONAL.md` antes de empezar.
+- Pídele al agente nuevo que lea `CLAUDE.md` y `private/CONTEXTO-PERSONAL.md` antes de empezar.
 
 ## 11. Después del corte
 
