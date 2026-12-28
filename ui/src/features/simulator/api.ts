@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { API_BASE_URL } from '../../lib/apiBase.ts';
+import type { BrokerKey } from '../bot-lab/api.ts';
 
 export const SIMULATOR_URL = `${API_BASE_URL}/simulator`;
 
@@ -98,6 +99,45 @@ export interface SimValuation {
   note: string;
   dividend_note: string;
 }
+
+export type DosingScenario = 'lump' | 'income';
+
+export interface DosingInput {
+  ticker: string;
+  scenario: DosingScenario;
+  amount_cents: number;
+  months: number;
+  cash_yield_pct: string;
+  broker: BrokerKey;
+}
+
+export interface DosingOption {
+  wins: number;
+  margin_cents: number | null;
+  final_cents: number;
+  worst_fall_pct: number;
+  worst_fall_start: string;
+}
+
+export interface DosingResult {
+  ticker: string;
+  scenario: DosingScenario;
+  months: number;
+  from: string;
+  to: string;
+  starts: number;
+  separate_periods: number;
+  contributed_cents: number;
+  now: DosingOption;
+  wait: DosingOption;
+  ties: number;
+  difference_cents: number;
+  difference_pct: number;
+  note: string;
+}
+
+export const compareDosing = async (input: DosingInput) =>
+  (await axios.post<DosingResult>(`${SIMULATOR_URL}/dosing`, input)).data;
 
 export const getValuation = async (id: string) =>
   (await axios.get<SimValuation>(`${SIMULATOR_URL}/portfolios/${id}/valuation`)).data;

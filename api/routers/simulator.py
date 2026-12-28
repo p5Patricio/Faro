@@ -19,7 +19,9 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from api.dependencies import get_repository
+from brain.botlab.engine import usable
 from brain.finance.currency import BIGINT_MAX
+from brain.simulator.dosing import DosingConfig, DosingError, compare
 from brain.simulator.fundamentals import ANNUAL_ONLY, FACT_CONCEPTS, peer_medians, ratios
 from brain.simulator.projection import MIN_HISTORY_DAYS, mix_returns, project
 from brain.simulator.valuation import SimTrade, SimulationError, currency_for, format_quantity, simulate
@@ -161,6 +163,41 @@ def get_projection(
     value = result["summary"]["value_cents"]
     return {**base, "data_sufficient": True, "as_of": result["summary"]["as_of"], "value_cents": value,
             "history_from": since, "history_days": len(returns), "points": project(returns, value, years)}
+
+
+DOSING_NOTE = (
+    "Ejercicio informativo con precios de cierre reales: no es una recomendación y el pasado no garantiza el futuro. "
+    "Descuenta la comisión de cada compra y el cambio a dólares que publica el broker. Reinvierte los dividendos antes "
+    "de impuestos y supone que puedes comprar fracciones. No incluye impuestos ni el costo de vender."
+)
+
+
+class DosingPayload(BaseModel):
+    ticker: str = Field(min_length=1, max_length=32)
+    scenario: Literal["lump", "income"] = "lump"
+    amount_cents: int = Field(ge=10_000, le=10_000_000_000)
+    months: int = Field(ge=2, le=36)
+    cash_yield_pct: Decimal = Field(default=Decimal(0), ge=0, le=30, decimal_places=4)
+    broker: Literal["gbm", "ibkr", "alpaca", "bitso"] = "gbm"
+
+
+@router.post("/dosing")
+def compare_dosing(payload: DosingPayload, repository: SimulatorRepository = Depends(get_simulator_repository)):
+    """Invest at once or month by month, over every stored start date. Nothing is stored."""
+    ticker = payload.ticker.strip().upper()
+    config = DosingConfig(ticker=ticker, scenario=payload.scenario, amount=Decimal(payload.amount_cents) / 100,
+                          months=payload.months, cash_yield=payload.cash_yield_pct / 100, broker=payload.broker)
+    try:
+        closes = {key: usable(rows) for key, rows in repository.daily_closes([ticker, "MXN=X"]).items()}
+        dividends = repository.dividend_history([ticker]).get(ticker, [])
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudieron leer los precios guardados") from None
+    if not closes[ticker]:
+        raise HTTPException(status_code=422, detail=f"No hay precios guardados de {ticker}.")
+    try:
+        return {**compare(config, closes[ticker], dividends, closes["MXN=X"]), "note": DOSING_NOTE}
+    except DosingError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from None
 
 
 VALUATION_NOTE = (

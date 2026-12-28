@@ -4,7 +4,7 @@ import { IconRobot } from '@tabler/icons-react';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { apiErrorDetail } from '../../lib/apiError.ts';
 import { formatDateOnly } from '../finance/lib/format.ts';
-import { runBot, type BrokerKey, type RunRequest, type Strategy } from './api.ts';
+import { BROKERS, runBot, type BrokerKey, type RunRequest, type Strategy } from './api.ts';
 import { BotRunResult } from './BotRunResult.tsx';
 import { BrokerCosts } from './BrokerCosts.tsx';
 import { FIELD, LABEL } from '../../lib/formStyles.ts';
@@ -15,7 +15,6 @@ const STRATEGIES: Record<Strategy, { label: string; rule: string }> = {
   rebalance: { label: 'Rebalanceo', rule: 'Mantiene partes iguales: vende un poco de lo que subió y compra lo que bajó.' },
   model: { label: 'Modelos de Faro', rule: 'Sigue las señales guardadas de los modelos y las revisa a diario.' },
 };
-const BROKERS: Record<BrokerKey, string> = { gbm: 'GBM', ibkr: 'Interactive Brokers', alpaca: 'Alpaca', bitso: 'Bitso (cripto)' };
 
 const EXAMPLES = [
   { label: 'ETFs', tickers: 'SPY, QQQ, VEA, VWO, BND, GLD' },
