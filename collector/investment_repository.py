@@ -16,6 +16,7 @@ from typing import Any
 from collector.local_repository import LocalPostgresRepository
 
 MANUAL_PRICES_TABLE = "investment_manual_prices"  # migration 0025, optional
+PLAN_TABLES = ("investment_plan", "investment_plan_targets")  # migration 0026, optional
 INVESTMENT_TABLES: tuple[str, ...] = ("investment_accounts", "investment_transactions")
 
 _DECIMAL_COLUMNS = ("quantity", "price", "fx_rate_to_mxn")
@@ -111,3 +112,29 @@ class InvestmentRepository(LocalPostgresRepository):
     def upsert_manual_price(self, row: dict[str, Any]) -> None:
         """One price per symbol and day: saving the same day again corrects it."""
         self._upsert_batch(MANUAL_PRICES_TABLE, [row], ("symbol", "price_date"))
+
+    def plan_available(self) -> bool:
+        return all(self.relation_exists(table) for table in PLAN_TABLES)
+
+    def get_plan(self) -> dict[str, Any] | None:
+        with self._cursor() as cur:
+            cur.execute(
+                "SELECT monthly_cents, company_limit_pct::text AS company_limit_pct, broker FROM investment_plan"
+            )
+            plan = cur.fetchone()
+            if plan is None:
+                return None
+            cur.execute(
+                "SELECT symbol, instrument_type, sleeve, target_pct::text AS target_pct "
+                "FROM investment_plan_targets ORDER BY investment_plan_targets.target_pct DESC, symbol"
+            )
+            targets = [{**row, "target_pct": Decimal(row["target_pct"])} for row in cur.fetchall()]
+        limit = plan["company_limit_pct"]
+        return {**plan, "company_limit_pct": Decimal(limit) if limit is not None else None, "targets": targets}
+
+    def save_plan(self, plan: dict[str, Any], targets: list[dict[str, Any]]) -> None:
+        """Replaces the whole plan in one transaction."""
+        with self._cursor() as cur:
+            self._upsert_batch_on(cur, "investment_plan", [{"id": 1, **plan}], ("id",))
+            cur.execute("DELETE FROM investment_plan_targets")
+            self._upsert_batch_on(cur, "investment_plan_targets", targets, ("symbol",))

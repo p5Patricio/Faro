@@ -81,6 +81,22 @@ def _paid_ratios(
         yield paid / market[1]
 
 
+def current_price(
+    symbol: str, instrument_type: str, closes: Mapping[str, PriceSeries], fx: PriceSeries,
+    manual: Mapping[str, PriceSeries], today: date,
+) -> tuple[str | None, date, Decimal] | None:
+    """(ticker, day, price in MXN) from the market or, without one, from the newest
+    price typed by the user. Then ``ticker`` is None, which tells them apart."""
+    ticker = next((name for name in ticker_candidates(symbol, instrument_type) if closes.get(name)), None)
+    price = price_mxn(ticker, closes[ticker], fx, today) if ticker else None
+    if price is not None:
+        return ticker, *price
+    typed = [row for row in manual.get(symbol.upper(), []) if row[0] <= today]
+    if not typed or today - typed[-1][0] > MAX_MANUAL_PRICE_AGE:
+        return None
+    return None, *typed[-1]
+
+
 def _pct(gain: int, cost: int) -> float | None:
     return round(gain / cost * 100, 2) if cost > 0 else None
 
@@ -93,16 +109,13 @@ def _market(
         "status": "no_price", "ticker": None, "price_date": None, "value_mxn_cents": None,
         "gain_mxn_cents": None, "gain_pct": None, "suggested_split_factor": None,
     }
-    candidates = ticker_candidates(position["symbol"], position["instrument_type"])
-    ticker = next((name for name in candidates if closes.get(name)), None)
-    price = price_mxn(ticker, closes[ticker], fx, today) if ticker else None
-    if ticker is None or price is None:
-        typed = [row for row in manual.get(str(position["symbol"]).upper(), []) if row[0] <= today]
-        if not typed or today - typed[-1][0] > MAX_MANUAL_PRICE_AGE:
-            return result
-        # ``ticker`` stays None: that is how a typed price is told apart from a market one.
-        return _valued({**result, "price_date": typed[-1][0].isoformat()}, position, typed[-1][1])
-    result.update(ticker=ticker, price_date=price[0].isoformat())
+    quote = current_price(str(position["symbol"]), position["instrument_type"], closes, fx, manual, today)
+    if quote is None:
+        return result
+    ticker, day, price = quote
+    result.update(ticker=ticker, price_date=day.isoformat())
+    if ticker is None:
+        return _valued(result, position, price)
     for ratio in _paid_ratios(operations, ticker, closes[ticker], fx):
         if MIN_PAID_RATIO <= ratio <= MAX_PAID_RATIO:
             continue
@@ -111,7 +124,7 @@ def _market(
             return {**result, "status": "price_mismatch"}
         suggested = format_quantity(factor.quantize(Decimal("0.0000000001")))
         return {**result, "status": "split_pending", "suggested_split_factor": suggested}
-    return _valued(result, position, price[1])
+    return _valued(result, position, price)
 
 
 def _valued(result: dict[str, Any], position: Mapping[str, Any], price: Decimal) -> dict[str, Any]:
