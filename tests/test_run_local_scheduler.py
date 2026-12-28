@@ -138,7 +138,8 @@ def test_run_step_never_invokes_subprocess_with_shell_true(tmp_path: Path) -> No
         # Only the weekly cycle also stores the heatmap's market caps, after macro (non-fatal).
         (
             "full_retrain",
-            ["market_data", "retraining", "inference", "paper_trading", "macro", "market_cap", "dividends"],
+            ["market_data", "retraining", "inference", "paper_trading", "macro", "market_cap", "dividends",
+             "countries"],
         ),
     ],
 )

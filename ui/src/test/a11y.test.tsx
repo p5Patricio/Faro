@@ -8,7 +8,7 @@ import { FinanceDashboard } from '../features/finance/FinanceDashboard.tsx';
 import { HeatmapDashboard } from '../features/heatmap/HeatmapDashboard.tsx';
 import { HomePage } from '../features/home/HomePage.tsx';
 import { InvestmentsDashboard } from '../features/investments/InvestmentsDashboard.tsx';
-import { MacroOverview } from '../features/macro/MacroOverview.tsx';
+import { MacroPage } from '../features/macro/MacroPage.tsx';
 import { MarketsPage } from '../features/markets-detail/MarketsPage.tsx';
 import { MarketsOverview } from '../features/markets/MarketsOverview.tsx';
 import { TelegramPage } from '../features/telegram/TelegramPage.tsx';
@@ -235,6 +235,11 @@ const FIXTURES: Record<string, unknown> = {
   },
   '/markets/overview': MARKETS_OVERVIEW,
   '/macro/overview': MACRO,
+  '/macro/countries': {
+    year: 2025,
+    editions: ['World Economic Outlook (October 2026)'],
+    countries: [{ code: 'MEX', name: 'México', etfs: ['EWW'], gdp_usd_bn: 1835, gdp_per_person_usd: 13759, growth_pct: 0.5, inflation_pct: 3.8, debt_pct_gdp: 61.7, unemployment_pct: null, population_m: 133.4 }],
+  },
   '/heatmap': HEATMAP,
   '/assets': [{ id: '1', ticker: 'AAPL', name: 'Apple Inc.', asset_class: 'equity' }],
   '/health': { status: 'degraded', environment: 'test', timestamp: '2026-12-18T12:00:00Z', checks: {} },
@@ -263,7 +268,7 @@ const PAGES: Array<[string, () => ReactElement, () => Promise<unknown>]> = [
   ['Home', () => <HomePage />, () => screen.findByText('Te queda este mes')],
   ['Mercados', () => <MarketsPage />, () => screen.findByRole('heading', { name: 'AAPL' })],
   ['Panorama', () => <MarketsOverview />, () => screen.findByText('S&P 500')],
-  ['Macro', () => <MacroOverview />, () => screen.findByText('Inflación anual México (INPC)')],
+  ['Macro', () => <MacroPage />, () => screen.findByText('Inflación anual México (INPC)')],
   ['Mapa de calor', () => <HeatmapDashboard />, () => screen.findByRole('group', { name: /Mapa de calor del mercado/ })],
   ['Finanzas', () => <FinanceDashboard />, () => screen.findByRole('tablist')],
   ['Inversiones', () => <InvestmentsDashboard />, () => Promise.all([screen.findAllByText('SPY'), screen.findByText('Dónde está tu dinero'), screen.findByText('Editar plan')])],

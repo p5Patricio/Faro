@@ -38,8 +38,8 @@ const InvestmentsDashboard = lazy(() =>
     default: module.InvestmentsDashboard,
   })),
 );
-const MacroOverview = lazy(() =>
-  import('./features/macro/MacroOverview.tsx').then((module) => ({ default: module.MacroOverview })),
+const MacroPage = lazy(() =>
+  import('./features/macro/MacroPage.tsx').then((module) => ({ default: module.MacroPage })),
 );
 const SettingsPage = lazy(() =>
   import('./features/settings/SettingsPage.tsx').then((module) => ({ default: module.SettingsPage })),
@@ -84,7 +84,7 @@ export function AppRoutes() {
         >
           <Route index element={page(<MarketsPage />)} />
           <Route path="panorama" element={page(<MarketsOverview />)} />
-          <Route path="macro" element={page(<MacroOverview />)} />
+          <Route path="macro" element={page(<MacroPage />)} />
           <Route path="mapa-de-calor" element={page(<HeatmapDashboard />, 560)} />
           <Route path="etfs" element={page(<EtfGuidePage />)} />
           <Route path="simulador" element={page(<SimulatorPage />)} />
