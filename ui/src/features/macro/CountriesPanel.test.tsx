@@ -19,3 +19,9 @@ it('shows each country with its funds, and a missing figure as missing and not a
   expect(screen.getByText(/October 2026/)).toBeInTheDocument();
   expect(screen.getByText(/No hay calificación/)).toBeInTheDocument();
 });
+
+it('says there is no data yet when no country comes back', async () => {
+  vi.mocked(axios.get).mockResolvedValue({ data: {} });
+  renderWithQuery(<CountriesPanel />);
+  expect(await screen.findByText('Aún no hay datos por país')).toBeInTheDocument();
+});

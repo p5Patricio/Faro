@@ -41,7 +41,7 @@ export function CountriesPanel() {
         <SkeletonLines rows={5} />
       ) : query.error || !data ? (
         <EmptyState variant="error" title="No se pudo cargar el comparador" hint={apiErrorDetail(query.error, 'Intenta de nuevo más tarde.')} />
-      ) : data.countries.length === 0 ? (
+      ) : !data.countries?.length ? (
         <EmptyState title="Aún no hay datos por país" hint="Se descargan con la tarea semanal." />
       ) : (
         <div className="space-y-3">
