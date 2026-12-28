@@ -11,6 +11,7 @@ import { apiErrorDetail } from '../../lib/apiError.ts';
 import { parseApiError, useFieldErrors, type FieldErrors } from '../../lib/fieldErrors.tsx';
 import { queryKeys } from '../../lib/queryKeys.ts';
 import { formatCents, formatDateOnly, formatShortDate, parseDateValue, BASE_CURRENCY } from '../finance/lib/format.ts';
+import { CompoundPanel } from './CompoundPanel.tsx';
 import { ConstanciasPanel } from './ConstanciasPanel.tsx';
 import { ManualPriceForm } from './ManualPriceForm.tsx';
 import { PerformancePanel } from './PerformancePanel.tsx';
@@ -157,6 +158,7 @@ export function InvestmentsDashboard({ now }: { now?: Date } = {}) {
       />
       <ManualPriceForm positions={data.positions} />
       {data.positions.length > 0 ? <PerformancePanel /> : null}
+      <CompoundPanel />
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start">
         <div className="space-y-4">
           <ConstanciasPanel year={year} />

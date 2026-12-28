@@ -269,3 +269,32 @@ export const getPerformance = async (signal?: AbortSignal) =>
 
 export const putManualPrice = async (input: { symbol: string; price_date: string; price_mxn: string }) =>
   (await axios.put(`${INVESTMENTS_URL}/manual-prices`, input)).data;
+
+/** Percentages travel as decimal strings, like every other rate. */
+export interface CompoundInput {
+  initial_cents: number;
+  monthly_cents: number;
+  years: number;
+  return_pct: string;
+  fee_pct: string;
+  inflation_pct: string;
+  compare_fee_pct: string | null;
+}
+
+export interface Growth {
+  contributed_cents: number;
+  real_contributed_cents: number;
+  value_cents: number;
+  real_value_cents: number;
+  fee_cost_cents: number;
+  timeline: { year: number; contributed_cents: number; value_cents: number; real_value_cents: number }[];
+}
+
+export interface CompoundResult {
+  result: Growth;
+  compared: Growth | null;
+  note: string;
+}
+
+export const runCompound = async (input: CompoundInput) =>
+  (await axios.post<CompoundResult>(`${API_BASE_URL}/finance/compound`, input)).data;
