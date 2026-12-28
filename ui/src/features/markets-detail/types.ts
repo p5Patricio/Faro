@@ -1,6 +1,6 @@
 export type Signal = 'BUY' | 'SELL' | 'HOLD' | string;
 export type RiskProfileScopeType = 'default' | 'asset_class' | 'ticker';
-export type TabKey = 'resumen' | 'precio' | 'riesgo' | 'backtests' | 'paper' | 'auditoria';
+export type TabKey = 'resumen' | 'empresa' | 'precio' | 'riesgo' | 'backtests' | 'paper' | 'auditoria';
 
 export interface Asset {
   id: string;

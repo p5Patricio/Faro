@@ -45,6 +45,7 @@ export const queryKeys = {
     analystConsensus: (ticker: string) => ['markets', 'ticker', ticker, 'analyst-consensus'] as const,
     predictions: (ticker: string, limit = 8) => ['markets', 'ticker', ticker, 'predictions', { limit }] as const,
     feedback: (ticker: string, limit = 250) => ['markets', 'ticker', ticker, 'feedback', { limit }] as const,
+    company: (ticker: string) => ['markets', 'ticker', ticker, 'company'] as const,
     alerts: (ticker: string) => ['markets', 'ticker', ticker, 'alerts'] as const,
     backtests: (ticker: string, limit = 5) => ['markets', 'ticker', ticker, 'backtests', { limit }] as const,
     paperTrading: (ticker: string, limit = 250) =>

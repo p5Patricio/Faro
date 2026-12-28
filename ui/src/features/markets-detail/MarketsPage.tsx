@@ -5,6 +5,7 @@ import { useAssetMemory } from '../../hooks/useAssetMemory.ts';
 import { apiErrorDetail } from '../../lib/apiError.ts';
 import { AuditPanel } from './components/AuditPanel.tsx';
 import { BacktestsPanel } from './components/BacktestsPanel.tsx';
+import { CompanyPanel } from './components/CompanyPanel.tsx';
 import { DashboardSkeleton } from './components/DashboardSkeleton.tsx';
 import { DecisionHero } from './components/DecisionHero.tsx';
 import { MarketsToolbar } from './components/MarketsToolbar.tsx';
@@ -25,7 +26,7 @@ import type { TabKey } from './types.ts';
 
 const TAB_STORAGE_KEY = 'faro:active-tab';
 const AUTO_REFRESH_KEY = 'faro:auto-refresh';
-const TAB_KEYS: TabKey[] = ['resumen', 'precio', 'riesgo', 'backtests', 'paper', 'auditoria'];
+const TAB_KEYS: TabKey[] = ['resumen', 'empresa', 'precio', 'riesgo', 'backtests', 'paper', 'auditoria'];
 
 function readTab(): TabKey {
   try {
@@ -197,6 +198,7 @@ export function MarketsPage() {
 
   const tabOptions: SegmentOption<TabKey>[] = [
     { value: 'resumen', label: 'Resumen' },
+    { value: 'empresa', label: 'Empresa' },
     { value: 'precio', label: 'Precio' },
     { value: 'riesgo', label: 'Riesgo' },
     { value: 'backtests', label: 'Backtests', badge: backtests.length || undefined },
@@ -220,6 +222,8 @@ export function MarketsPage() {
         onEditRisk={() => setRiskDrawerOpen(true)}
       />
     );
+  } else if (activeTab === 'empresa') {
+    tabContent = <CompanyPanel key={activeTicker} ticker={activeTicker} />;
   } else if (activeTab === 'precio') {
     tabContent = priceChart;
   } else if (activeTab === 'riesgo') {
