@@ -298,3 +298,57 @@ export interface CompoundResult {
 
 export const runCompound = async (input: CompoundInput) =>
   (await axios.post<CompoundResult>(`${API_BASE_URL}/finance/compound`, input)).data;
+
+export type Sleeve = 'indizada' | 'patrimonial';
+
+export interface PlanTarget {
+  symbol: string;
+  instrument_type: InstrumentType;
+  sleeve: Sleeve;
+  target_pct: string;
+}
+
+export interface InvestmentPlan {
+  monthly_cents: number;
+  company_limit_pct: string | null;
+  broker: string;
+  targets: PlanTarget[];
+}
+
+export interface PlanRow extends Omit<PlanTarget, 'target_pct'> {
+  target_pct: number;
+  value_mxn_cents: number | null;
+  current_pct: number | null;
+  after_pct: number | null;
+  price_mxn: string | null;
+  price_date: string | null;
+  /** Null without a price: only the amount is known. */
+  units: string | null;
+  buy_mxn_cents: number | null;
+}
+
+export interface PlanStatus {
+  amount_cents: number;
+  rows: PlanRow[];
+  sleeves: { key: Sleeve; target_pct: number; current_pct: number | null }[];
+  fee_mxn_cents: number;
+  leftover_mxn_cents: number | null;
+  broker_costs: { key: string; label: string; cost_mxn_cents: number; missing_symbols: string[] }[];
+  /** Holdings of the plan without a reliable value: nothing is split until they have one. */
+  unknown_symbols: string[];
+  outside: { symbol: string; value_mxn_cents: number | null }[];
+  heavy_companies: { symbol: string; pct: number }[];
+  same_index: { index: string; symbols: string[] }[];
+}
+
+export interface PlanResponse {
+  plan: InvestmentPlan | null;
+  status: PlanStatus | null;
+  brokers: { key: string; label: string }[];
+  disclaimer: string;
+}
+
+export const getPlan = async (amountCents: number | null, signal?: AbortSignal) =>
+  (await axios.get<PlanResponse>(`${INVESTMENTS_URL}/plan`, { params: amountCents === null ? {} : { amount_cents: amountCents }, signal })).data;
+
+export const putPlan = async (plan: InvestmentPlan) => (await axios.put(`${INVESTMENTS_URL}/plan`, plan)).data;

@@ -198,6 +198,18 @@ const FIXTURES: Record<string, unknown> = {
     },
   },
   '/investments/positions': POSITIONS,
+  '/investments/plan': {
+    plan: { monthly_cents: 500_000, company_limit_pct: '25.00', broker: 'gbm', targets: [{ symbol: 'SPY', instrument_type: 'etf', sleeve: 'indizada', target_pct: '100.00' }] },
+    status: {
+      amount_cents: 500_000,
+      rows: [{ symbol: 'SPY', instrument_type: 'etf', sleeve: 'indizada', target_pct: 100, value_mxn_cents: 2_700_000, current_pct: 100, after_pct: 100, price_mxn: '1200', price_date: '2026-12-18', units: '4', buy_mxn_cents: 480_000 }],
+      sleeves: [{ key: 'indizada', target_pct: 100, current_pct: 100 }, { key: 'patrimonial', target_pct: 0, current_pct: 0 }],
+      fee_mxn_cents: 1_392, leftover_mxn_cents: 18_608, broker_costs: [{ key: 'gbm', label: 'GBM', cost_mxn_cents: 1_392, missing_symbols: [] }],
+      unknown_symbols: [], outside: [], heavy_companies: [], same_index: [],
+    },
+    brokers: [{ key: 'gbm', label: 'GBM' }],
+    disclaimer: 'Informativo.',
+  },
   '/dashboard/signals': {
     as_of: NOW,
     data_sufficient: true,
@@ -253,7 +265,7 @@ const PAGES: Array<[string, () => ReactElement, () => Promise<unknown>]> = [
   ['Macro', () => <MacroOverview />, () => screen.findByText('Inflación anual México (INPC)')],
   ['Mapa de calor', () => <HeatmapDashboard />, () => screen.findByRole('group', { name: /Mapa de calor del mercado/ })],
   ['Finanzas', () => <FinanceDashboard />, () => screen.findByRole('tablist')],
-  ['Inversiones', () => <InvestmentsDashboard />, () => Promise.all([screen.findByText('SPY'), screen.findByText('Dónde está tu dinero')])],
+  ['Inversiones', () => <InvestmentsDashboard />, () => Promise.all([screen.findAllByText('SPY'), screen.findByText('Dónde está tu dinero'), screen.findByText('Editar plan')])],
   ['Telegram', () => <TelegramPage />, () => screen.findByText('MSFT cambió a BUY')],
 ];
 
