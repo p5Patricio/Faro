@@ -1,7 +1,7 @@
 {
   "index": "Faro ETF and FIBRA catalog",
-  "snapshot_date": "2026-12-22",
-  "source": "Yahoo Finance tickers, each checked on 2026-12-22. FIBRAs: those Yahoo covers without long gaps, with at least 250 days of prices and trades on at least 80% of them (thinly traded ones are left out: their close is not a price anyone could trade at). ETFs: well-known broad US funds plus two listed on the BMV. US funds are priced in USD.",
+  "snapshot_date": "2026-12-28",
+  "source": "Yahoo Finance tickers, each checked on 2026-12-22 (country, sector and commodity ETFs added on 2026-12-28). FIBRAs: those Yahoo covers without long gaps, with at least 250 days of prices and trades on at least 80% of them (thinly traded ones are left out: their close is not a price anyone could trade at). ETFs: well-known US funds plus two listed on the BMV. US funds are priced in USD.",
   "membership_bias": "Not an index and not anyone's portfolio: a general catalog for simulations. It only holds funds that exist today, so past results leave out the ones that closed.",
   "defaults": {
     "provider": "yfinance",
@@ -67,6 +67,29 @@
     {"ticker": "TLT", "name": "iShares 20+ Year Treasury Bond", "asset_class": "etf"},
     {"ticker": "GLD", "name": "SPDR Gold Shares", "asset_class": "etf"},
     {"ticker": "IAU", "name": "iShares Gold Trust", "asset_class": "etf"},
-    {"ticker": "SLV", "name": "iShares Silver Trust", "asset_class": "etf"}
+    {"ticker": "SLV", "name": "iShares Silver Trust", "asset_class": "etf"},
+    {"ticker": "SPYM", "name": "SPDR Portfolio S&P 500", "asset_class": "etf"},
+    {"ticker": "EWJ", "name": "iShares MSCI Japan", "asset_class": "etf"},
+    {"ticker": "EWU", "name": "iShares MSCI United Kingdom", "asset_class": "etf"},
+    {"ticker": "EWG", "name": "iShares MSCI Germany", "asset_class": "etf"},
+    {"ticker": "EWP", "name": "iShares MSCI Spain", "asset_class": "etf"},
+    {"ticker": "EWQ", "name": "iShares MSCI France", "asset_class": "etf"},
+    {"ticker": "INDA", "name": "iShares MSCI India", "asset_class": "etf"},
+    {"ticker": "MCHI", "name": "iShares MSCI China", "asset_class": "etf"},
+    {"ticker": "EWC", "name": "iShares MSCI Canada", "asset_class": "etf"},
+    {"ticker": "EWZ", "name": "iShares MSCI Brazil", "asset_class": "etf"},
+    {"ticker": "EZA", "name": "iShares MSCI South Africa", "asset_class": "etf"},
+    {"ticker": "ECH", "name": "iShares MSCI Chile", "asset_class": "etf"},
+    {"ticker": "EPU", "name": "iShares MSCI Peru and Global Exposure", "asset_class": "etf"},
+    {"ticker": "EWA", "name": "iShares MSCI Australia", "asset_class": "etf"},
+    {"ticker": "COLO", "name": "Global X MSCI Colombia", "asset_class": "etf"},
+    {"ticker": "IBB", "name": "iShares Biotechnology", "asset_class": "etf"},
+    {"ticker": "IXN", "name": "iShares Global Tech", "asset_class": "etf"},
+    {"ticker": "IXJ", "name": "iShares Global Healthcare", "asset_class": "etf"},
+    {"ticker": "XLP", "name": "Consumer Staples Select Sector SPDR", "asset_class": "etf"},
+    {"ticker": "XLI", "name": "Industrial Select Sector SPDR", "asset_class": "etf"},
+    {"ticker": "USO", "name": "United States Oil Fund", "asset_class": "etf"},
+    {"ticker": "CORN", "name": "Teucrium Corn Fund", "asset_class": "etf"},
+    {"ticker": "CANE", "name": "Teucrium Sugar Fund", "asset_class": "etf"}
   ]
 }

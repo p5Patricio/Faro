@@ -18,6 +18,9 @@ const BotLabPage = lazy(() =>
 const JournalPage = lazy(() =>
   import('./features/journal/JournalPage.tsx').then((module) => ({ default: module.JournalPage })),
 );
+const EtfGuidePage = lazy(() =>
+  import('./features/etf-guide/EtfGuidePage.tsx').then((module) => ({ default: module.EtfGuidePage })),
+);
 const SimulatorPage = lazy(() =>
   import('./features/simulator/SimulatorPage.tsx').then((module) => ({ default: module.SimulatorPage })),
 );
@@ -83,6 +86,7 @@ export function AppRoutes() {
           <Route path="panorama" element={page(<MarketsOverview />)} />
           <Route path="macro" element={page(<MacroOverview />)} />
           <Route path="mapa-de-calor" element={page(<HeatmapDashboard />, 560)} />
+          <Route path="etfs" element={page(<EtfGuidePage />)} />
           <Route path="simulador" element={page(<SimulatorPage />)} />
           <Route path="bots" element={page(<BotLabPage />)} />
           <Route path="diario" element={page(<JournalPage />)} />
