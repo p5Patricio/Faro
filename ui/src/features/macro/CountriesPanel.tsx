@@ -52,23 +52,22 @@ export function CountriesPanel() {
               className="rounded text-cobalt underline underline-offset-2 focus-ring">Ritter, 2005</a>).
           </p>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[64rem] text-sm">
+            <table className="w-full min-w-[56rem] text-sm">
               <caption className="sr-only">Comparador de países</caption>
               <thead className={HEAD}>
                 <tr>
-                  <th scope="col">País</th>
+                  <th scope="col">País</th><th scope="col">ETFs</th>
                   {COLUMNS.map((column) => <th key={column.key} scope="col">{column.label}</th>)}
-                  <th scope="col">ETFs</th>
                 </tr>
               </thead>
               <tbody className={BODY}>
                 {data.countries.map((country) => (
                   <tr key={country.code}>
                     <th scope="row" className="py-2 pr-4 text-left font-medium text-ink">{country.name}</th>
+                    <td>{country.etfs.map((ticker) => ticker.replace('ISHRS.MX', '')).join(', ')}</td>
                     {COLUMNS.map(({ key, digits, suffix }) => (
                       <td key={key} className={`tabular-nums ${country[key] === null ? 'text-ink-muted' : ''}`}>{show(country[key], digits, suffix)}</td>
                     ))}
-                    <td>{country.etfs.map((ticker) => ticker.replace('ISHRS.MX', '')).join(', ')}</td>
                   </tr>
                 ))}
               </tbody>
