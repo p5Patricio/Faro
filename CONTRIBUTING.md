@@ -2,35 +2,31 @@
 
 Thanks for helping improve Faro. This project handles market data, model artifacts, and deployment secrets, so contributions should be reviewable, reproducible, and careful with credentials.
 
-## Local Setup (WSL Ubuntu-24.04)
+## Local Setup (native Windows)
 
-1. Bootstrap Python 3.14, PostgreSQL 18 (cluster on port 5433), Node.js 24, `git`, `gh`, `.venv` (with `requirements-dev.txt`), and frontend dependencies:
+1. Install Python 3.14, Node.js 24, PostgreSQL 18 (port 5432) and Git for Windows. Then, from the repository root in PowerShell:
 
-```bash
-ops/linux/setup_wsl.sh
-```
-
-If system prerequisites are already installed:
-
-```bash
-python3.14 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-cd ui && npm ci
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+npm --prefix ui ci
 ```
 
 2. Create a local environment file from the template:
 
-```bash
-cp docs/env.template .env
+```powershell
+Copy-Item docs/env.template .env
 ```
 
 3. Fill local credentials only. Never commit `.env`.
+
+The always-on services and scheduled jobs are described in `docs/WINDOWS.md`.
 
 ## Development Workflow
 
 Use a focused branch for each change:
 
-```bash
+```powershell
 git switch -c codex/<short-change-name>
 ```
 
@@ -42,20 +38,21 @@ Run the checks that match your change.
 
 Backend and pipeline:
 
-```bash
-APP_ENV=test .venv/bin/pytest -q
-.venv/bin/ruff check .
+```powershell
+.venv\Scripts\python.exe -m pytest -q
+.venv\Scripts\python.exe -m ruff check .
+.venv\Scripts\python.exe -m mypy api brain collector ops db
 ```
 
 Local Postgres schema check, only when your local `.env` points to the intended database:
 
-```bash
-.venv/bin/python -m collector.schema_check
+```powershell
+.venv\Scripts\python.exe -m collector.schema_check
 ```
 
 Frontend:
 
-```bash
+```powershell
 cd ui
 npm run lint
 npm test
@@ -64,7 +61,7 @@ npm run build
 
 Whitespace/config sanity:
 
-```bash
+```powershell
 git diff --check
 ```
 
