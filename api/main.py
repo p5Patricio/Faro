@@ -19,6 +19,7 @@ from api.routers.ai import router as ai_router
 from api.routers.backtests import router as backtests_router
 from api.routers.bot_lab import router as bot_lab_router
 from api.routers.cfdi import router as cfdi_router
+from api.routers.company import router as company_router
 from api.routers.dashboard import router as dashboard_router
 from api.routers.finance import router as finance_router
 from api.routers.health import router as health_router
@@ -91,6 +92,7 @@ async def rate_limit_middleware(request: Request, call_next):
 
 app.include_router(finance_router, prefix="/api/finance")
 app.include_router(heatmap_router, prefix="/api")
+app.include_router(company_router, prefix="/api")
 app.include_router(markets_router, prefix="/api")
 app.include_router(macro_router, prefix="/api")
 app.include_router(investments_router, prefix="/api/investments")
