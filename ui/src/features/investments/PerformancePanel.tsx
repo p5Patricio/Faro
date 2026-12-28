@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { MissingData } from '../../components/ui/MissingData.tsx';
 import { Panel } from '../../components/ui/Panel.tsx';
 import { SkeletonLines } from '../../components/ui/Skeleton.tsx';
 import { apiErrorDetail } from '../../lib/apiError.ts';
 import { formatDay, money, percent } from '../../lib/formStyles.ts';
 import { queryKeys } from '../../lib/queryKeys.ts';
-import { INSTRUMENT_LABELS, getPerformance, type InstrumentType, type Performance, type Share } from './api.ts';
+import { INSTRUMENT_LABELS, getPerformance, type InstrumentType, type Performance, type PerformanceResponse, type Share } from './api.ts';
 
 const INDEX_NAMES: Record<string, string> = { '^GSPC': 'S&P 500', '^MXX': 'IPC' };
 const CURRENCY_NAMES: Record<string, string> = { MXN: 'Pesos', USD: 'Dólares' };
@@ -61,6 +62,38 @@ function Shares({ title, rows, label }: { title: string; rows: Share[]; label: (
   );
 }
 
+const PART_NAMES = { indizada: 'Parte indizada', patrimonial: 'Parte patrimonial', fuera: 'Fuera de tu plan' };
+const NO_PART: Record<keyof typeof PART_NAMES, string> = {
+  indizada: 'Aún no tienes compras con precio en esta parte.',
+  patrimonial: 'Aún no tienes compras con precio en esta parte.',
+  fuera: 'Lo que tienes fuera de tu plan aún no tiene un precio confiable.',
+};
+
+function Parts({ parts }: { parts: PerformanceResponse['parts'] }) {
+  if (!parts) {
+    return <p className="text-sm text-ink-secondary">Guarda tu plan de inversión más abajo para medir por separado la parte indizada y la patrimonial.</p>;
+  }
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        {parts.map((part) => (
+          <section key={part.key} aria-label={PART_NAMES[part.key]} className="space-y-2">
+            <h3 className="text-sm font-semibold text-ink">{PART_NAMES[part.key]}</h3>
+            {part.value_mxn_cents === null
+              ? <p className="text-sm text-ink-secondary">{NO_PART[part.key]}</p>
+              : <Comparison data={part} />}
+          </section>
+        ))}
+      </div>
+      <p className="text-sm text-ink-secondary">
+        Pocos meses dicen poco: una racha buena o mala puede ser suerte. Antes de comprar una empresa,{' '}
+        <Link to="/mercados/diario" className="rounded text-cobalt underline underline-offset-2 focus-ring">escribe tu tesis en el Diario</Link>{' '}
+        para comparar después lo que pensabas con lo que pasó.
+      </p>
+    </div>
+  );
+}
+
 /** How the real portfolio did against the indexes, and where the money sits today. */
 export function PerformancePanel() {
   const query = useQuery({ queryKey: queryKeys.investments.performance(), queryFn: ({ signal }) => getPerformance(signal) });
@@ -68,7 +101,7 @@ export function PerformancePanel() {
   if (query.error) {
     return <MissingData reason={apiErrorDetail(query.error, 'No se pudo calcular el rendimiento.')} onRetry={() => void query.refetch()} />;
   }
-  const { performance, allocation } = query.data;
+  const { performance, allocation, parts } = query.data;
   return (
     <div className="grid gap-4 xl:grid-cols-2 xl:items-start">
       <Panel title="Rendimiento contra el mercado"><Comparison data={performance} /></Panel>
@@ -80,6 +113,9 @@ export function PerformancePanel() {
             <Shares title="Mayores posiciones" rows={allocation.by_symbol.slice(0, 5)} label={(key) => key} />
           </div>
         </Panel>
+      ) : null}
+      {performance.since ? (
+        <div className="xl:col-span-2"><Panel title="¿Le gano al índice?"><Parts parts={parts} /></Panel></div>
       ) : null}
     </div>
   );

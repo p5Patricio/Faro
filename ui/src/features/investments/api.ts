@@ -261,6 +261,8 @@ export interface Share {
 
 export interface PerformanceResponse {
   performance: Performance;
+  /** Null without a saved plan; "fuera" is what the plan does not mention. */
+  parts: (Performance & { key: 'indizada' | 'patrimonial' | 'fuera' })[] | null;
   allocation: { by_type: Share[]; by_currency: Share[]; by_symbol: Share[] };
 }
 

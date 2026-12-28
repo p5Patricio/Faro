@@ -29,7 +29,7 @@ from api.dependencies import get_repository
 from brain.finance.currency import BASE_CURRENCY, BIGINT_MAX, normalize_currency, resolve_fx_and_base
 from brain.investments.ledger import LedgerError, compute_ledger, yearly_worksheet
 from brain.investments.market_value import MAX_PRICE_AGE, current_price, ticker_candidates, value_positions
-from brain.investments.performance import allocation, portfolio_performance
+from brain.investments.performance import allocation, performance_by_part, portfolio_performance
 from brain.investments.plan import plan_status, symbol_key
 from brain.simulator.valuation import close_on
 from brain.trading_costs import BROKERS
@@ -342,11 +342,15 @@ def get_plan(
 
 @router.get("/performance")
 def get_performance(repository: InvestmentRepository = Depends(get_investment_repository)):
-    """Return since the first purchase, the same money in each index, and how
-    today's value is spread."""
+    """Return since the first purchase, the same money in each index, how today's value is
+    spread, and the return of each part of the plan (``parts`` is null without a saved plan)."""
     _, transactions, result = _ledger(repository)
     positions = _valued(repository, result.positions, transactions)["positions"]
     closes: dict[str, Any] = {}
+    try:
+        plan = repository.get_plan() if repository.plan_available() else None
+    except RuntimeError:
+        raise HTTPException(status_code=503, detail="No se pudo leer tu plan") from None
     if transactions:
         since = min(row["trade_date"] for row in transactions) - MAX_PRICE_AGE
         try:
@@ -357,6 +361,9 @@ def get_performance(repository: InvestmentRepository = Depends(get_investment_re
         "performance": portfolio_performance(
             transactions, positions, closes, closes.get(FX_TICKER, []), BENCHMARKS, today=_today()
         ),
+        "parts": performance_by_part(
+            transactions, positions, plan["targets"], closes, closes.get(FX_TICKER, []), BENCHMARKS, today=_today()
+        ) if plan else None,
         "allocation": allocation(positions),
         "disclaimer": DISCLAIMER,
     }
