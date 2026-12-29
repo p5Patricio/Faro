@@ -50,8 +50,8 @@ export function ValuationPanel({ portfolioId }: { portfolioId: string }) {
                     <tr key={item.ticker}>
                       <td className="py-2">
                         <span className="font-mono">{item.ticker}</span>
-                        {item.fiscal_year_end ? (
-                          <span className="block text-[11px] text-ink-muted">Año fiscal al {formatShortDate(item.fiscal_year_end)}</span>
+                        {item.income_to ? (
+                          <span className="block text-[11px] text-ink-muted">Utilidad al {formatShortDate(item.income_to)}</span>
                         ) : null}
                       </td>
                       {COLUMNS.map((column) => (

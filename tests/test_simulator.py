@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import numpy as np
 import pandas as pd
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
 
@@ -196,34 +197,30 @@ def test_projection_says_why_when_history_is_short(client: TestClient) -> None:
     assert client.get(f"{url}/projection?years=11").status_code == 422
 
 
-def test_valuation_ratios_skip_meaningless_cases() -> None:
-    from brain.simulator.fundamentals import peer_medians, ratios
-
-    facts = {"NetIncomeLoss": {"value": Decimal(-5)}, "StockholdersEquity": {"value": Decimal(-1)},
-             "EntityCommonStockSharesOutstanding": {"value": Decimal(10)}}
-    assert ratios(facts, Decimal(2)) == {"pe": None, "pb": None, "debt_to_equity": None, "roe": None}
-    assert peer_medians([{"pe": 10.0, "pb": None, "debt_to_equity": 1.0, "roe": 5.0},
-                         {"pe": 30.0, "pb": None, "debt_to_equity": 3.0, "roe": 15.0}]) == {
-        "pe": 20.0, "pb": None, "debt_to_equity": 2.0, "roe": 10.0}
-
-
-def test_valuation_uses_last_fiscal_year_and_latest_balance(
-    client: TestClient, repository: LocalPostgresRepository
+def test_valuation_matches_the_company_card_and_ignores_share_counts_and_old_balances(
+    client: TestClient, db_connection: psycopg.Connection, repository: LocalPostgresRepository
 ) -> None:
     asset_id = repository.get_or_create_asset("ZZUS", asset_class="stock")
+    today = date.today()
 
-    def fact(concept: str, value: int, period_end: str, fiscal_period: str = "FY") -> dict:
+    def fact(concept: str, value: int, days_ago: int, filed_ago: int = 20) -> dict:
+        end = today - timedelta(days=days_ago)
         return {"asset_id": asset_id, "taxonomy": "us-gaap", "concept": concept, "unit": "USD",
-                "period_end": date.fromisoformat(period_end), "fiscal_year": 2025, "fiscal_period": fiscal_period,
-                "filed_date": date(2026, 2, 1), "accession": f"zz-{concept}-{period_end}", "value": value}
+                "period_end": end, "fiscal_year": end.year, "fiscal_period": "FY",
+                "filed_date": today - timedelta(days=filed_ago), "accession": f"zz-{concept}-{days_ago}",
+                "value": value}
 
     repository.upsert_fundamental_facts([
-        fact("NetIncomeLoss", 120, "2025-12-31"),
-        fact("NetIncomeLoss", 999, "2026-01-31", fiscal_period="Q1"),  # quarterly: ignored for P/U
-        fact("StockholdersEquity", 600, "2025-12-31"),
-        fact("LongTermDebt", 300, "2025-12-31"),
-        fact("EntityCommonStockSharesOutstanding", 100, "2025-12-31"),
+        # The annual report lists single quarters: the year is 100, not the 40 of the last one.
+        *(fact("NetIncomeLoss", value, 60 + 91 * n) for n, value in enumerate((40, 30, 20, 10))),
+        fact("StockholdersEquity", 500, 60),
+        fact("LongTermDebt", 250, 60),
+        fact("LongTermDebtNoncurrent", 9, 700, filed_ago=650),  # too old to describe the company today
+        fact("EntityCommonStockSharesOutstanding", 1, 60),  # one share class only
     ])
+    db_connection.execute(
+        "INSERT INTO asset_market_caps (asset_id, market_cap, currency, source) VALUES (%s, 1000, 'USD', 'test')",
+        (asset_id,))
     portfolio = client.post("/api/simulator/portfolios", json={"name": "Valuación"}).json()
     url = f"/api/simulator/portfolios/{portfolio['id']}"
     for ticker in ("ZZUS", "ZZMX.MX"):
@@ -233,7 +230,8 @@ def test_valuation_uses_last_fiscal_year_and_latest_balance(
 
     us, mx = sorted(body["items"], key=lambda item: item["ticker"], reverse=True)
     assert us["metrics"] == {"pe": 10.0, "pb": 2.0, "debt_to_equity": 0.5, "roe": 20.0, "dividend_yield": 0.0}
-    assert us["fiscal_year_end"] == "2025-12-31"
+    assert us["income_to"] == (today - timedelta(days=60)).isoformat()
+    assert body["medians"]["pe"] == 10.0
     assert mx["available"] is False and "SEC" in mx["reason"]
     assert "no una recomendación" in body["note"] and "12 meses" in body["dividend_note"]
 

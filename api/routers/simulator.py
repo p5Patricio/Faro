@@ -19,12 +19,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from api.dependencies import get_repository
+from api.routers.company import describe_companies
 from brain.botlab.engine import usable
 from brain.finance.currency import BIGINT_MAX
 from brain.simulator.dosing import DosingConfig, DosingError, compare
-from brain.simulator.fundamentals import ANNUAL_ONLY, FACT_CONCEPTS, peer_medians, ratios
 from brain.simulator.projection import MIN_HISTORY_DAYS, mix_returns, project
 from brain.simulator.valuation import SimTrade, SimulationError, currency_for, format_quantity, simulate
+from collector.company_repository import CompanyRepository
 from collector.local_repository import LocalPostgresRepository
 from collector.simulator_repository import SimulatorRepository
 
@@ -55,10 +56,10 @@ class TradePayload(BaseModel):
 
 def get_simulator_repository(
     repository: LocalPostgresRepository | None = Depends(get_repository),
-) -> SimulatorRepository:
+) -> CompanyRepository:
     if repository is None:
         raise HTTPException(status_code=503, detail=_UNAVAILABLE)
-    simulator = SimulatorRepository(pool=repository.pool, connection=repository.connection)
+    simulator = CompanyRepository(pool=repository.pool, connection=repository.connection)
     try:
         ready = simulator.tables_exist()
     except RuntimeError:
@@ -200,10 +201,12 @@ def compare_dosing(payload: DosingPayload, repository: SimulatorRepository = Dep
         raise HTTPException(status_code=422, detail=str(error)) from None
 
 
+VALUATION_METRICS = ("pe", "pb", "debt_to_equity", "roe")
 VALUATION_NOTE = (
-    "Métricas informativas, no una recomendación. Usan la utilidad del último año fiscal y el último balance "
-    "reportados a la SEC, contra el precio de cierre más reciente; la mediana es la de las empresas del S&P 100 "
-    "con datos."
+    "Métricas informativas, no una recomendación. Usan la utilidad de los últimos 12 meses y el último balance "
+    "reportados a la SEC, contra el valor de mercado más reciente de la empresa (Yahoo Finance); la mediana es la "
+    "de las empresas del S&P 100 con datos. En bancos y financieras no se muestra la deuda, porque ahí no "
+    "significa lo mismo."
 )
 NO_SEC_DATA = (
     "La SEC solo publica estados financieros de empresas de EE. UU.; para emisoras mexicanas, FIBRAs, ETFs y "
@@ -225,11 +228,11 @@ def _dividend_yield(total: Decimal | None, close: Decimal) -> float | None:
 
 
 @router.get("/portfolios/{portfolio_id}/valuation")
-def get_valuation(portfolio_id: uuid.UUID, repository: SimulatorRepository = Depends(get_simulator_repository)):
+def get_valuation(portfolio_id: uuid.UUID, repository: CompanyRepository = Depends(get_simulator_repository)):
     _require_portfolio(repository, portfolio_id)
     try:
         tickers = sorted({row["ticker"] for row in repository.get_trades(str(portfolio_id))})
-        facts = repository.latest_facts(FACT_CONCEPTS, ANNUAL_ONLY)
+        facts, _, companies = describe_companies(repository, set(tickers), date.today())
         closes = repository.latest_closes(sorted(set(facts) | set(tickers)))
         dividends = repository.trailing_dividends(sorted(set(facts) | set(tickers)), date.today() - timedelta(days=365))
     except RuntimeError:
@@ -242,12 +245,13 @@ def get_valuation(portfolio_id: uuid.UUID, repository: SimulatorRepository = Dep
         return _dividend_yield(dividends.get(ticker, Decimal(0)), closes[ticker][1])
 
     peers = {
-        ticker: {**ratios(facts[ticker], closes[ticker][1]), "dividend_yield": dividend_yield(ticker)}
+        ticker: {**{key: companies[ticker][key] for key in VALUATION_METRICS}, "dividend_yield": dividend_yield(ticker)}
         for ticker in facts if ticker in closes
     }
-    medians = peer_medians(list(peers.values()))
-    yields = [value for peer in peers.values() if (value := peer["dividend_yield"]) is not None]
-    medians["dividend_yield"] = round(median(yields), 2) if yields else None
+    medians = {}
+    for key in (*VALUATION_METRICS, "dividend_yield"):
+        known = [value for peer in peers.values() if (value := peer[key]) is not None]
+        medians[key] = round(median(known), 2) if known else None
     items = []
     for ticker in tickers:
         if ticker not in peers:
@@ -257,7 +261,7 @@ def get_valuation(portfolio_id: uuid.UUID, repository: SimulatorRepository = Dep
         day, close = closes[ticker]
         items.append({
             "ticker": ticker, "available": True, "price": str(close), "price_date": day,
-            "fiscal_year_end": facts[ticker].get("NetIncomeLoss", {}).get("period_end"),
+            "income_to": (companies[ticker]["income"] or {}).get("period_end"),
             "metrics": peers[ticker], "dividend_yield": peers[ticker]["dividend_yield"],
         })
     return {"items": items, "medians": medians, "note": VALUATION_NOTE,
