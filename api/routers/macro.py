@@ -20,6 +20,8 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 
 from api.dependencies import get_repository
+from collector.country_catalog import COUNTRIES, INDICATORS
+from collector.country_repository import CountryRepository
 from collector.local_repository import LocalPostgresRepository
 from collector.macro_catalog import SECTIONS, SERIES_BY_ID, MacroSeries
 from collector.macro_repository import MacroRepository
@@ -117,4 +119,39 @@ def get_macro_overview(repository: MacroRepository | None = Depends(get_macro_re
             for key, label, ids in SECTIONS
         ],
         "real_rate": _real_rate(items_by_id),
+    }
+
+
+_COUNTRIES_MISSING = "El comparador de países no está disponible: falta aplicar la migración 0027."
+
+
+def get_country_repository(
+    repository: LocalPostgresRepository | None = Depends(get_repository),
+) -> CountryRepository:
+    if repository is None:
+        raise HTTPException(status_code=503, detail="Base de datos no disponible para el comparador de países")
+    return CountryRepository(pool=repository.pool, connection=repository.connection)
+
+
+@router.get("/macro/countries")
+def get_countries(repository: CountryRepository = Depends(get_country_repository)) -> dict[str, Any]:
+    """The last finished year of each country, in alphabetical order and without a score.
+    A figure the IMF does not publish is ``null``, never zero."""
+    year = datetime.now(tz=UTC).year - 1
+    try:
+        if not repository.tables_exist():
+            raise HTTPException(status_code=503, detail=_COUNTRIES_MISSING)
+        rows = repository.values_of(year)
+    except RuntimeError as error:
+        logger.warning("endpoint=get_countries database error: %s: %s", type(error).__name__, error)
+        raise HTTPException(status_code=503, detail="No se pudieron leer los datos por país") from None
+    found = {(row["country"], row["indicator"]): float(row["value"]) for row in rows}
+    return {
+        "year": year,
+        "editions": sorted({row["edition"] for row in rows}),
+        "countries": [
+            {"code": country.code, "name": country.name, "etfs": list(country.etfs),
+             **{key: found.get((country.code, indicator)) for indicator, key in INDICATORS.items()}}
+            for country in COUNTRIES
+        ] if rows else [],
     }

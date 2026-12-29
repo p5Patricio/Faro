@@ -58,6 +58,7 @@ export const queryKeys = {
   macro: {
     all: ['macro'] as const,
     overview: () => ['macro', 'overview'] as const,
+    countries: () => ['macro', 'countries'] as const,
   },
   etfGuide: () => ['etf-guide'] as const,
   heatmap: {

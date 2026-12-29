@@ -53,7 +53,7 @@ INFERENCE_JOB_REPORT_NAME = "inference_job.json"
 # they run, are logged, and are otherwise ignored. The macro data job is
 # optional (it skips by itself until db/migrations/0014 is applied), and so is
 # the market-cap job (it skips until db/migrations/0015 is applied).
-NON_FATAL_STEPS = frozenset({"macro", "market_cap", "dividends"})
+NON_FATAL_STEPS = frozenset({"macro", "market_cap", "dividends", "countries"})
 
 Runner = Callable[..., Any]
 
@@ -106,6 +106,8 @@ def steps_for_job(job: str) -> list[str]:
         steps.append("market_cap")
         # Dividend history changes a few times a year per ticker; weekly as well.
         steps.append("dividends")
+        # Downloads something only when the IMF publishes a new edition, twice a year.
+        steps.append("countries")
     return steps
 
 
@@ -192,6 +194,10 @@ def build_dividends_argv(ns: argparse.Namespace, reports_dir: Path) -> list[str]
     return ["--out", str(reports_dir / "dividend_job.json")]
 
 
+def build_countries_argv(ns: argparse.Namespace, reports_dir: Path) -> list[str]:
+    return ["--out", str(reports_dir / "country_job.json")]
+
+
 _STEP_BUILDERS: dict[str, tuple[str, Callable[[argparse.Namespace, Path], list[str]]]] = {
     "market_data": ("ops.run_market_data_job", build_market_data_argv),
     "retraining": ("brain.run_retraining_job", build_retraining_argv),
@@ -200,6 +206,7 @@ _STEP_BUILDERS: dict[str, tuple[str, Callable[[argparse.Namespace, Path], list[s
     "macro": ("collector.run_macro_job", build_macro_argv),
     "market_cap": ("collector.run_market_cap_job", build_market_cap_argv),
     "dividends": ("collector.run_dividend_job", build_dividends_argv),
+    "countries": ("collector.run_country_job", build_countries_argv),
 }
 
 
