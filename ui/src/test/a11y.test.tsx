@@ -182,6 +182,7 @@ const FIXTURES: Record<string, unknown> = {
   '/ai/status': { configured: true, models: [], window_timezone: 'America/Los_Angeles' },
   '/finance/summary': { ...FINANCE_SUMMARY, history: [{ month: '2026-11', income_cents: 5_000_000, spending_cents: 2_200_000 }] },
   '/investments/performance': {
+    parts: null,
     performance: {
       since: '2025-01-02',
       put_in_mxn_cents: 100_000,

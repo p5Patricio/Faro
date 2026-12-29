@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 
 from api.main import app, get_repository
 from api.routers import investments
-from brain.investments.performance import allocation, portfolio_performance, xirr
+from brain.investments.performance import allocation, performance_by_part, portfolio_performance, xirr
 from collector.local_repository import LocalPostgresRepository
 
 START = date(2025, 1, 2)
@@ -70,6 +70,18 @@ def test_index_without_prices_or_emptied_by_withdrawals_has_no_figure() -> None:
     assert early["benchmarks"][0]["value_mxn_cents"] is None
 
 
+def test_each_part_of_the_plan_is_measured_apart_and_so_is_what_is_outside() -> None:
+    operations = [op("buy", 1_000, symbol="FONDO"), op("buy", 2_000, symbol="ACME *"), op("buy", 500, symbol="OTRA")]
+    positions = [held(1_050, "FONDO"), held(3_000, "ACME *"), held(400, "OTRA")]
+    targets = [{"symbol": "FONDO", "sleeve": "indizada"}, {"symbol": "ACME", "sleeve": "patrimonial"}]
+    closes = {IPC: [(START, Decimal(100)), (TODAY, Decimal(110))]}
+    parts = performance_by_part(operations, positions, targets, closes, [], [IPC], today=TODAY)
+    assert [(part["key"], part["gain_mxn_cents"], part["benchmarks"][0]["difference_mxn_cents"]) for part in parts] == [
+        ("indizada", 50, -50), ("patrimonial", 1_000, 800), ("fuera", -100, -150)]
+    empty = performance_by_part(operations[:1], positions[:1], targets, closes, [], [IPC], today=TODAY)
+    assert [(part["key"], part["value_mxn_cents"]) for part in empty] == [("indizada", 1_050), ("patrimonial", None)]
+
+
 def test_allocation_by_type_currency_and_symbol_ignores_unvalued() -> None:
     result = allocation([held(600), held(300, "SPY", "SPY", "etf"), held(100, "FONDO", None, "fondo"), held(None, "X")])
     assert [(row["key"], row["pct"]) for row in result["by_type"]] == [("accion_mx", 60), ("etf", 30), ("fondo", 10)]
@@ -104,6 +116,12 @@ def test_scenario_a_fund_is_valued_with_the_typed_price_until_it_gets_old(
     body = client.get("/api/investments/performance").json()
     assert body["performance"]["annual_return_pct"] == 15.0
     assert body["allocation"]["by_type"][0]["key"] == "fondo"
+    assert body["parts"] is None
+    client.put("/api/investments/plan", json={
+        "monthly_cents": 100_000, "broker": "gbm",
+        "targets": [{"symbol": "FONDOX", "instrument_type": "fondo", "sleeve": "indizada", "target_pct": "100"}]})
+    parts = client.get("/api/investments/performance").json()["parts"]
+    assert [(part["key"], part["value_mxn_cents"]) for part in parts] == [("indizada", 115_000), ("patrimonial", None)]
 
     monkeypatch.setattr(investments, "_today", lambda: date(2026, 6, 1))
     assert client.get("/api/investments/positions").json()["positions"][0]["market"]["status"] == "no_price"

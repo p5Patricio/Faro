@@ -20,10 +20,12 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from brain.investments.market_value import price_mxn
+from brain.investments.plan import SLEEVES, symbol_key
 from brain.simulator.valuation import PriceSeries, currency_for
 
 # Annualizing a few months exaggerates them, so shorter histories get no yearly rate.
 MIN_DAYS_TO_ANNUALIZE = 365
+OUTSIDE = "fuera"  # instruments the user owns that the plan does not mention
 Flow = tuple[date, int]  # MXN cents from the user's point of view: negative = money put in
 
 
@@ -120,6 +122,30 @@ def portfolio_performance(
         "value_mxn_cents": value, "gain_mxn_cents": value + sum(cents for _, cents in flows),
         "annual_return_pct": annual(value), "benchmarks": comparison,
     }
+
+
+def performance_by_part(
+    operations: Iterable[Mapping[str, Any]], positions: Iterable[Mapping[str, Any]],
+    targets: Iterable[Mapping[str, Any]], closes: Mapping[str, PriceSeries], fx: PriceSeries,
+    benchmarks: Iterable[str], *, today: date,
+) -> list[dict[str, Any]]:
+    """The same figures for each part of the saved plan, and apart for what is outside it:
+    putting that in either part would credit or blame the plan for something it did not choose."""
+    sleeves = {symbol_key(row["symbol"]): row["sleeve"] for row in targets}
+    indexes = list(benchmarks)
+
+    def split(rows: Iterable[Mapping[str, Any]]) -> dict[str, list[Mapping[str, Any]]]:
+        groups: dict[str, list[Mapping[str, Any]]] = {key: [] for key in (*SLEEVES, OUTSIDE)}
+        for row in rows:
+            groups[sleeves.get(symbol_key(str(row["symbol"])), OUTSIDE)].append(row)
+        return groups
+
+    own_operations, own_positions = split(operations), split(positions)
+    return [
+        {"key": key, **portfolio_performance(own_operations[key], own_positions[key], closes, fx, indexes, today=today)}
+        for key in (*SLEEVES, OUTSIDE)
+        if key != OUTSIDE or any(row["kind"] == "buy" for row in own_operations[key])
+    ]
 
 
 def allocation(positions: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
