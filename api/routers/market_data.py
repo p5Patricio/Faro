@@ -12,6 +12,7 @@ from api.dependencies import get_repository
 from api.errors import database_unavailable, log_repo_error
 from api.services.predictions import format_prediction_analysis
 from api.services.risk_profile import apply_user_risk_profile_to_prediction
+from brain.etf_guide import load_guide
 from brain.logic import generate_signals
 from collector.local_repository import LocalPostgresRepository
 from collector.universe import PRICE_ONLY_ASSET_CLASSES, load_universe_document, universe_disclosure
@@ -64,6 +65,21 @@ def get_universe() -> dict[str, Any]:
         )
         return dict(INCOMPLETE_UNIVERSE_DISCLOSURE)
     return universe_disclosure(doc)
+
+
+# Read on 2026-12-28; the page was last reviewed by the IRS on 2026-11-23.
+ESTATE_TAX = {
+    "threshold_usd": 60_000,
+    "checked_on": "2026-12-28",
+    "source": "https://www.irs.gov/individuals/international-taxpayers/"
+              "some-nonresidents-with-us-assets-must-file-estate-tax-returns",
+}
+
+
+@router.get("/etf-guide")
+def get_etf_guide() -> dict[str, Any]:
+    """What each catalog ETF follows, charges and holds. Reference data, no database."""
+    return {**load_guide(), "estate_tax": ESTATE_TAX}
 
 
 @router.get("/prices/{ticker}")
