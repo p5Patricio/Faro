@@ -10,6 +10,7 @@ import { queryKeys } from '../../lib/queryKeys.ts';
 import { BASE_CURRENCY, formatCents, formatDateOnly, formatShortDate } from '../finance/lib/format.ts';
 import { addTrade, createPortfolio, deletePortfolio, deleteTrade, getPortfolio, listPortfolios, type SimDetail, type SimPortfolio } from './api.ts';
 import { CompareChart } from './CompareChart.tsx';
+import { DosingPanel } from './DosingPanel.tsx';
 import { ProjectionPanel } from './ProjectionPanel.tsx';
 import { ValuationPanel } from './ValuationPanel.tsx';
 
@@ -256,6 +257,7 @@ export function SimulatorPage() {
       ) : detail.data ? (
         <PortfolioDetail data={detail.data} onDeleted={() => setSelected(null)} />
       ) : null}
+      <DosingPanel />
     </div>
   );
 }

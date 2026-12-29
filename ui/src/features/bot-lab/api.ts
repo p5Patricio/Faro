@@ -4,6 +4,7 @@ import { API_BASE_URL } from '../../lib/apiBase.ts';
 export const BOT_LAB_URL = `${API_BASE_URL}/bot-lab`;
 
 export type BrokerKey = 'gbm' | 'ibkr' | 'alpaca' | 'bitso';
+export const BROKERS: Record<BrokerKey, string> = { gbm: 'GBM', ibkr: 'Interactive Brokers', alpaca: 'Alpaca', bitso: 'Bitso (cripto)' };
 export type Strategy = 'trend' | 'momentum' | 'rebalance' | 'model';
 export type Market = 'us' | 'mx';
 

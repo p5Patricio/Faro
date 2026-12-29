@@ -82,6 +82,8 @@ EXPORT_TABLES: tuple[str, ...] = (
     "investment_manual_prices",
     "investment_transactions",
     "investment_decisions",
+    "investment_plan",
+    "investment_plan_targets",
     "cfdi_documents",
     "retention_documents",
     "risk_profiles",
