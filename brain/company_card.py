@@ -209,6 +209,7 @@ def describe(
     return {
         "sector": sector, "pe": pe, "income": income, "loss": income is not None and not earns, "growth": growth,
         "payback_years": payback_years(pe),
+        "pb": round(float(market_cap / equity["value"]), 2) if market_cap and equity and positive else None,
         "payback_years_growing": payback_years(pe, growth["pct"]) if growth else None,
         "roe": round(float(income["value"] / equity["value"]) * 100, 1) if income and equity and positive else None,
         "debt_to_equity": round(float(debt["value"] / equity["value"]), 2) if debt and equity and positive and not bank

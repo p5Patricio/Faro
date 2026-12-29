@@ -90,7 +90,7 @@ export interface SimValuation {
         available: true;
         price: string;
         price_date: string;
-        fiscal_year_end: string | null;
+        income_to: string | null;
         metrics: Record<MetricKey, number | null>;
         dividend_yield: number | null;
       }

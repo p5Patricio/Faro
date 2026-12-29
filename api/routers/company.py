@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 from datetime import date, timedelta
+from decimal import Decimal
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -47,15 +48,29 @@ def get_company_repository(
     return CompanyRepository(pool=repository.pool, connection=repository.connection)
 
 
+def describe_companies(
+    repository: CompanyRepository, extra: set[str], today: date
+) -> tuple[dict[str, dict[str, list[Any]]], dict[str, tuple[date, Decimal]], dict[str, dict[str, Any]]]:
+    """(filings, market values, figures) of the S&P 100 and ``extra``. The Simulator uses it too,
+    so both screens show the same numbers."""
+    tickers = sorted(extra | set(SECTOR_BY_TICKER))
+    facts = repository.facts_since(tickers, CONCEPTS, today - FACTS_WINDOW)
+    caps = repository.market_caps_since(tickers, today - MARKET_CAP_WINDOW)
+    figures = {
+        key: describe(facts.get(key, {}), caps[key][1] if key in caps else None, SECTOR_BY_TICKER.get(key), today)
+        for key in tickers
+    }
+    return facts, caps, figures
+
+
 @router.get("/company/{ticker}")
 def get_company(ticker: str, repository: CompanyRepository = Depends(get_company_repository)) -> dict[str, Any]:
     ticker = ticker.strip().upper()
     if ticker not in SECTOR_BY_TICKER:
         return {"ticker": ticker, "available": False, "reason": NO_DATA}
-    today, tickers = date.today(), sorted(SECTOR_BY_TICKER)
+    today = date.today()
     try:
-        facts = repository.facts_since(tickers, CONCEPTS, today - FACTS_WINDOW)
-        caps = repository.market_caps_since(tickers, today - MARKET_CAP_WINDOW)
+        facts, caps, peers = describe_companies(repository, set(), today)
         close = repository.latest_closes([ticker]).get(ticker)
         dividends = repository.trailing_dividends([ticker], today - timedelta(days=365))
         score = None
@@ -70,10 +85,6 @@ def get_company(ticker: str, repository: CompanyRepository = Depends(get_company
     if close and close[1] > 0 and dividends is not None:
         # No dividend row in twelve months means it paid nothing, not that the data is missing.
         dividend_yield = round(float(dividends.get(ticker, 0) / close[1]) * 100, 2)
-    peers = {
-        key: describe(facts.get(key, {}), caps[key][1] if key in caps else None, sector, today)
-        for key, sector in SECTOR_BY_TICKER.items()
-    }
     company = peers[ticker] = describe(
         facts.get(ticker, {}), caps[ticker][1] if ticker in caps else None, SECTOR_BY_TICKER[ticker], today,
         piotroski=None if score is None or math.isnan(score) else score, dividend_yield=dividend_yield,
