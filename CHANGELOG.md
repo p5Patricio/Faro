@@ -6,6 +6,7 @@ All notable project changes should be documented here.
 
 ### Added
 
+- TradingView advanced chart as an option beside the Faro chart in Señales. Tickers map to their exchange in `tradingViewSymbol.ts`, each one checked against TradingView.
 - TradingView heatmap in Mapa de calor (S&P 500, Mexico through BIVA, Canada, US ETFs and crypto), next to the map and table drawn with Faro data. Widgets load in an isolated cross-origin iframe (`ui/src/components/TradingViewFrame.tsx`), never through TradingView scripts in the page.
 - Country flags in Panorama: each market group (EE.UU., México, Canadá, China y Hong Kong) shows its flag(s) beside the title, and currency pairs and US rates show the flags they link. SVG via `country-flag-icons` (MIT), not emoji, because Windows draws flag emoji as two letters.
 - Full visual UI redesign (PRs #31–#42): responsive full-width layout; AppShell with `StaggeredMenu` sidebar and URL-based routing (`/`, `/mercados`, `/panorama`, `/macro`, `/mapa-de-calor`, `/finanzas`, `/inversiones`, `/telegram`); light and dark themes with `SquishSwitch`, circular expanding transition, and `SlicedWaves` background; home dashboard with `SplitText` greeting, `Magic Bento` summary grid, scheduled-analysis `Counter`, and status cards; dedicated Telegram bot control page with interactive notification rule switches (`PUT /api/telegram/rules/{rule_id}`); standardized Tabler icons (`@tabler/icons-react`) with `WarmTooltip`; Rosen Charts integration for all standard charts and restyled TradingView candlesticks with custom tooltip (ECharts removed).
