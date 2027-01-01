@@ -6,6 +6,7 @@ All notable project changes should be documented here.
 
 ### Added
 
+- TradingView notice and link under the charts drawn with `lightweight-charts`, as its licence asks.
 - Buscador tab in Mercados: TradingView stock screener for the US, Mexico and Canada.
 - Economic calendar for Mexico and the US in Macro (TradingView widget).
 - TradingView advanced chart as an option beside the Faro chart in Señales. Tickers map to their exchange in `tradingViewSymbol.ts`, each one checked against TradingView.

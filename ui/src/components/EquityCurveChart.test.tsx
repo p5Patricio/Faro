@@ -102,6 +102,9 @@ describe('EquityCurveChart', () => {
 
   it('applies Rosen-like styling, shows equity and drawdown in tooltip, and cleans up on unmount', () => {
     const { unmount } = render(<EquityCurveChart data={SAMPLE_EQUITY} />);
+    // The chart library's licence asks for its notice and a link on the page.
+    expect(screen.getByText(/TradingView Lightweight Charts™/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'TradingView, Inc.' })).toHaveAttribute('href', 'https://www.tradingview.com/');
 
     expect(mockCreateChart).toHaveBeenCalledTimes(1);
     const chartOptions = mockCreateChart.mock.calls[0][1];

@@ -125,6 +125,9 @@ describe('FinancialChart', () => {
 
   it('defaults to candlestick mode with volume histogram, Rosen styling, and signal markers', () => {
     render(<FinancialChart data={SAMPLE_PRICES} signals={SAMPLE_SIGNALS} />);
+    // The chart library's licence asks for its notice and a link on the page.
+    expect(screen.getByText(/TradingView Lightweight Charts™/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'TradingView, Inc.' })).toHaveAttribute('href', 'https://www.tradingview.com/');
 
     expect(screen.getByRole('button', { name: 'Velas' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Área' })).toHaveAttribute('aria-pressed', 'false');
