@@ -1,15 +1,25 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { IconChartBar, IconCoin } from '@tabler/icons-react';
 import type { PricePoint } from '../../../components/FinancialChart';
+import { TradingViewFrame } from '../../../components/TradingViewFrame.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { MissingData } from '../../../components/ui/MissingData.tsx';
+import { SegmentedControl, type SegmentOption } from '../../../components/ui/SegmentedControl.tsx';
 import { formatCurrency, formatShortDate } from '../format.ts';
+import { tradingViewSymbol } from '../tradingViewSymbol.ts';
 import type { Signal } from '../types.ts';
 import { ChartLoadingState, MetricLabel } from './MarketPrimitives.tsx';
 
 const FinancialChart = lazy(() =>
   import('../../../components/FinancialChart').then((module) => ({ default: module.FinancialChart })),
 );
+
+type ChartSource = 'faro' | 'tradingview';
+
+const CHART_SOURCES: SegmentOption<ChartSource>[] = [
+  { value: 'faro', label: 'Faro' },
+  { value: 'tradingview', label: 'TradingView' },
+];
 
 function PriceSnapshot({ prices }: { prices: PricePoint[] }) {
   const latest = prices[0];
@@ -43,6 +53,7 @@ export function PricePanel({
   error?: string;
   onRetry: () => void;
 }) {
+  const [source, setSource] = useState<ChartSource>('faro');
   const latest = prices[0];
   const oldest = prices[prices.length - 1];
   const asOf = latest?.timestamp ? formatShortDate(latest.timestamp) : null;
@@ -57,36 +68,56 @@ export function PricePanel({
           </p>
           {asOf ? <p className="mt-0.5 text-xs text-ink-muted">Último cierre {asOf}</p> : null}
         </div>
-        <PriceSnapshot prices={prices} />
+        <div className="flex flex-wrap items-center gap-2">
+          {ticker ? (
+            <SegmentedControl label="Gráfica" idPrefix="price-chart" value={source} onChange={setSource} options={CHART_SOURCES} className="w-fit" />
+          ) : null}
+          <PriceSnapshot prices={prices} />
+        </div>
       </div>
-      {prices.length > 0 ? (
-        <>
-          <p className="sr-only">
-            Gráfico de precio de {ticker || 'el activo'}
-            {oldest?.timestamp && latest?.timestamp
-              ? `, del ${formatShortDate(oldest.timestamp)} al ${formatShortDate(latest.timestamp)}`
-              : ''}
-            {latest ? `. Último cierre ${formatCurrency(Number(latest.close))}.` : '.'}
-          </p>
-          <Suspense fallback={<ChartLoadingState height={420} />}>
-            <FinancialChart data={prices} signals={signals} />
-          </Suspense>
-        </>
-      ) : error ? (
-        <MissingData
-          reason={error}
-          hint="Vuelve a intentarlo cuando el servicio esté disponible."
-          onRetry={onRetry}
-          className="min-h-[420px] justify-center"
-        />
-      ) : (
-        <EmptyState
-          icon={<IconChartBar aria-hidden="true" size={24} stroke={1.75} />}
-          title="Aún no hay historial de precios"
-          hint="Los precios de este activo se descargan automáticamente cada día a las 06:20."
-          className="min-h-[420px] justify-center"
-        />
-      )}
+      <div role="tabpanel" id={`price-chart-panel-${source}`} aria-labelledby={ticker ? `price-chart-tab-${source}` : undefined}>
+        {source === 'tradingview' && ticker ? (
+          <div className="space-y-2">
+            <TradingViewFrame
+              widget="advanced-chart"
+              title={`Gráfica de ${ticker} en TradingView`}
+              symbol={tradingViewSymbol(ticker)}
+              settings={{ interval: 'D', timezone: 'America/Mexico_City', allow_symbol_change: false }}
+              className="h-[560px]"
+            />
+            <p className="text-xs text-ink-muted">
+              Trae indicadores y otros periodos, pero no las señales de Faro. Sus precios pueden diferir un poco de los de Faro.
+            </p>
+          </div>
+        ) : prices.length > 0 ? (
+          <>
+            <p className="sr-only">
+              Gráfico de precio de {ticker || 'el activo'}
+              {oldest?.timestamp && latest?.timestamp
+                ? `, del ${formatShortDate(oldest.timestamp)} al ${formatShortDate(latest.timestamp)}`
+                : ''}
+              {latest ? `. Último cierre ${formatCurrency(Number(latest.close))}.` : '.'}
+            </p>
+            <Suspense fallback={<ChartLoadingState height={420} />}>
+              <FinancialChart data={prices} signals={signals} />
+            </Suspense>
+          </>
+        ) : error ? (
+          <MissingData
+            reason={error}
+            hint="Vuelve a intentarlo cuando el servicio esté disponible."
+            onRetry={onRetry}
+            className="min-h-[420px] justify-center"
+          />
+        ) : (
+          <EmptyState
+            icon={<IconChartBar aria-hidden="true" size={24} stroke={1.75} />}
+            title="Aún no hay historial de precios"
+            hint="Los precios de este activo se descargan automáticamente cada día a las 06:20."
+            className="min-h-[420px] justify-center"
+          />
+        )}
+      </div>
     </section>
   );
 }
