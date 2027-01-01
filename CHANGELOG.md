@@ -6,6 +6,7 @@ All notable project changes should be documented here.
 
 ### Added
 
+- Buscador tab in Mercados: TradingView stock screener for the US, Mexico and Canada.
 - Economic calendar for Mexico and the US in Macro (TradingView widget).
 - TradingView advanced chart as an option beside the Faro chart in Señales. Tickers map to their exchange in `tradingViewSymbol.ts`, each one checked against TradingView.
 - TradingView heatmap in Mapa de calor (S&P 500, Mexico through BIVA, Canada, US ETFs and crypto), next to the map and table drawn with Faro data. Widgets load in an isolated cross-origin iframe (`ui/src/components/TradingViewFrame.tsx`), never through TradingView scripts in the page.
