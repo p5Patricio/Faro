@@ -9,6 +9,7 @@ import { HeatmapDashboard } from '../features/heatmap/HeatmapDashboard.tsx';
 import { HeatmapPage } from '../features/heatmap/HeatmapPage.tsx';
 import { HomePage } from '../features/home/HomePage.tsx';
 import { InvestmentsDashboard } from '../features/investments/InvestmentsDashboard.tsx';
+import { ScreenerPage } from '../features/screener/ScreenerPage.tsx';
 import { MacroPage } from '../features/macro/MacroPage.tsx';
 import { MarketsPage } from '../features/markets-detail/MarketsPage.tsx';
 import { MarketsOverview } from '../features/markets/MarketsOverview.tsx';
@@ -272,6 +273,7 @@ const PAGES: Array<[string, () => ReactElement, () => Promise<unknown>]> = [
   ['Macro', () => <MacroPage />, () => screen.findByText('Inflación anual México (INPC)')],
   ['Mapa de calor', () => <HeatmapDashboard />, () => screen.findByRole('group', { name: /Mapa de calor del mercado/ })],
   ['Mapa de TradingView', () => <HeatmapPage />, () => screen.findByTitle('Mapa de calor: S&P 500')],
+  ['Buscador', () => <ScreenerPage />, () => screen.findByTitle('Buscador de acciones: EE. UU.')],
   ['Finanzas', () => <FinanceDashboard />, () => screen.findByRole('tablist')],
   ['Inversiones', () => <InvestmentsDashboard />, () => Promise.all([screen.findAllByText('SPY'), screen.findByText('Dónde está tu dinero'), screen.findByText('Editar plan')])],
   ['Telegram', () => <TelegramPage />, () => screen.findByText('MSFT cambió a BUY')],

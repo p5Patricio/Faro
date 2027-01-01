@@ -38,6 +38,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Panorama', to: '/mercados/panorama' },
       { label: 'Macro', to: '/mercados/macro' },
       { label: 'Mapa de calor', to: '/mercados/mapa-de-calor' },
+      { label: 'Buscador', to: '/mercados/buscador' },
       { label: 'ETFs', to: '/mercados/etfs' },
       { label: 'Simulador', to: '/mercados/simulador' },
       { label: 'Bots', to: '/mercados/bots' },

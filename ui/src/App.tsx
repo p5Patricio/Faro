@@ -27,6 +27,9 @@ const SimulatorPage = lazy(() =>
 const HeatmapPage = lazy(() =>
   import('./features/heatmap/HeatmapPage.tsx').then((module) => ({ default: module.HeatmapPage })),
 );
+const ScreenerPage = lazy(() =>
+  import('./features/screener/ScreenerPage.tsx').then((module) => ({ default: module.ScreenerPage })),
+);
 const MarketsOverview = lazy(() =>
   import('./features/markets/MarketsOverview.tsx').then((module) => ({ default: module.MarketsOverview })),
 );
@@ -86,6 +89,7 @@ export function AppRoutes() {
           <Route path="panorama" element={page(<MarketsOverview />)} />
           <Route path="macro" element={page(<MacroPage />)} />
           <Route path="mapa-de-calor" element={page(<HeatmapPage />, 560)} />
+          <Route path="buscador" element={page(<ScreenerPage />, 560)} />
           <Route path="etfs" element={page(<EtfGuidePage />)} />
           <Route path="simulador" element={page(<SimulatorPage />)} />
           <Route path="bots" element={page(<BotLabPage />)} />
