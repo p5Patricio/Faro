@@ -6,6 +6,7 @@ All notable project changes should be documented here.
 
 ### Added
 
+- Economic calendar for Mexico and the US in Macro (TradingView widget).
 - TradingView advanced chart as an option beside the Faro chart in Señales. Tickers map to their exchange in `tradingViewSymbol.ts`, each one checked against TradingView.
 - TradingView heatmap in Mapa de calor (S&P 500, Mexico through BIVA, Canada, US ETFs and crypto), next to the map and table drawn with Faro data. Widgets load in an isolated cross-origin iframe (`ui/src/components/TradingViewFrame.tsx`), never through TradingView scripts in the page.
 - Country flags in Panorama: each market group (EE.UU., México, Canadá, China y Hong Kong) shows its flag(s) beside the title, and currency pairs and US rates show the flags they link. SVG via `country-flag-icons` (MIT), not emoji, because Windows draws flag emoji as two letters.
