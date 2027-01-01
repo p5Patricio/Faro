@@ -6,6 +6,7 @@ import { axe } from 'vitest-axe';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FinanceDashboard } from '../features/finance/FinanceDashboard.tsx';
 import { HeatmapDashboard } from '../features/heatmap/HeatmapDashboard.tsx';
+import { HeatmapPage } from '../features/heatmap/HeatmapPage.tsx';
 import { HomePage } from '../features/home/HomePage.tsx';
 import { InvestmentsDashboard } from '../features/investments/InvestmentsDashboard.tsx';
 import { MacroPage } from '../features/macro/MacroPage.tsx';
@@ -270,6 +271,7 @@ const PAGES: Array<[string, () => ReactElement, () => Promise<unknown>]> = [
   ['Panorama', () => <MarketsOverview />, () => screen.findByText('S&P 500')],
   ['Macro', () => <MacroPage />, () => screen.findByText('Inflación anual México (INPC)')],
   ['Mapa de calor', () => <HeatmapDashboard />, () => screen.findByRole('group', { name: /Mapa de calor del mercado/ })],
+  ['Mapa de TradingView', () => <HeatmapPage />, () => screen.findByTitle('Mapa de calor: S&P 500')],
   ['Finanzas', () => <FinanceDashboard />, () => screen.findByRole('tablist')],
   ['Inversiones', () => <InvestmentsDashboard />, () => Promise.all([screen.findAllByText('SPY'), screen.findByText('Dónde está tu dinero'), screen.findByText('Editar plan')])],
   ['Telegram', () => <TelegramPage />, () => screen.findByText('MSFT cambió a BUY')],
@@ -288,7 +290,8 @@ describe('accessibility (axe)', () => {
 
     // `color-contrast` is disabled only because jsdom has no layout/computed colors, so axe
     // cannot evaluate it. Contrast is guarded by design tokens and heatmapColors.test.ts.
-    const results = await axe(container, { rules: { 'color-contrast': { enabled: false } } });
+    // `iframes` is off because the TradingView frames are another site that jsdom never loads.
+    const results = await axe(container, { iframes: false, rules: { 'color-contrast': { enabled: false } } });
     expect(results).toHaveNoViolations();
   });
 });
