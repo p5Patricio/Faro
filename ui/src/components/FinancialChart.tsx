@@ -14,6 +14,7 @@ import {
   type SeriesMarker,
   type Time,
 } from 'lightweight-charts';
+import { LightweightChartsCredit } from './LightweightChartsCredit.tsx';
 import WarmTooltip, { WarmTooltipGroup } from './reactbits/WarmTooltip.tsx';
 import { cn } from '../lib/cn.ts';
 import { hexToRgba, readCssColor, useDocumentTheme } from '../lib/theme.ts';
@@ -173,7 +174,7 @@ export function FinancialChart({
         textColor: palette.textColor,
         fontFamily: palette.fontFamily,
         fontSize: 11,
-        attributionLogo: false,
+        attributionLogo: false, // LightweightChartsCredit gives the link instead.
       },
       grid: {
         vertLines: { visible: false },
@@ -469,6 +470,7 @@ export function FinancialChart({
           </div>
         ) : null}
       </div>
+      <LightweightChartsCredit />
     </div>
   );
 }

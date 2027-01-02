@@ -14,6 +14,7 @@ import {
 } from 'lightweight-charts';
 import { actionLabel } from '../lib/actionLabel.ts';
 import { cn } from '../lib/cn.ts';
+import { LightweightChartsCredit } from './LightweightChartsCredit.tsx';
 import { hexToRgba, readCssColor, useDocumentTheme } from '../lib/theme.ts';
 
 export interface EquityCurvePoint {
@@ -170,7 +171,7 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
         textColor: palette.textColor,
         fontFamily: palette.fontFamily,
         fontSize: 11,
-        attributionLogo: false,
+        attributionLogo: false, // LightweightChartsCredit gives the link instead.
       },
       grid: {
         vertLines: { visible: false },
@@ -361,6 +362,7 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
           </div>
         ) : null}
       </div>
+      <LightweightChartsCredit />
     </div>
   );
 }
