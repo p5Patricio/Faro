@@ -38,6 +38,7 @@ All notable project changes should be documented here.
 
 ### Fixed
 
+- Señales and the heatmap showed each daily bar one day early (the close of December 31 as December 30). The day is now read in UTC (`ui/src/lib/barDay.ts`); stored prices were already right.
 - `/api/predictions/{ticker}` returned a 500 for un-evaluated predictions (NaN in JSON).
 - Quantities in the investments view are shown without trailing zeros.
 - Paper trading came out empty for every ticker: the simulation received the OLDEST 750 prices (`ORDER BY timestamp ASC LIMIT`), which ended years before the first prediction, so no price followed any signal. The endpoint and the daily job now load the latest predictions and prices (`load_paper_trading_inputs`), so the daily cycle also starts saving runs.

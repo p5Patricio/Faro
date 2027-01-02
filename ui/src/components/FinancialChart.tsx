@@ -16,6 +16,7 @@ import {
 } from 'lightweight-charts';
 import { LightweightChartsCredit } from './LightweightChartsCredit.tsx';
 import WarmTooltip, { WarmTooltipGroup } from './reactbits/WarmTooltip.tsx';
+import { barDay } from '../lib/barDay.ts';
 import { cn } from '../lib/cn.ts';
 import { hexToRgba, readCssColor, useDocumentTheme } from '../lib/theme.ts';
 
@@ -92,7 +93,7 @@ export function FinancialChart({
     const byDate = new Map<string, NormalizedPricePoint>();
     for (const item of data) {
       if (!item.timestamp) continue;
-      const time = item.timestamp.split('T')[0];
+      const time = barDay(item.timestamp);
       if (!time) continue;
       const close = parseFinite(item.close);
       if (close === null) continue;
@@ -154,7 +155,7 @@ export function FinancialChart({
       .map((s) => {
         const sell = s.action === 'SELL';
         return {
-          time: (s.timestamp as string).split('T')[0] as Time,
+          time: barDay(s.timestamp as string) as Time,
           position: sell ? 'aboveBar' : 'belowBar',
           color: sell ? palette.criticalColor : palette.goodColor,
           shape: sell ? 'arrowDown' : 'arrowUp',

@@ -5,6 +5,7 @@ import { DataTable } from '../../../components/ui/DataTable.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { MissingData, MissingValue } from '../../../components/ui/MissingData.tsx';
 import { InfoLabel } from '../../../components/ui/Tooltip.tsx';
+import { formatBarDay } from '../../../lib/barDay.ts';
 import {
   formatBasisPoints,
   formatCount,
@@ -150,7 +151,7 @@ export function SimulationPanel({
                   rows={recentTrades}
                   getRowKey={(row, i) => `trade-${row.timestamp ?? i}`}
                   columns={[
-                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : <MissingValue />) },
+                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatBarDay(row.timestamp) : <MissingValue />) },
                     { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{actionLabel(row.action)}</span> },
                     { key: 'delta', header: 'Cambio de posición', numeric: true, priority: 'secondary', render: (row) => formatPercent(row.exposure_delta) },
                     { key: 'costo', header: 'Costo', numeric: true, render: (row) => formatBasisPoints(row.cost) },
@@ -175,7 +176,7 @@ export function SimulationPanel({
                   rows={recentSignals}
                   getRowKey={(row, i) => `signal-${row.timestamp ?? i}`}
                   columns={[
-                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : <MissingValue />) },
+                    { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatBarDay(row.timestamp) : <MissingValue />) },
                     { key: 'accion', header: 'Acción', render: (row) => <span className={`font-medium ${signalTone(row.action ?? 'HOLD').text}`}>{actionLabel(row.action)}</span> },
                     { key: 'precio', header: 'Precio', numeric: true, priority: 'secondary', render: (row) => formatCurrencyOrNA(row.price) },
                     { key: 'posicion', header: 'Posición', render: (row) => positionLabel(row.position_state) },

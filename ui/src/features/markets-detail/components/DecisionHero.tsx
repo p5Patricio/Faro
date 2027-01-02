@@ -82,6 +82,7 @@ export function DecisionHero({
               source="Predicción"
               timestamp={analysis.prediction_timestamp ?? analysis.prediction_created_at ?? null}
               staleAfterHours={72}
+              dailyBar={Boolean(analysis.prediction_timestamp)}
             />
             <DataBadge
               source="Modelo"

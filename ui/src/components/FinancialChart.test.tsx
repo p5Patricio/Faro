@@ -103,7 +103,8 @@ const SAMPLE_PRICES: PricePoint[] = [
     volume: 1_250_000,
   },
   {
-    timestamp: '2026-03-10T00:00:00Z',
+    // As the API sends it: midnight UTC of March 10, in Mexico's offset.
+    timestamp: '2026-03-09T18:00:00-06:00',
     open: 225,
     high: 232,
     low: 223,
@@ -113,7 +114,7 @@ const SAMPLE_PRICES: PricePoint[] = [
 ];
 
 const SAMPLE_SIGNALS: ChartSignal[] = [
-  { timestamp: '2026-03-09T00:00:00Z', action: 'BUY' },
+  { timestamp: '2026-03-08T18:00:00-06:00', action: 'BUY' },
   { timestamp: '2026-03-10T00:00:00Z', action: 'HOLD' },
 ];
 

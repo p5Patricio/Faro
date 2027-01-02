@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { IconAlertTriangle, IconClockHour3 } from '@tabler/icons-react';
+import { formatBarDay } from '../../lib/barDay.ts';
 import { cn } from '../../lib/cn.ts';
 import { MissingValue } from './MissingData.tsx';
 
@@ -12,6 +13,8 @@ export interface DataBadgeProps {
   staleAfterHours?: number;
   /** Count only Monday-Friday (UTC) hours toward staleness, for markets closed on weekends. */
   skipWeekends?: boolean;
+  /** `timestamp` is a daily bar: the title shows its trading day, without a time. */
+  dailyBar?: boolean;
   /** Optional reference clock in milliseconds for deterministic formatting and tests. */
   nowMs?: number;
   className?: string;
@@ -68,6 +71,7 @@ export function DataBadge({
   timestamp,
   staleAfterHours,
   skipWeekends = false,
+  dailyBar = false,
   nowMs,
   className,
 }: DataBadgeProps) {
@@ -100,7 +104,7 @@ export function DataBadge({
   }
 
   const refMs = nowMs ?? clockMs;
-  const absoluteDate = ABSOLUTE_ES_MX.format(new Date(targetMs));
+  const absoluteDate = dailyBar ? formatBarDay(timestamp!, { year: true }) : ABSOLUTE_ES_MX.format(new Date(targetMs));
   const relativeText = formatUpdatedRelativeEsMx(targetMs, refMs);
   const isStale =
     typeof staleAfterHours === 'number' &&

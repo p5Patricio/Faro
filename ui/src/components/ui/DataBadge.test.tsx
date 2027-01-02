@@ -23,6 +23,12 @@ describe('DataBadge', () => {
     expect(screen.queryByText('Desactualizado')).not.toBeInTheDocument();
   });
 
+  it('titles a daily bar with its trading day and no time', () => {
+    render(<DataBadge source="Precios" timestamp="2026-12-17T18:00:00-06:00" dailyBar nowMs={NOW_MS} />);
+
+    expect(screen.getByText('Precios').parentElement).toHaveAttribute('title', '18 dic 2026');
+  });
+
   it('shows the Desactualizado mark when timestamp exceeds staleAfterHours', () => {
     const fortyDaysAgo = '2026-11-08T18:00:00Z';
     const expectedTitle = new Intl.DateTimeFormat('es-MX', {

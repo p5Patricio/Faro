@@ -13,6 +13,7 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts';
 import { actionLabel } from '../lib/actionLabel.ts';
+import { formatBarDay } from '../lib/barDay.ts';
 import { cn } from '../lib/cn.ts';
 import { LightweightChartsCredit } from './LightweightChartsCredit.tsx';
 import { hexToRgba, readCssColor, useDocumentTheme } from '../lib/theme.ts';
@@ -323,7 +324,7 @@ export function EquityCurveChart({ data, height = 260 }: EquityCurveChartProps) 
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <p className="text-[11px] font-medium text-ink-muted">
-                {formatDateTimeEsMx(hoveredPoint.timestamp)}
+                {formatBarDay(hoveredPoint.timestamp, { year: true })}
               </p>
               {hoveredPoint.action ? (
                 <span
@@ -399,16 +400,6 @@ function computeTooltipPosition(
   const maxTop = Math.max(TOOLTIP_MARGIN, containerHeight - tooltipHeight - TOOLTIP_MARGIN);
   const top = Math.min(maxTop, Math.max(TOOLTIP_MARGIN, rawTop));
   return { left, top };
-}
-
-function formatDateTimeEsMx(value: string): string {
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return value;
-  return new Intl.DateTimeFormat('es-MX', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
 }
 
 function formatCurrency(value: number): string {
