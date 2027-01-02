@@ -5,7 +5,8 @@ import { TradingViewFrame } from '../../../components/TradingViewFrame.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { MissingData } from '../../../components/ui/MissingData.tsx';
 import { SegmentedControl, type SegmentOption } from '../../../components/ui/SegmentedControl.tsx';
-import { formatCurrency, formatShortDate } from '../format.ts';
+import { formatBarDay } from '../../../lib/barDay.ts';
+import { formatCurrency } from '../format.ts';
 import { tradingViewSymbol } from '../tradingViewSymbol.ts';
 import type { Signal } from '../types.ts';
 import { ChartLoadingState, MetricLabel } from './MarketPrimitives.tsx';
@@ -56,7 +57,7 @@ export function PricePanel({
   const [source, setSource] = useState<ChartSource>('faro');
   const latest = prices[0];
   const oldest = prices[prices.length - 1];
-  const asOf = latest?.timestamp ? formatShortDate(latest.timestamp) : null;
+  const asOf = latest?.timestamp ? formatBarDay(latest.timestamp) : null;
 
   return (
     <section className="rounded-lg border border-hairline/70 bg-surface p-4">
@@ -94,7 +95,7 @@ export function PricePanel({
             <p className="sr-only">
               Gráfico de precio de {ticker || 'el activo'}
               {oldest?.timestamp && latest?.timestamp
-                ? `, del ${formatShortDate(oldest.timestamp)} al ${formatShortDate(latest.timestamp)}`
+                ? `, del ${formatBarDay(oldest.timestamp)} al ${formatBarDay(latest.timestamp)}`
                 : ''}
               {latest ? `. Último cierre ${formatCurrency(Number(latest.close))}.` : '.'}
             </p>

@@ -84,8 +84,8 @@ vi.mock('lightweight-charts', () => ({
 import { EquityCurveChart, type EquityCurvePoint } from './EquityCurveChart.tsx';
 
 const SAMPLE_EQUITY: EquityCurvePoint[] = [
-  { timestamp: '2026-03-01T14:00:00Z', action: 'BUY', equity: 10000, exposure_delta: 0.1 },
-  { timestamp: '2026-03-02T14:00:00Z', action: 'HOLD', equity: 9500, exposure_delta: 0 },
+  { timestamp: '2026-02-28T18:00:00-06:00', action: 'BUY', equity: 10000, exposure_delta: 0.1 },
+  { timestamp: '2026-03-01T18:00:00-06:00', action: 'HOLD', equity: 9500, exposure_delta: 0 },
 ];
 
 describe('EquityCurveChart', () => {
@@ -122,7 +122,7 @@ describe('EquityCurveChart', () => {
     expect(mockSubscribeCrosshairMove).toHaveBeenCalledTimes(1);
 
     const handler = capturedCrosshairHandlers[0];
-    const secondTs = Math.floor(new Date('2026-03-02T14:00:00Z').getTime() / 1000) as Time;
+    const secondTs = Math.floor(new Date('2026-03-01T18:00:00-06:00').getTime() / 1000) as Time;
 
     act(() => {
       handler({
@@ -133,6 +133,7 @@ describe('EquityCurveChart', () => {
     });
 
     const tooltip = screen.getByTestId('equity-chart-tooltip');
+    expect(tooltip).toHaveTextContent('2 mar 2026');
     expect(tooltip).toHaveTextContent('Valor de la cuenta');
     expect(tooltip).toHaveTextContent('Caída desde el máximo');
     expect(tooltip).toHaveTextContent('-5.00%');

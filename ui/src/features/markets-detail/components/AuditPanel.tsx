@@ -2,10 +2,10 @@ import { IconHistory, IconInbox, IconShieldCheck } from '@tabler/icons-react';
 import { DataTable } from '../../../components/ui/DataTable.tsx';
 import { EmptyState } from '../../../components/ui/EmptyState.tsx';
 import { MissingData, MissingValue } from '../../../components/ui/MissingData.tsx';
+import { formatBarDay } from '../../../lib/barDay.ts';
 import {
   feedbackLabel,
   formatCount,
-  formatShortDate,
   humanizeReason,
   signalTone,
 } from '../format.ts';
@@ -151,7 +151,7 @@ function PredictionHistoryPanel({
             rows={rows}
             getRowKey={(row, i) => String(row.prediction_id ?? row.timestamp ?? i)}
             columns={[
-              { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatShortDate(row.timestamp) : <MissingValue />) },
+              { key: 'fecha', header: 'Fecha', render: (row) => (row.timestamp ? formatBarDay(row.timestamp) : <MissingValue />) },
               { key: 'accion', header: 'Acción', priority: 'secondary', render: (row) => <span className={`font-medium ${signalTone(row.action).text}`}>{actionLabel(row.action)}</span> },
               {
                 key: 'modelo',
